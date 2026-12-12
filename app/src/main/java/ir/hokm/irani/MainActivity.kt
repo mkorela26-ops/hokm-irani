@@ -732,8 +732,15 @@ class MainActivity : Activity() {
                 bounds.add(RectF(x,y-ch,x+cw,y) to card)
                 c.save()
                 c.rotate((i-(hand.size-1)/2f)*1.8f,x+cw/2f,y-ch/2f)
-                drawCard(c,card,x+cw/2f,y-ch/2f,cw,ch,
-                    if(card in legalCards(0)&&turn==0) 1f else .43f)
+                val playable = card in legalCards(0) && turn==0
+                if(playable) {
+                    p.style=Paint.Style.STROKE
+                    p.strokeWidth=maxOf(2f,cw*.035f)
+                    p.color=Color.argb(210,255,218,112)
+                    c.drawRoundRect(RectF(x+cw*.015f,y-ch*.985f,x+cw*.985f,y-ch*.015f),cw*.10f,cw*.10f,p)
+                    p.style=Paint.Style.FILL
+                }
+                drawCard(c,card,x+cw/2f,y-ch/2f,cw,ch,if(playable) 1f else .43f)
                 c.restore()
             }
             if(selectedCard!=null && turn==0) {
