@@ -253,9 +253,8 @@ class MainActivity : Activity() {
 
     private fun legalCards(player: Int): List<Card> {
         val hand = hands[player]
-        if (played.isEmpty()) return hand.toList()
-        val matching = hand.filter { it.suit == leadSuit }
-        return if (matching.isNotEmpty()) matching else hand.toList()
+        val legalIndices = TrickRules.legalCardIndices(hand.map { it.suit }, leadSuit.takeIf { played.isNotEmpty() })
+        return legalIndices.map { hand[it] }
     }
 
     private fun playCard(player: Int, card: Card) {
