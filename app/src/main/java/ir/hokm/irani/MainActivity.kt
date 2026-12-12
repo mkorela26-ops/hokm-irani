@@ -387,6 +387,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        roomStyle = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 1)
         showHome()
     }
 
@@ -575,6 +576,7 @@ class MainActivity : Activity() {
         for (style in 0..1) {
             val preview = RoomPreviewView(this, style, roomStyle == style) {
                 roomStyle = style
+                getSharedPreferences("hokm_game_settings", MODE_PRIVATE).edit().putInt("room_style", style).apply()
                 showSetup()
             }
             val lp = LinearLayout.LayoutParams(0, dp(210), 1f)
