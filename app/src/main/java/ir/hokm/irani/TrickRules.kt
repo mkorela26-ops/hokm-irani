@@ -16,8 +16,8 @@ internal object TrickRules {
         if (candidateSuit == trumpSuit && currentSuit != trumpSuit) return true
         if (candidateSuit != trumpSuit && currentSuit == trumpSuit) return false
         if (candidateSuit == currentSuit) {
-            return candidateSuit == trumpSuit || candidateSuit == leadSuit &&
-                candidatePower > currentPower
+            if (candidateSuit != trumpSuit && candidateSuit != leadSuit) return false
+            return candidatePower > currentPower
         }
         return candidateSuit == leadSuit
     }
