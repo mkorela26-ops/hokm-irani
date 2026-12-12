@@ -502,7 +502,7 @@ class MainActivity : Activity() {
     }
 
     private fun finishHand() {
-        val handWinner = if (tricks[0] > tricks[1]) 0 else 1
+        val handWinner = HandRules.winningTeam(tricks[0], tricks[1])
         matchScore[handWinner]++
         val handTrump = trump
         val handHakim = playerName(hakim)
@@ -510,8 +510,8 @@ class MainActivity : Activity() {
         handHistory.add("دست " + handNumber + " · حکم " + handTrump + " · حاکم " + handHakim +
             " · نتیجه " + tricks[0] + " - " + tricks[1] + kotLabel)
         val hakimTeam = hakim % 2
-        if (handWinner != hakimTeam) hakim = (hakim + 1) % 4
-        val isKot = tricks[0] == 13 || tricks[1] == 13
+        hakim = HandRules.nextHakem(hakim, handWinner)
+        val isKot = HandRules.isKot(tricks[0], tricks[1])
         val message = if (handWinner == 0) {
             if (isKot) "کوت! تیم شما هر ۱۳ تریک را برد!" else "تیم شما این دست را برد!"
         } else {
@@ -520,7 +520,7 @@ class MainActivity : Activity() {
         Toast.makeText(this, message + " نتیجه دست: " + tricks[0] + " به " + tricks[1], Toast.LENGTH_LONG).show()
         val page = base()
         if (handNumber >= matchRounds) {
-            val matchWinner = if (matchScore[0] > matchScore[1]) 0 else 1
+            val matchWinner = HandRules.matchWinner(matchScore[0], matchScore[1])
             val finalMessage = if (matchWinner == 0) "تیم شما قهرمان مسابقه شد!" else "تیم حریف برنده مسابقه شد."
             page.addView(title("پایان مسابقه", 28f))
             page.addView(title(finalMessage + "\nنتیجه دست‌های برده‌شده: " + matchScore[0] + " - " + matchScore[1], 20f))
