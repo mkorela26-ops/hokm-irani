@@ -1,6 +1,7 @@
 package ir.hokm.irani
 
 import android.app.Activity
+import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
@@ -21,30 +22,11 @@ import java.nio.FloatBuffer
 class ThreeDimensionalRoomActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val renderer = IranianRoomRenderer()
+        val style = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 1)
+        val renderer = IranianRoomRenderer(style)
         var previousX = 0f
         var previousY = 0f
-        val gl = GLSurfaceView(this).apply {
-            setEGLContextClientVersion(2)
-            setEGLConfigChooser(MultisampleConfigChooser())
-            preserveEGLContextOnPause = true
-            setRenderer(renderer)
-            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-            setOnTouchListener { _, event ->
-                when (event.action) {
-                    MotionEvent.ACTION_DOWN -> { previousX = event.x; previousY = event.y; true }
-                    MotionEvent.ACTION_MOVE -> {
-                        val deltaX = event.x - previousX
-                        val deltaY = event.y - previousY
-                        previousX = event.x
-                        previousY = event.y
-                        queueEvent { renderer.rotateCamera(deltaX, deltaY) }
-                        true
-                    }
-                    else -> true
-                }
-            }
-        }
+        val gl = createIranianRoomSurface(this, style)
         val root = FrameLayout(this)
         root.addView(gl, FrameLayout.LayoutParams(-1, -1))
         val caption = TextView(this).apply {
@@ -70,6 +52,34 @@ class ThreeDimensionalRoomActivity : Activity() {
     }
 }
 
+
+/** Shared 3D room surface used by both preview and the live card table. */
+internal fun createIranianRoomSurface(context: Context, roomStyle: Int): GLSurfaceView {
+    val renderer = IranianRoomRenderer(roomStyle.coerceIn(0, 1))
+    var previousX = 0f
+    var previousY = 0f
+    return GLSurfaceView(context).apply {
+        setEGLContextClientVersion(2)
+        setEGLConfigChooser(MultisampleConfigChooser())
+        preserveEGLContextOnPause = true
+        setRenderer(renderer)
+        renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { previousX = event.x; previousY = event.y; true }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.x - previousX
+                    val dy = event.y - previousY
+                    previousX = event.x
+                    previousY = event.y
+                    queueEvent { renderer.rotateCamera(dx, dy) }
+                    true
+                }
+                else -> true
+            }
+        }
+    }
+}
 
 /** Prefer a 4x MSAA framebuffer, then gracefully fall back on devices without it. */
 private class MultisampleConfigChooser : GLSurfaceView.EGLConfigChooser {
@@ -99,7 +109,7 @@ private class MultisampleConfigChooser : GLSurfaceView.EGLConfigChooser {
     }
 }
 
-private class IranianRoomRenderer : GLSurfaceView.Renderer {
+private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Renderer {
     private var program = 0
     private var positionHandle = 0
     private var normalHandle = 0
@@ -268,12 +278,20 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         val lightColors = floatArrayOf(3.8f, 2.7f, 1.7f, 1.8f, 2.4f, 3.2f, 2.5f, 1.5f, 0.8f)
         GLES20.glUniform3fv(lightPositionsHandle, 3, lightPositions, 0)
         GLES20.glUniform3fv(lightColorsHandle, 3, lightColors, 0)
-        draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, 0.48f, 0.19f, 0.12f, 1f, 1f) // polished timber floor
-        draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, 0.49f, 0.27f, 0.16f, 1f) // rear wall
-        draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
-        draw(cube, 4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
+        val timberHouse = roomStyle == 0
+        val floorColor = if (timberHouse) floatArrayOf(0.48f, 0.19f, 0.12f) else floatArrayOf(0.29f, 0.34f, 0.29f)
+        val rearWallColor = if (timberHouse) floatArrayOf(0.49f, 0.27f, 0.16f) else floatArrayOf(0.72f, 0.61f, 0.43f)
+        val sideWallColor = if (timberHouse) floatArrayOf(0.57f, 0.36f, 0.23f) else floatArrayOf(0.48f, 0.39f, 0.29f)
+        draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, floorColor[0], floorColor[1], floorColor[2], 1f, 1f)
+        draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, rearWallColor[0], rearWallColor[1], rearWallColor[2], 1f)
+        draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f)
+        draw(cube, 4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f)
         // Deep red Persian rug with a gold woven border.
-        draw(cube, 0f, 0.025f, 0f, 3.8f, 0.035f, 4.6f, 0.39f, 0.075f, 0.09f, 1f, 2f)
+        if (timberHouse) {
+            draw(cube, 0f, 0.025f, 0f, 3.8f, 0.035f, 4.6f, 0.39f, 0.075f, 0.09f, 1f, 2f)
+        } else {
+            draw(cube, 0f, 0.025f, 0f, 3.8f, 0.035f, 4.6f, 0.035f, 0.22f, 0.19f, 1f, 2f)
+        }
         draw(cube, 0f, 0.047f, -2.18f, 3.55f, 0.012f, 0.035f, 0.82f, 0.62f, 0.31f, 1f)
         draw(cube, 0f, 0.047f, 2.18f, 3.55f, 0.012f, 0.035f, 0.82f, 0.62f, 0.31f, 1f)
         draw(cube, -1.82f, 0.047f, 0f, 0.035f, 0.012f, 2.15f, 0.82f, 0.62f, 0.31f, 1f)
@@ -293,7 +311,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         // Gold inlay rings on the tabletop.
         draw(makeCylinder(0.98f, 0.012f, 64), 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
         // Traditional arched niche and colored stained-glass panels.
-        draw(cube, 0f, 2.0f, -3.68f, 1.65f, 1.55f, 0.06f, 0.28f, 0.12f, 0.09f, 1f)
+        draw(cube, 0f, 2.0f, -3.68f, 1.65f, 1.55f, 0.06f, if (timberHouse) 0.28f else 0.10f, if (timberHouse) 0.12f else 0.25f, if (timberHouse) 0.09f else 0.22f, 1f)
         // Carved timber pilasters framing the alcove, with stepped bases and gilded capitals.
         for (x in listOf(-1.88f, 1.88f)) {
             draw(cube, x, 1.18f, -3.49f, 0.19f, 1.18f, 0.17f, 0.31f, 0.13f, 0.075f, 1f, 1f)
