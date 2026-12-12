@@ -171,7 +171,11 @@ class MainActivity : Activity() {
         val choices = legalCards(player)
         if (played.isEmpty()) {
             val nonTrump = choices.filter { it.suit != trump }
-            return (nonTrump.ifEmpty { choices }).minByOrNull { it.power }!!
+            val candidates = nonTrump.ifEmpty { choices }
+            val preferredSuit = candidates.groupBy { it.suit }
+                .maxWithOrNull(compareBy<Map.Entry<String, List<Card>>>({ it.value.size }, { it.value.maxOf { card -> card.power } }))
+                ?.key
+            return candidates.filter { it.suit == preferredSuit }.minByOrNull { it.power }!!
         }
         val currentWinner = trickWinner()
         val partnerAlreadyWinning = currentWinner % 2 == player % 2
@@ -233,7 +237,12 @@ class MainActivity : Activity() {
         handHistory.add("دست " + handNumber + ": " + tricks[0] + " - " + tricks[1])
         val hakimTeam = hakim % 2
         if (handWinner != hakimTeam) hakim = (hakim + 1) % 4
-        val message = if (handWinner == 0) "تیم شما این دست را برد!" else "تیم حریف این دست را برد."
+        val isKot = tricks[0] == 13 || tricks[1] == 13
+        val message = if (handWinner == 0) {
+            if (isKot) "کوت! تیم شما هر ۱۳ تریک را برد!" else "تیم شما این دست را برد!"
+        } else {
+            if (isKot) "کوت! تیم حریف هر ۱۳ تریک را برد." else "تیم حریف این دست را برد."
+        }
         Toast.makeText(this, message + " نتیجه دست: " + tricks[0] + " به " + tricks[1], Toast.LENGTH_LONG).show()
         val page = base()
         if (handNumber >= matchRounds) {
