@@ -25,6 +25,26 @@ internal data class Card(val suit: String, val rank: String, val power: Int) {
     override fun toString() = rank + suit
 }
 
+private class MotionCardView(context: android.content.Context, private val card: Card) : View(context) {
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w=width.toFloat(); val h=height.toFloat()
+        val rect=RectF(w*.04f,h*.02f,w*.96f,h*.98f)
+        val red=card.suit=="♥"||card.suit=="♦"
+        val ink=if(red) Color.rgb(184,35,43) else Color.rgb(28,48,72)
+        paint.color=Color.rgb(255,252,242); canvas.drawRoundRect(rect,w*.10f,w*.10f,paint)
+        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.035f; paint.color=Color.rgb(194,139,53)
+        canvas.drawRoundRect(rect,w*.10f,w*.10f,paint)
+        paint.style=Paint.Style.FILL; paint.color=ink; paint.textAlign=Paint.Align.LEFT
+        paint.typeface=Typeface.create("serif",Typeface.BOLD); paint.textSize=w*.25f
+        canvas.drawText(card.rank,w*.13f,h*.27f,paint); paint.textSize=w*.22f
+        canvas.drawText(card.suit,w*.13f,h*.48f,paint)
+        paint.textAlign=Paint.Align.CENTER; paint.textSize=w*.54f
+        paint.typeface=Typeface.create("serif",Typeface.NORMAL); canvas.drawText(card.suit,w*.5f,h*.72f,paint)
+    }
+}
+
 class MainActivity : Activity() {
     private val green = Color.rgb(18, 59, 43)
     private val gold = Color.rgb(194, 139, 53)
@@ -368,98 +388,38 @@ class MainActivity : Activity() {
         }
     }
 
+    private val playedCardViews = mutableListOf<View>()
+
     private fun animatePlayedCard(player: Int, card: Card, onComplete: () -> Unit) {
         val root = window.decorView as? ViewGroup
-        if (root == null || root.width == 0 || root.height == 0) {
-            onComplete()
-            return
-        }
-        val flyingCard = TextView(this).apply {
-            text = card.toString()
-            textSize = 25f
-            gravity = Gravity.CENTER
-            setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.RED else Color.BLACK)
-            setBackgroundColor(Color.WHITE)
-            setPadding(16, 20, 16, 20)
-            elevation = 24f
-        }
-        root.addView(flyingCard, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        flyingCard.post {
-            val centerX = root.width / 2f
-            val centerY = root.height / 2f
-            val startX = when (player) {
-                1 -> root.width * 0.34f
-                3 -> -root.width * 0.34f
-                else -> 0f
-            }
-            val startY = when (player) {
-                0 -> root.height * 0.30f
-                2 -> -root.height * 0.30f
-                else -> 0f
-            }
-            flyingCard.translationX = startX
-            flyingCard.translationY = startY
-            flyingCard.scaleX = 0.82f
-            flyingCard.scaleY = 0.82f
-            flyingCard.animate()
-                .translationX(0f)
-                .translationY(0f)
-                .scaleX(1f)
-                .scaleY(1f)
-                .rotation(if (player % 2 == 0) -5f else 5f)
-                .setDuration(520L)
-                .withEndAction {
-                    root.removeView(flyingCard)
-                    onComplete()
-                }
-                .start()
+        if (root == null || root.width == 0 || root.height == 0) { onComplete(); return }
+        val cardView = MotionCardView(this, card)
+        root.addView(cardView, FrameLayout.LayoutParams(dp(64), dp(92), Gravity.CENTER))
+        playedCardViews.add(cardView)
+        cardView.post {
+            val position = playedCardViews.size - 1
+            val startX = when (player) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
+            val startY = when (player) { 0 -> -root.height*.28f; 2 -> root.height*.28f; else -> 0f }
+            val offsets = listOf(-dp(15).toFloat() to -dp(5).toFloat(), dp(15).toFloat() to -dp(5).toFloat(), -dp(8).toFloat() to dp(8).toFloat(), dp(8).toFloat() to dp(8).toFloat())
+            val target = offsets[position.coerceIn(0,3)]
+            cardView.translationX=startX; cardView.translationY=startY; cardView.scaleX=.82f; cardView.scaleY=.82f
+            cardView.animate().translationX(target.first).translationY(target.second).scaleX(1f).scaleY(1f)
+                .rotation(if(player%2==0) -3f else 3f).setDuration(760L).withEndAction { onComplete() }.start()
         }
     }
 
-
     private fun animateTrickCollection(cards: List<Pair<Int, Card>>, winner: Int, onComplete: () -> Unit) {
         val root = window.decorView as? ViewGroup
-        if (root == null || root.width == 0 || cards.size != 4) {
-            onComplete()
-            return
-        }
-        val overlays = cards.map { (_, card) ->
-            TextView(this).apply {
-                text = card.rank + "\n" + card.suit
-                textSize = 17f
-                gravity = Gravity.CENTER
-                setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.rgb(184,35,43) else Color.rgb(28,48,72))
-                setBackgroundColor(Color.rgb(255,252,242))
-                elevation = 20f
-                alpha = 0f
-            }
-        }
-        overlays.forEach { view ->
-            root.addView(view, FrameLayout.LayoutParams(dp(48), dp(66), Gravity.CENTER))
-        }
-        overlays.forEachIndexed { index, view ->
-            view.post {
-                view.alpha = 1f
-                view.translationX = (index - 1.5f) * dp(18).toFloat()
-                view.translationY = (if (index % 2 == 0) -1 else 1) * dp(12).toFloat()
-                val targetX = when (winner) {
-                    1 -> root.width * .34f
-                    3 -> -root.width * .34f
-                    else -> 0f
-                }
-                val targetY = when (winner) {
-                    0 -> -root.height * .28f
-                    2 -> root.height * .28f
-                    else -> 0f
-                }
-                view.animate().translationX(targetX).translationY(targetY)
-                    .scaleX(.25f).scaleY(.25f).alpha(0f)
-                    .setDuration(820L).setStartDelay(index * 80L)
-                    .withEndAction {
-                        root.removeView(view)
-                        if (index == overlays.lastIndex) onComplete()
-                    }.start()
-            }
+        if (root == null || playedCardViews.size != 4) { playedCardViews.clear(); onComplete(); return }
+        val targetX = when(winner) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
+        val targetY = when(winner) { 0 -> -root.height*.28f; 2 -> root.height*.28f; else -> 0f }
+        var finished=0
+        playedCardViews.toList().forEachIndexed { index, view ->
+            view.animate().translationX(targetX).translationY(targetY).scaleX(.55f).scaleY(.55f).alpha(0f)
+                .setDuration(650L).setStartDelay(index*35L).withEndAction {
+                    root.removeView(view); finished++
+                    if(finished==4) { playedCardViews.clear(); onComplete() }
+                }.start()
         }
     }
 
