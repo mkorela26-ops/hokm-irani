@@ -121,6 +121,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     }
     private val view = FloatArray(16)
     private val model = FloatArray(16)
+    private val modelView = FloatArray(16)
     private val mvp = FloatArray(16)
     private val normalMatrix = FloatArray(16)
     private lateinit var cube: Mesh
@@ -347,9 +348,9 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, x, y, z)
         Matrix.scaleM(model, 0, sx, sy, sz)
-        val mv = FloatArray(16)
-        Matrix.multiplyMM(mv, 0, view, 0, model, 0)
-        Matrix.multiplyMM(mvp, 0, projection, 0, mv, 0)
+        // Reuse frame matrices: avoid per-object heap allocation and GC pauses during rendering.
+        Matrix.multiplyMM(modelView, 0, view, 0, model, 0)
+        Matrix.multiplyMM(mvp, 0, projection, 0, modelView, 0)
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
         GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
         if (Matrix.invertM(normalMatrix, 0, model, 0)) {
