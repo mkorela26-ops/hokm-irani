@@ -235,12 +235,15 @@ class MainActivity : Activity() {
         return best.first
     }
 
-    private fun cardBeats(candidate: Card, current: Card): Boolean {
-        return (candidate.suit == trump && current.suit != trump) ||
-            (candidate.suit == current.suit && candidate.power > current.power &&
-                (candidate.suit == trump || candidate.suit == leadSuit)) ||
-            (candidate.suit == leadSuit && current.suit != trump && current.suit != leadSuit)
-    }
+    private fun cardBeats(candidate: Card, current: Card): Boolean =
+        TrickRules.cardBeats(
+            candidateSuit = candidate.suit,
+            candidatePower = candidate.power,
+            currentSuit = current.suit,
+            currentPower = current.power,
+            trumpSuit = trump,
+            leadSuit = leadSuit
+        )
 
     private fun trickWinner(): Int {
         var best = played[0]
