@@ -9,7 +9,9 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.widget.FrameLayout
 import android.widget.TextView
+import javax.microedition.khronos.egl.EGL10
 import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLDisplay
 import javax.microedition.khronos.opengles.GL10
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -24,6 +26,8 @@ class ThreeDimensionalRoomActivity : Activity() {
         var previousY = 0f
         val gl = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
+            setEGLConfigChooser(MultisampleConfigChooser())
+            preserveEGLContextOnPause = true
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             setOnTouchListener { _, event ->
@@ -63,6 +67,35 @@ class ThreeDimensionalRoomActivity : Activity() {
         }
         root.addView(back, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = 28 })
         setContentView(root)
+    }
+}
+
+
+/** Prefer a 4x MSAA framebuffer, then gracefully fall back on devices without it. */
+private class MultisampleConfigChooser : GLSurfaceView.EGLConfigChooser {
+    override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
+        val candidates = intArrayOf(4, 2, 0)
+        for (samples in candidates) {
+            val attributes = intArrayOf(
+                EGL10.EGL_RED_SIZE, 8,
+                EGL10.EGL_GREEN_SIZE, 8,
+                EGL10.EGL_BLUE_SIZE, 8,
+                EGL10.EGL_ALPHA_SIZE, 8,
+                EGL10.EGL_DEPTH_SIZE, 24,
+                EGL10.EGL_STENCIL_SIZE, 8,
+                EGL10.EGL_SAMPLE_BUFFERS, if (samples > 0) 1 else 0,
+                EGL10.EGL_SAMPLES, samples,
+                EGL10.EGL_RENDERABLE_TYPE, 4,
+                EGL10.EGL_NONE
+            )
+            val count = IntArray(1)
+            if (!egl.eglChooseConfig(display, attributes, null, 0, count) || count[0] <= 0) continue
+            val configs = arrayOfNulls<EGLConfig>(count[0])
+            if (egl.eglChooseConfig(display, attributes, configs, configs.size, count)) {
+                configs.firstOrNull { it != null }?.let { return it }
+            }
+        }
+        throw IllegalArgumentException("No suitable OpenGL ES 2 framebuffer configuration")
     }
 }
 
