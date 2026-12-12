@@ -746,8 +746,15 @@ class MainActivity : Activity() {
             if(selectedCard!=null && turn==0) {
                 label(c,"برای بازی دوباره لمس کن",w*.5f,h*.835f,w*.024f,Color.rgb(255,225,130))
             }
-            // Match header and clearly separated team score panel.
+            // Match header and a separate live trick-suit hint.
             label(c,"دست "+handNumber+" از "+matchRounds+"  •  حکم "+trump+"  •  مسابقه "+matchScore[0]+" - "+matchScore[1],w*.5f,h*.175f,w*.024f,ivory)
+            val trickHint = when {
+                turn != 0 -> "نوبت "+playerName(turn)
+                played.isEmpty() -> "شروع بازی: یک کارت انتخاب کن"
+                leadSuit.isNotEmpty() -> "خال شروع: "+leadSuit+"  •  کارت هم‌خال را بازی کن"
+                else -> "نوبت شما"
+            }
+            label(c,trickHint,w*.5f,h*.215f,w*.021f,Color.rgb(255,225,155))
         }
 
         private fun drawCard(c:Canvas,card:Card,cx:Float,cy:Float,cw:Float,ch:Float,alpha:Float) {
