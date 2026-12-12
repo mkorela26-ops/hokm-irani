@@ -23,7 +23,7 @@ object BackendApi {
         }
     }
 
-    fun chooseStrategyCard(cards: List<Card>, trump: String, callback: (Card?) -> Unit) {
+    fun chooseStrategyCard(cards: List<Triple<String, String, Int>>, trump: String, callback: (String?) -> Unit) {
         Thread {
             val selected = try {
                 val base = BuildConfig.API_BASE_URL.trim().trimEnd('/')
@@ -31,9 +31,9 @@ object BackendApi {
                 val legalCards = JSONArray()
                 cards.forEach { card ->
                     legalCards.put(JSONObject().apply {
-                        put("code", card.toString())
-                        put("suit", card.suit)
-                        put("power", card.power)
+                        put("code", card.first)
+                        put("suit", card.second)
+                        put("power", card.third)
                     })
                 }
                 val payload = JSONObject().apply {
@@ -53,7 +53,7 @@ object BackendApi {
                     if (code !in 200..299) error("HTTP $code")
                     val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                     val codeText = response.optString("selected_card")
-                    cards.firstOrNull { it.toString() == codeText }
+                    cards.firstOrNull { it.first == codeText }?.first
                 } finally {
                     connection.disconnect()
                 }
