@@ -384,7 +384,7 @@ class MainActivity : Activity() {
                                         if (seatIndex == 2) hands[0].size else hands[when (seatIndex) { 0 -> 2; 1 -> 1; 2 -> 0; else -> 3 }].size
                                 }
                                 onComplete()
-                            }, 260L)
+                            }, animationDuration(260L))
                         }
                     }
                     .start()
@@ -500,7 +500,7 @@ class MainActivity : Activity() {
         var finished=0
         playedCardViews.toList().forEachIndexed { index, view ->
             view.animate().translationX(targetX).translationY(targetY).scaleX(.55f).scaleY(.55f).alpha(0f)
-                .setDuration(animationDuration(650L)).setStartDelay(index*35L).withEndAction {
+                .setDuration(animationDuration(650L)).setStartDelay(index*animationDuration(35L)).withEndAction {
                     root.removeView(view); finished++
                     if(finished==4) { playedCardViews.clear(); onComplete() }
                 }.start()
