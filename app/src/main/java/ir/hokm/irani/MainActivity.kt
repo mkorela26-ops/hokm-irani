@@ -628,6 +628,27 @@ class MainActivity : Activity() {
             p.color=gold
             c.drawRoundRect(RectF(rug.left+w*.025f,rug.top+h*.018f,rug.right-w*.025f,rug.bottom-h*.018f),w*.08f,w*.08f,p)
             p.style=Paint.Style.FILL
+            // Traditional rug corner medallions and woven geometric details.
+            val rugCorners = listOf(
+                w*.085f to h*.245f, w*.915f to h*.245f,
+                w*.085f to h*.865f, w*.915f to h*.865f
+            )
+            rugCorners.forEach { (x,y) ->
+                p.color = Color.rgb(220,177,111)
+                val motif = android.graphics.Path().apply {
+                    moveTo(x,y-h*.025f); lineTo(x+w*.018f,y)
+                    lineTo(x,y+h*.025f); lineTo(x-w*.018f,y); close()
+                }
+                c.drawPath(motif,p)
+                p.color = Color.rgb(107,28,35)
+                c.drawCircle(x,y,w*.006f,p)
+            }
+            p.color = Color.rgb(220,177,111)
+            for (i in 0..10) {
+                val x = w*(.13f+i*.074f)
+                c.drawCircle(x,h*.218f,w*.004f,p)
+                c.drawCircle(x,h*.895f,w*.004f,p)
+            }
 
             // Carved wooden tabletop with a golden rim.
             val table=RectF(w*.075f,h*.235f,w*.925f,h*.855f)
@@ -644,6 +665,9 @@ class MainActivity : Activity() {
             p.strokeWidth=w*.006f
             p.color=gold
             c.drawRoundRect(table,w*.105f,w*.105f,p)
+            p.strokeWidth=w*.0028f
+            p.color=Color.rgb(224,184,119)
+            c.drawRoundRect(RectF(table.left+w*.025f,table.top+h*.018f,table.right-w*.025f,table.bottom-h*.018f),w*.09f,w*.09f,p)
             p.style=Paint.Style.FILL
             for(i in 0..12) {
                 val y=table.top+table.height()*(i+1)/14f
