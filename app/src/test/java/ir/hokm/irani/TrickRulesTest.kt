@@ -1,0 +1,42 @@
+package ir.hokm.irani
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TrickRulesTest {
+    private val trump = "♠"
+    private val lead = "♥"
+
+    @Test fun trumpBeatsHigherNonTrump() {
+        assertTrue(TrickRules.cardBeats("♠", 0, "♥", 12, trump, lead))
+    }
+
+    @Test fun nonTrumpCannotBeatTrump() {
+        assertFalse(TrickRules.cardBeats("♥", 12, "♠", 0, trump, lead))
+    }
+
+    @Test fun higherLeadSuitCardWins() {
+        assertTrue(TrickRules.cardBeats("♥", 12, "♥", 10, trump, lead))
+    }
+
+    @Test fun lowerLeadSuitCardDoesNotWin() {
+        assertFalse(TrickRules.cardBeats("♥", 3, "♥", 8, trump, lead))
+    }
+
+    @Test fun unrelatedNonTrumpCannotBeatLeadSuit() {
+        assertFalse(TrickRules.cardBeats("♦", 12, "♥", 0, trump, lead))
+    }
+
+    @Test fun leadSuitBeatsUnrelatedNonTrumpEvenWithLowerRank() {
+        assertTrue(TrickRules.cardBeats("♥", 0, "♦", 12, trump, lead))
+    }
+
+    @Test fun higherTrumpWinsAmongTrumps() {
+        assertTrue(TrickRules.cardBeats("♠", 12, "♠", 4, trump, lead))
+    }
+
+    @Test fun lowerTrumpDoesNotWinAmongTrumps() {
+        assertFalse(TrickRules.cardBeats("♠", 2, "♠", 11, trump, lead))
+    }
+}
