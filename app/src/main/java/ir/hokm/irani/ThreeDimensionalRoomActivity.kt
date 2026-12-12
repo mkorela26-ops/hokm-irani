@@ -76,6 +76,8 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     private var modelHandle = 0
     private var normalMatrixHandle = 0
     private var cameraPositionHandle = 0
+    private var lightPositionsHandle = 0
+    private var lightColorsHandle = 0
     private val projection = FloatArray(16)
     @Volatile private var cameraAngle = 0f
     @Volatile private var cameraElevation = 0.18f
@@ -117,33 +119,69 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
             uniform vec4 uColor;
             uniform float uMaterial;
             uniform vec3 uCameraPosition;
+            uniform vec3 uLightPositions[3];
+            uniform vec3 uLightColors[3];
             varying vec3 vNormal;
             varying vec3 vWorldPosition;
+            float distributionGGX(vec3 n, vec3 h, float roughness) {
+                float a = roughness * roughness;
+                float a2 = a * a;
+                float nh = max(dot(n, h), 0.0);
+                float d = nh * nh * (a2 - 1.0) + 1.0;
+                return a2 / max(3.14159265 * d * d, 0.0001);
+            }
+            float geometrySchlick(float nv, float roughness) {
+                float r = roughness + 1.0;
+                float k = (r * r) / 8.0;
+                return nv / max(nv * (1.0 - k) + k, 0.0001);
+            }
+            vec3 fresnelSchlick(float hv, vec3 f0) {
+                return f0 + (1.0 - f0) * pow(1.0 - hv, 5.0);
+            }
             void main() {
                 vec3 n = normalize(vNormal);
-                vec3 lightDir = normalize(vec3(-0.35, 0.85, 0.55));
                 vec3 viewDir = normalize(uCameraPosition - vWorldPosition);
-                vec3 halfDir = normalize(lightDir + viewDir);
-                float diffuse = max(dot(n, lightDir), 0.0);
-                float specular = pow(max(dot(n, halfDir), 0.0), 36.0);
-                float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
                 vec3 baseColor = uColor.rgb;
+                float roughness = 0.48;
+                float metallic = 0.08;
                 if (uMaterial > 0.5 && uMaterial < 1.5) {
                     float grain = sin(vWorldPosition.x * 31.0 + sin(vWorldPosition.z * 7.0) * 2.2);
                     float pores = sin(vWorldPosition.x * 113.0 + vWorldPosition.z * 19.0) * 0.035;
-                    float wood = 0.94 + 0.045 * grain + pores;
-                    baseColor *= wood;
+                    baseColor *= 0.94 + 0.045 * grain + pores;
+                    roughness = 0.30;
+                    metallic = 0.12;
                 } else if (uMaterial > 1.5 && uMaterial < 2.5) {
                     vec2 tile = abs(fract(vWorldPosition.xz * 3.2) - 0.5);
                     float motif = smoothstep(0.39, 0.46, max(tile.x, tile.y));
                     float medallion = 0.5 + 0.5 * sin(vWorldPosition.x * 8.0) * sin(vWorldPosition.z * 8.0);
                     baseColor *= mix(0.88, 1.12, max(motif, medallion * 0.18));
+                    roughness = 0.86;
+                    metallic = 0.0;
                 }
-                vec3 litColor = baseColor * (0.34 + 0.66 * diffuse)
-                    + vec3(0.20, 0.16, 0.11) * specular
-                    + uColor.rgb * 0.055 * rim;
-                // Convert linear lighting to display space for more natural contrast.
-                vec3 displayColor = pow(max(litColor, vec3(0.0)), vec3(1.0 / 2.2));
+                vec3 f0 = mix(vec3(0.04), baseColor, metallic);
+                vec3 directLight = vec3(0.0);
+                for (int i = 0; i < 3; i++) {
+                    vec3 toLight = uLightPositions[i] - vWorldPosition;
+                    float distanceToLight = length(toLight);
+                    vec3 l = normalize(toLight);
+                    vec3 h = normalize(viewDir + l);
+                    float nl = max(dot(n, l), 0.0);
+                    float nv = max(dot(n, viewDir), 0.001);
+                    float attenuation = 1.0 / (1.0 + 0.075 * distanceToLight + 0.018 * distanceToLight * distanceToLight);
+                    vec3 radiance = uLightColors[i] * attenuation;
+                    float d = distributionGGX(n, h, roughness);
+                    float g = geometrySchlick(nv, roughness) * geometrySchlick(max(dot(n, l), 0.0), roughness);
+                    vec3 f = fresnelSchlick(max(dot(h, viewDir), 0.0), f0);
+                    vec3 specular = (d * g * f) / max(4.0 * nv * max(nl, 0.001), 0.001);
+                    vec3 kd = (1.0 - f) * (1.0 - metallic);
+                    directLight += (kd * baseColor / 3.14159265 + specular) * radiance * nl;
+                }
+                float ambientOcclusion = 0.92 + 0.08 * max(n.y, 0.0);
+                vec3 ambient = baseColor * vec3(0.24, 0.20, 0.15) * ambientOcclusion;
+                float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+                vec3 litColor = ambient + directLight + baseColor * 0.035 * rim;
+                vec3 mapped = litColor / (litColor + vec3(1.0));
+                vec3 displayColor = pow(max(mapped, vec3(0.0)), vec3(1.0 / 2.2));
                 gl_FragColor = vec4(displayColor, uColor.a);
             }
         """.trimIndent()
@@ -156,6 +194,8 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
         normalMatrixHandle = GLES20.glGetUniformLocation(program, "uNormalMatrix")
         cameraPositionHandle = GLES20.glGetUniformLocation(program, "uCameraPosition")
+        lightPositionsHandle = GLES20.glGetUniformLocation(program, "uLightPositions[0]")
+        lightColorsHandle = GLES20.glGetUniformLocation(program, "uLightColors[0]")
         cube = makeCube()
         tableTop = makeCylinder(1f, 0.12f, 64)
         tableRim = makeCylinder(1.035f, 0.075f, 64)
@@ -176,6 +216,10 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         val eyeY = 1.05f + kotlin.math.sin(cameraElevation) * 7.6f
         Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 1.05f, 0f, 0f, 1f, 0f)
         GLES20.glUniform3f(cameraPositionHandle, eyeX, eyeY, eyeZ)
+        val lightPositions = floatArrayOf(-2.8f, 3.2f, -1.8f, 2.6f, 3.0f, 1.4f, 0.0f, 2.8f, -3.0f)
+        val lightColors = floatArrayOf(3.8f, 2.7f, 1.7f, 1.8f, 2.4f, 3.2f, 2.5f, 1.5f, 0.8f)
+        GLES20.glUniform3fv(lightPositionsHandle, 3, lightPositions, 0)
+        GLES20.glUniform3fv(lightColorsHandle, 3, lightColors, 0)
         draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, 0.48f, 0.19f, 0.12f, 1f, 1f) // polished timber floor
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, 0.49f, 0.27f, 0.16f, 1f) // rear wall
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
