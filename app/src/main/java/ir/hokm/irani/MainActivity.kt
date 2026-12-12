@@ -350,8 +350,8 @@ class MainActivity : Activity() {
             val winner = trickWinner()
             val completedTrick = played.toList()
             if (winner == 0 || winner == 2) tricks[0]++ else tricks[1]++
-            statusText = "برنده این تریک: " + playerName(winner)
-            Toast.makeText(this, statusText + "  ·  " + tricks[0] + " - " + tricks[1], Toast.LENGTH_SHORT).show()
+            // Keep the table clear: no winner announcement overlay/toast in the center.
+            statusText = ""
             animateTrickCollection(completedTrick, winner) {
                 played.clear()
                 leadSuit = ""
