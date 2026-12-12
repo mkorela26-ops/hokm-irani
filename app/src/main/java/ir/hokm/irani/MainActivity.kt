@@ -623,8 +623,16 @@ class MainActivity : Activity() {
                 c.drawCircle(x,y,w*.060f,p); p.style=Paint.Style.FILL
                 p.color=if(i==2) Color.rgb(94,43,91) else Color.rgb(55,42,59)
                 c.drawCircle(x,y,w*.050f,p)
-                label(c,if(i==2) "شما" else "●",x,y+w*.014f,w*.035f,ivory)
                 val player=when(i){0->2;1->1;2->0;else->3}
+                if(turn==player) {
+                    p.style=Paint.Style.STROKE
+                    p.strokeWidth=w*.009f
+                    p.color=Color.rgb(255,220,105)
+                    c.drawCircle(x,y,w*.068f,p)
+                    p.style=Paint.Style.FILL
+                    label(c,"نوبت",x,y-w*.075f,w*.022f,Color.rgb(255,225,130))
+                }
+                label(c,if(i==2) "شما" else "●",x,y+w*.014f,w*.035f,ivory)
                 label(c,playerName(player),x,y+w*.083f,w*.025f,ivory)
                 label(c,hands[player].size.toString()+" کارت",x,y+w*.108f,w*.020f,gold)
                 if(hakim==player) label(c,"♛",x+w*.055f,y-w*.047f,w*.035f,Color.rgb(255,215,91))
