@@ -1163,7 +1163,12 @@ class MainActivity : Activity() {
             c.drawText(card.suit,rect.left+cw*.12f,rect.top+ch*.40f,p)
             p.textAlign=Paint.Align.CENTER
             if (card.rank == "K" || card.rank == "Q" || card.rank == "J") {
+                // Traditional double-ended court-card layout: the lower portrait mirrors the upper one.
                 drawFacePortrait(c, card, cx, cy, cw, ch, a)
+                c.save()
+                c.rotate(180f, cx, cy)
+                drawFacePortrait(c, card, cx, cy, cw, ch, a)
+                c.restore()
             } else {
                 // A restrained inset medallion gives number cards a consistent focal point.
                 p.style=Paint.Style.STROKE
@@ -1174,26 +1179,34 @@ class MainActivity : Activity() {
                 p.color=ink
                 p.textSize=cw*.22f
                 p.typeface=Typeface.create("serif",Typeface.NORMAL)
-                val pipCount = if(card.rank=="A") 1 else card.rank.toIntOrNull()?.coerceIn(2,10) ?: 2
-                val top = cy-ch*.19f
-                val bottom = cy+ch*.19f
-                val middle = cy
-                val left = cx-cw*.16f
-                val right = cx+cw*.16f
-                val center = cx
-                val pipPoints = when(pipCount) {
-                    1 -> listOf(center to middle)
-                    2 -> listOf(left to top, right to bottom)
-                    3 -> listOf(left to top, center to middle, right to bottom)
-                    4 -> listOf(left to top, right to top, left to bottom, right to bottom)
-                    5 -> listOf(left to top, right to top, center to middle, left to bottom, right to bottom)
-                    6 -> listOf(left to top, right to top, left to middle, right to middle, left to bottom, right to bottom)
-                    7 -> listOf(left to top, right to top, left to middle, center to middle, right to middle, left to bottom, right to bottom)
-                    8 -> listOf(left to top, center to top, right to top, left to middle, right to middle, left to bottom, center to bottom, right to bottom)
-                    9 -> listOf(left to top, center to top, right to top, left to middle, center to middle, right to middle, left to bottom, center to bottom, right to bottom)
-                    else -> listOf(left to top, center to top, right to top, left to middle, center to middle-ch*.07f, right to middle, left to bottom, center to bottom, right to bottom, center to middle+ch*.07f)
+                if (card.rank == "A") {
+                    drawAceEmblem(c, card.suit, cx, cy, cw, ch, a)
+                } else {
+                    val pipCount = card.rank.toIntOrNull()?.coerceIn(2,10) ?: 2
+                    val top = cy-ch*.19f
+                    val bottom = cy+ch*.19f
+                    val middle = cy
+                    val left = cx-cw*.16f
+                    val right = cx+cw*.16f
+                    val center = cx
+                    val pipPoints = when(pipCount) {
+                        2 -> listOf(left to top, right to bottom)
+                        3 -> listOf(left to top, center to middle, right to bottom)
+                        4 -> listOf(left to top, right to top, left to bottom, right to bottom)
+                        5 -> listOf(left to top, right to top, center to middle, left to bottom, right to bottom)
+                        6 -> listOf(left to top, right to top, left to middle, right to middle, left to bottom, right to bottom)
+                        7 -> listOf(left to top, right to top, left to middle, center to middle, right to middle, left to bottom, right to bottom)
+                        8 -> listOf(left to top, center to top, right to top, left to middle, right to middle, left to bottom, center to bottom, right to bottom)
+                        9 -> listOf(left to top, center to top, right to top, left to middle, center to middle, right to middle, left to bottom, center to bottom, right to bottom)
+                        else -> listOf(left to top, center to top, right to top, left to middle, center to middle-ch*.07f, right to middle, left to bottom, center to bottom, right to bottom, center to middle+ch*.07f)
+                    }
+                    pipPoints.forEachIndexed { index, point ->
+                        c.save()
+                        if (index >= pipPoints.size / 2) c.rotate(180f, point.first, point.second)
+                        c.drawText(card.suit, point.first, point.second, p)
+                        c.restore()
+                    }
                 }
-                pipPoints.forEach { (px,py) -> c.drawText(card.suit,px,py,p) }
             }
             c.save()
             c.rotate(180f,cx,cy)
@@ -1206,6 +1219,32 @@ class MainActivity : Activity() {
             c.drawText(card.suit,rect.left+cw*.12f,rect.top+ch*.40f,p)
             c.restore()
             p.textAlign=Paint.Align.CENTER
+        }
+
+        private fun drawAceEmblem(c: Canvas, suit: String, cx: Float, cy: Float, cw: Float, ch: Float, alpha: Int) {
+            val red = suit == "♥" || suit == "♦"
+            val ink = Color.argb(alpha, if (red) 174 else 25, if (red) 31 else 43, if (red) 43 else 66)
+            val gold = Color.argb(alpha, 190, 145, 73)
+            val medallion = RectF(cx-cw*.29f, cy-ch*.25f, cx+cw*.29f, cy+ch*.25f)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = maxOf(1f, cw*.018f)
+            p.color = gold
+            c.drawOval(medallion, p)
+            c.drawOval(RectF(medallion.left+cw*.035f, medallion.top+ch*.025f,
+                medallion.right-cw*.035f, medallion.bottom-ch*.025f), p)
+            p.style = Paint.Style.FILL
+            p.color = ink
+            p.textAlign = Paint.Align.CENTER
+            p.typeface = Typeface.create("serif", Typeface.BOLD)
+            p.textSize = cw*.72f
+            c.drawText(suit, cx, cy+ch*.19f, p)
+            p.color = gold
+            c.drawCircle(cx, cy-ch*.205f, cw*.025f, p)
+            c.drawCircle(cx, cy+ch*.205f, cw*.025f, p)
+            p.textSize = cw*.075f
+            p.color = ink
+            c.drawText("A  •  HOKM", cx, cy+ch*.31f, p)
+            p.textAlign = Paint.Align.CENTER
         }
 
         private fun drawFacePortrait(c: Canvas, card: Card, cx: Float, cy: Float, cw: Float, ch: Float, alpha: Int) {
