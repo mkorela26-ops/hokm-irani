@@ -139,4 +139,58 @@ class TrickRulesTest {
         assertTrue(rejected)
     }
 
+
+    @Test fun openingDealGivesFiveCardsToEachPlayer() {
+        val deck = DeckRules.createDeck(
+            listOf("♠", "♥", "♦", "♣"),
+            listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+        )
+        val hands = DealRules.distribute(deck.take(20), 2)
+        assertTrue(hands.map { it.size } == listOf(5, 5, 5, 5))
+    }
+
+    @Test fun remainingDealGivesEightCardsToEachPlayer() {
+        val deck = DeckRules.createDeck(
+            listOf("♠", "♥", "♦", "♣"),
+            listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+        )
+        val hands = DealRules.distribute(deck.drop(20), 1)
+        assertTrue(hands.map { it.size } == listOf(8, 8, 8, 8))
+    }
+
+    @Test fun twoDealStagesProduceFourCompleteThirteenCardHands() {
+        val deck = DeckRules.createDeck(
+            listOf("♠", "♥", "♦", "♣"),
+            listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+        )
+        val opening = DealRules.distribute(deck.take(20), 3)
+        val remaining = DealRules.distribute(deck.drop(20), 3)
+        val complete = opening.indices.map { opening[it] + remaining[it] }
+        assertTrue(complete.all { it.size == 13 })
+        assertTrue(complete.flatten().toSet().size == 52)
+    }
+
+    @Test fun distributionStartsWithSelectedHakemAndMovesClockwise() {
+        val deck = DeckRules.createDeck(
+            listOf("♠", "♥", "♦", "♣"),
+            listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+        )
+        val hands = DealRules.distribute(deck.take(4), 2)
+        assertTrue(hands[2].single() == deck[0])
+        assertTrue(hands[3].single() == deck[1])
+        assertTrue(hands[0].single() == deck[2])
+        assertTrue(hands[1].single() == deck[3])
+    }
+
+    @Test fun distributionRejectsDuplicateCards() {
+        val card = Card("♠", "A", 12)
+        var rejected = false
+        try {
+            DealRules.distribute(listOf(card, card, Card("♥", "A", 12), Card("♦", "A", 12)), 0)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
 }
