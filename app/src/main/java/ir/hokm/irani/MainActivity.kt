@@ -132,9 +132,29 @@ private class MotionCardView(context: android.content.Context, private val card:
                 }
             }
         }
-        // Decorative collar and jewel.
+        // Character-specific jewelry and embroidered Persian robe details.
+        if(rank=="Q") {
+            fill(canvas,Color.rgb(194,150,76))
+            canvas.drawArc(RectF(cx-w*.17f,box.top+h*.56f,cx+w*.17f,box.top+h*.84f),8f,164f,false,
+                paint.apply { style=Paint.Style.STROKE; strokeWidth=w*.018f })
+            paint.style=Paint.Style.FILL
+            for(side in listOf(-1f,1f)) {
+                fill(canvas,Color.rgb(190,43,58))
+                canvas.drawCircle(cx+side*w*.17f,box.top+h*.69f,w*.025f,paint)
+                fill(canvas,Color.rgb(225,190,119))
+                canvas.drawCircle(cx+side*w*.17f,box.top+h*.69f,w*.010f,paint)
+            }
+        } else {
+            fill(canvas,Color.rgb(223,190,125))
+            for(side in listOf(-1f,1f)) {
+                canvas.drawCircle(cx+side*w*.25f,box.top+h*.75f,w*.025f,paint)
+                canvas.drawCircle(cx+side*w*.25f,box.top+h*.75f,w*.010f,paint.apply { color=Color.rgb(151,38,47) })
+            }
+        }
+        // Decorative collar and central jewel.
         path(canvas,Color.rgb(223,190,125),cx-w*.20f,box.top+h*.62f,cx,box.top+h*.72f,cx+w*.20f,box.top+h*.62f,cx+w*.13f,box.top+h*.78f,cx-w*.13f,box.top+h*.78f)
         fill(canvas,ink); canvas.drawCircle(cx,box.top+h*.70f,w*.035f,paint)
+        fill(canvas,Color.rgb(239,205,132)); canvas.drawCircle(cx,box.top+h*.70f,w*.014f,paint)
         paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.008f; paint.color=Color.rgb(128,82,42)
         canvas.drawRoundRect(box,w*.055f,w*.055f,paint); paint.style=Paint.Style.FILL
     }
