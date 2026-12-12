@@ -39,4 +39,17 @@ class TrickRulesTest {
     @Test fun lowerTrumpDoesNotWinAmongTrumps() {
         assertFalse(TrickRules.cardBeats("♠", 2, "♠", 11, trump, lead))
     }
+    @Test fun everyHigherRankBeatsThePreviousRankInLeadSuit() {
+        for (power in 1..12) {
+            assertTrue(
+                "rank power $power should beat ${power - 1}",
+                TrickRules.cardBeats("♥", power, "♥", power - 1, trump, lead)
+            )
+        }
+    }
+
+    @Test fun equalRankDoesNotReplaceCurrentWinner() {
+        assertFalse(TrickRules.cardBeats("♥", 7, "♥", 7, trump, lead))
+    }
+
 }
