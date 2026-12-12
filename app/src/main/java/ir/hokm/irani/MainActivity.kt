@@ -27,6 +27,7 @@ internal data class Card(val suit: String, val rank: String, val power: Int) {
 
 private class MotionCardView(context: android.content.Context, private val card: Card) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val deckStyle = context.getSharedPreferences("hokm_game_settings", android.content.Context.MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
 
     private fun fill(canvas: Canvas, color: Int) { paint.style = Paint.Style.FILL; paint.color = color }
     private fun oval(canvas: Canvas, x: Float, y: Float, rx: Float, ry: Float, color: Int) {
@@ -53,8 +54,8 @@ private class MotionCardView(context: android.content.Context, private val card:
             else -> Color.rgb(47, 91, 69)
         }
         // Rich textile background and double engraved frame.
-        fill(canvas, Color.rgb(235, 215, 174)); canvas.drawRoundRect(box, w*.055f, w*.055f, paint)
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = w*.012f; paint.color = Color.rgb(150, 94, 48)
+        fill(canvas, if (deckStyle == 1) Color.rgb(24, 25, 29) else if (deckStyle == 2) Color.rgb(220, 229, 211) else Color.rgb(235, 215, 174)); canvas.drawRoundRect(box, w*.055f, w*.055f, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = w*.012f; paint.color = if (deckStyle == 2) Color.rgb(61, 105, 78) else Color.rgb(150, 94, 48)
         canvas.drawRoundRect(RectF(box.left+w*.025f,box.top+h*.018f,box.right-w*.025f,box.bottom-h*.018f),w*.045f,w*.045f,paint)
         paint.style = Paint.Style.FILL
         for (i in 0..4) {
@@ -165,10 +166,24 @@ private class MotionCardView(context: android.content.Context, private val card:
         if(w<=0f||h<=0f) return
         val rect=RectF(w*.025f,h*.015f,w*.975f,h*.985f)
         val red=card.suit=="♥"||card.suit=="♦"
-        val ink=if(red) Color.rgb(184,35,43) else Color.rgb(28,48,72)
-        fill(canvas,Color.rgb(255,252,242)); canvas.drawRoundRect(rect,w*.055f,w*.055f,paint)
-        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.018f; paint.color=Color.rgb(194,139,53)
-        canvas.drawRoundRect(rect,w*.055f,w*.055f,paint); paint.style=Paint.Style.FILL
+        val ink=when(deckStyle) { 1 -> Color.rgb(226,190,112); 2 -> if(red) Color.rgb(137,42,45) else Color.rgb(42,91,65); else -> if(red) Color.rgb(184,35,43) else Color.rgb(28,48,72) }
+        val paper=when(deckStyle) { 1 -> Color.rgb(20,22,26); 2 -> Color.rgb(232,237,221); else -> Color.rgb(255,252,242) }
+        val frame=if(deckStyle==2) Color.rgb(57,105,76) else Color.rgb(194,139,53)
+        fill(canvas,paper); canvas.drawRoundRect(rect,w*.055f,w*.055f,paint)
+        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.018f; paint.color=frame
+        canvas.drawRoundRect(rect,w*.055f,w*.055f,paint)
+        if(deckStyle==2) {
+            // Fine engraved banknote-style guilloche lines and oval medallion.
+            paint.strokeWidth=maxOf(1f,w*.0025f); paint.color=Color.argb(75,45,91,65)
+            for(i in 0..10) { val yy=h*(.37f+i*.045f); canvas.drawLine(w*.12f,yy,w*.88f,yy+w*.025f,paint) }
+            canvas.drawOval(RectF(w*.27f,h*.39f,w*.73f,h*.78f),paint)
+            canvas.drawOval(RectF(w*.30f,h*.42f,w*.70f,h*.75f),paint)
+        } else if(deckStyle==1) {
+            paint.strokeWidth=maxOf(1f,w*.004f); paint.color=Color.rgb(164,125,58)
+            canvas.drawRoundRect(RectF(w*.07f,h*.055f,w*.93f,h*.945f),w*.07f,w*.07f,paint)
+            canvas.drawOval(RectF(w*.29f,h*.39f,w*.71f,h*.78f),paint)
+        }
+        paint.style=Paint.Style.FILL
         paint.color=ink; paint.textAlign=Paint.Align.LEFT; paint.typeface=Typeface.create("serif",Typeface.BOLD)
         paint.textSize=w*.19f; canvas.drawText(card.rank,w*.085f,h*.18f,paint)
         paint.textSize=w*.16f; canvas.drawText(card.suit,w*.085f,h*.31f,paint)
@@ -303,6 +318,7 @@ class MainActivity : Activity() {
         page.addView(button("شروع بازی حکم") { showSetup() })
         page.addView(button("پیش‌نمایش سه‌بعدی خانه ایرانی") { startActivity(android.content.Intent(this, ThreeDimensionalRoomActivity::class.java)) })
         page.addView(button("تنظیمات بازی") { showGameSettings() })
+        page.addView(button("انتخاب طرح پاسور") { showDeckStylePicker() })
         page.addView(title("سرعت کارت‌ها: ${animationSpeedLabel()}", 13f))
         page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
         page.addView(button("راهنمای بازی") { showHelp() })
@@ -321,6 +337,21 @@ class MainActivity : Activity() {
             .setSingleChoiceItems(options, current) { dialog, which ->
                 prefs.edit().putInt("animation_speed", which).apply()
                 Toast.makeText(this, "تنظیم سرعت ذخیره شد.", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("بازگشت", null)
+            .show()
+    }
+
+    private fun showDeckStylePicker() {
+        val prefs = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
+        val current = prefs.getInt("deck_style", 0).coerceIn(0, 2)
+        val styles = arrayOf("کلاسیک عاجی و طلایی", "مشکی و طلایی لوکس", "سبز بانکی با حکاکی ظریف")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("طرح دسته کارت")
+            .setSingleChoiceItems(styles, current) { dialog, which ->
+                prefs.edit().putInt("deck_style", which).apply()
+                Toast.makeText(this, "طرح کارت ذخیره شد؛ در پخش بعدی اعمال می‌شود.", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton("بازگشت", null)
