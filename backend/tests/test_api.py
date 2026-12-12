@@ -25,3 +25,28 @@ def test_advertising_requires_human_approval():
     assert response.status_code == 200
     assert response.json()["requires_human_approval"] is True
     assert response.json()["fallback"] is True
+
+
+def test_game_strategy_only_selects_a_submitted_legal_card():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "♠",
+            "legal_cards": [
+                {"code": "A♠", "suit": "♠", "power": 12},
+                {"code": "3♥", "suit": "♥", "power": 1},
+                {"code": "K♦", "suit": "♦", "power": 11},
+            ],
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["selected_card"] == "3♥"
+    assert response.json()["model_used"] is False
+
+
+def test_game_strategy_rejects_empty_legal_cards():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={"trump": "♠", "legal_cards": []},
+    )
+    assert response.status_code == 422
