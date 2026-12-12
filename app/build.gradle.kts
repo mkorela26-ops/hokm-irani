@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val apiBaseUrl = providers.gradleProperty("API_BASE_URL").orElse("").get()
+val apiBaseUrl = providers.gradleProperty("API_BASE_URL").orElse("https://hokm-irani-api.onrender.com").get()
 
 android {
     namespace = "ir.hokm.irani"
