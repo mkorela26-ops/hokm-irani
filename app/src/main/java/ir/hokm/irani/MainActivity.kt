@@ -140,7 +140,7 @@ class MainActivity : Activity() {
             }
             hands[0].forEach { card ->
                 val cardView = TextView(this).apply {
-                    text = card.rank + "\\n" + card.suit
+                    text = card.rank + "\n" + card.suit
                     textSize = 23f
                     gravity = Gravity.CENTER
                     setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.rgb(190, 35, 45) else Color.rgb(25, 35, 48))
