@@ -176,6 +176,7 @@ class MainActivity : Activity() {
         page.addView(button("پروفایل بازیکن") { showPlayerProfile() })
         page.addView(button("شروع بازی حکم") { showSetup() })
         page.addView(button("تنظیمات بازی") { showGameSettings() })
+        page.addView(title("سرعت کارت‌ها: ${animationSpeedLabel()}", 13f))
         page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
         page.addView(button("راهنمای بازی") { showHelp() })
         page.addView(title(playerStatsSummary(), 15f))
@@ -197,6 +198,15 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("بازگشت", null)
             .show()
+    }
+
+    private fun animationSpeedLabel(): String {
+        return when (getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
+            .getInt("animation_speed", 1).coerceIn(0, 2)) {
+            0 -> "آرام"
+            2 -> "سریع"
+            else -> "معمولی"
+        }
     }
 
     private fun animationDuration(base: Long): Long {
