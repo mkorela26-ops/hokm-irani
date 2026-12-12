@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private var leadSuit = ""
     private var turn = 0
     private var tricks = IntArray(2)
+    private var matchScore = IntArray(2)
     private var handNumber = 1
     private var matchRounds = 3
     private var statusText = ""
@@ -72,7 +73,7 @@ class MainActivity : Activity() {
     private fun showSetup() {
         val page = base()
         page.addView(title("انتخاب مسابقه حکم", 27f))
-        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; tricks = IntArray(2); chooseTrump() })
+        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
         page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; tricks = IntArray(2); chooseTrump() })
         page.addView(button("بازگشت") { showHome() })
         setContentView(page)
@@ -155,17 +156,23 @@ class MainActivity : Activity() {
     }
 
     private fun finishHand() {
-        val message = if (tricks[0] > tricks[1]) "تیم شما این دور را برد!" else "تیم حریف این دور را برد."
-        Toast.makeText(this, message + " نتیجه: " + tricks[0] + " به " + tricks[1], Toast.LENGTH_LONG).show()
+        val handWinner = if (tricks[0] > tricks[1]) 0 else 1
+        matchScore[handWinner]++
+        val message = if (handWinner == 0) "تیم شما این دست را برد!" else "تیم حریف این دست را برد."
+        Toast.makeText(this, message + " نتیجه دست: " + tricks[0] + " به " + tricks[1], Toast.LENGTH_LONG).show()
         val page = base()
         if (handNumber >= matchRounds) {
+            val matchWinner = if (matchScore[0] > matchScore[1]) 0 else 1
+            val finalMessage = if (matchWinner == 0) "تیم شما قهرمان مسابقه شد!" else "تیم حریف برنده مسابقه شد."
             page.addView(title("پایان مسابقه", 28f))
-            page.addView(title(message + "\nنتیجه نهایی: " + tricks[0] + " - " + tricks[1], 20f))
+            page.addView(title(finalMessage + "\nنتیجه دست‌های برده‌شده: " + matchScore[0] + " - " + matchScore[1], 20f))
             page.addView(button("مسابقه جدید") { showSetup() })
         } else {
             handNumber++
+            tricks = IntArray(2)
             page.addView(title(message, 24f))
             page.addView(title("دست " + handNumber + " از " + matchRounds, 18f))
+            page.addView(title("نتیجه مسابقه: " + matchScore[0] + " - " + matchScore[1], 16f))
             page.addView(button("شروع دست بعدی") { chooseTrump() })
         }
         setContentView(page)
