@@ -70,6 +70,7 @@ class MainActivity : Activity() {
         page.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
         page.addView(button("شروع بازی حکم") { showSetup() })
         page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
+        page.addView(button("راهنمای بازی") { showHelp() })
         page.addView(title("نسخه آزمایشی قابل بازی", 14f))
         setContentView(page)
     }
@@ -80,6 +81,20 @@ class MainActivity : Activity() {
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    private fun showHelp() {
+        val message = "هدف بازی: تیم شما و هم‌تیمی باید تریک‌های بیشتری از حریف‌ها ببرید.\\n\\n" +
+            "۱) حاکم پنج کارت اول را می‌بیند و خال حکم را انتخاب می‌کند.\\n" +
+            "۲) سپس کارت‌های باقی‌مانده پخش می‌شود تا هر نفر ۱۳ کارت داشته باشد.\\n" +
+            "۳) باید از خالِ شروع‌شده پیروی کنید؛ اگر آن خال را ندارید، هر کارتی می‌توانید بیندازید.\\n" +
+            "۴) بالاترین کارت از خال شروع یا بالاترین حکم، تریک را می‌برد.\\n" +
+            "۵) هر مسابقه شامل سه یا هفت دست کامل است."
+        android.app.AlertDialog.Builder(this)
+            .setTitle("راهنمای حکم ایرانی")
+            .setMessage(message)
+            .setPositiveButton("متوجه شدم", null)
+            .show()
     }
 
     private fun showSetup() {
@@ -199,7 +214,8 @@ class MainActivity : Activity() {
         }
         // Save high cards and trumps when our partner already controls the trick.
         if (partnerAlreadyWinning) {
-            return ranked.filter { !it.second }
+            // Keep the trick with our partner using the cheapest safe card.
+            return ranked.filter { it.second }
                 .minByOrNull { it.third }?.first
                 ?: ranked.minByOrNull { it.third }!!.first
         }
@@ -309,10 +325,9 @@ class MainActivity : Activity() {
                 setBackgroundColor(if (isLegal) Color.WHITE else Color.rgb(115, 115, 115))
                 setPadding(12, 14, 12, 14)
                 alpha = if (isLegal) 1f else 0.55f
+                isEnabled = isLegal && turn == 0
                 setOnClickListener {
-                    if (turn != 0) Toast.makeText(this@MainActivity, "نوبت شما نیست.", Toast.LENGTH_SHORT).show()
-                    else if (isLegal) playCard(0, card)
-                    else Toast.makeText(this@MainActivity, "باید از خال شروع‌شده بازی کنید.", Toast.LENGTH_SHORT).show()
+                    if (turn == 0 && card in legalCards(0)) playCard(0, card)
                 }
             }
             row.addView(cardView, LinearLayout.LayoutParams(-2, -2).apply { setMargins(3, 0, 3, 0) })
