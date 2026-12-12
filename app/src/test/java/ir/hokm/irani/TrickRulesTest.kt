@@ -68,4 +68,19 @@ class TrickRulesTest {
     @Test fun equalTrumpRankDoesNotReplaceCurrentWinner() {
         assertFalse(TrickRules.cardBeats("♠", 9, "♠", 9, trump, lead))
     }
+    @Test fun playerMustFollowLeadSuitWhenAvailable() {
+        val suits = listOf("♠", "♥", "♦", "♥", "♣")
+        assertTrue(TrickRules.legalCardIndices(suits, "♥") == listOf(1, 3))
+    }
+
+    @Test fun playerMayPlayAnySuitWhenVoidInLeadSuit() {
+        val suits = listOf("♠", "♦", "♣")
+        assertTrue(TrickRules.legalCardIndices(suits, "♥") == listOf(0, 1, 2))
+    }
+
+    @Test fun openingPlayerMayLeadAnyCard() {
+        val suits = listOf("♠", "♦", "♣")
+        assertTrue(TrickRules.legalCardIndices(suits, null) == listOf(0, 1, 2))
+    }
+
 }
