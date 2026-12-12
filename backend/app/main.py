@@ -1,14 +1,14 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, model_validator
 
-from .providers import SafeFallbackProvider
+from .providers import ConfiguredAIProvider
 
 app = FastAPI(
     title="Hokm Irani AI Backend",
     version="0.2.0",
     description="Secure backend boundary for game, avatar, music and advertising AI.",
 )
-provider = SafeFallbackProvider()
+provider = ConfiguredAIProvider()
 
 
 class AssistantRequest(BaseModel):
@@ -51,9 +51,11 @@ async def health():
 @app.get("/api/v1/ai/status")
 async def ai_status():
     return {
-        "status": "scaffold",
-        "provider": "safe-fallback",
-        "model_connected": False,
+        "status": "connected" if provider.connected else ("configured" if provider.configured else "needs_configuration"),
+        "provider": provider.model if provider.configured else "safe-fallback",
+        "configured": provider.configured,
+        "model_connected": provider.connected,
+        "required_environment": ["AI_BASE_URL", "AI_API_KEY", "AI_MODEL"],
         "supported_tasks": ["gameplay", "avatar", "music", "advertising", "general"],
     }
 
@@ -76,9 +78,20 @@ async def game_strategy(request: StrategyRequest):
     # This baseline policy never invents or authorizes a move.
     non_trumps = [card for card in request.legal_cards if card.suit != request.trump]
     pool = non_trumps or request.legal_cards
-    selected = min(pool, key=lambda card: card.power)
+    fallback_card = min(pool, key=lambda card: card.power)
+    candidates = [card.code for card in request.legal_cards]
+    prompt = (
+        "در بازی حکم فقط یکی از کارت‌های مجاز زیر را انتخاب کن. "
+        "فقط کد کارت را بدون توضیح برگردان. "
+        f"خال حکم: {request.trump}. کارت‌های مجاز: {', '.join(candidates)}"
+    )
+    reply = await provider.generate("gameplay", prompt)
+    proposed = reply.text.strip().strip("\"' ")
+    selected_code = proposed if proposed in candidates else fallback_card.code
+    model_used = (not reply.fallback) and selected_code == proposed
     return {
-        "selected_card": selected.code,
-        "policy": "legal-lowest-card-fallback",
-        "model_used": False,
+        "selected_card": selected_code,
+        "policy": "model-legal-card" if model_used else "legal-lowest-card-fallback",
+        "model_used": model_used,
+        "provider": reply.provider,
     }
