@@ -78,3 +78,30 @@ def test_game_strategy_rejects_malformed_card_code():
         },
     )
     assert response.status_code == 422
+
+
+
+def test_game_strategy_rejects_card_identity_mismatch():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "♠",
+            "legal_cards": [
+                {"code": "A♠", "suit": "♥", "power": 12},
+            ],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_game_strategy_rejects_incorrect_card_power():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "♠",
+            "legal_cards": [
+                {"code": "A♠", "suit": "♠", "power": 0},
+            ],
+        },
+    )
+    assert response.status_code == 422
