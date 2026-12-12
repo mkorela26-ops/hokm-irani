@@ -21,4 +21,11 @@ internal object TrickRules {
         }
         return candidateSuit == leadSuit
     }
+    
+    /** Returns the indices of cards that may legally be played for the current lead suit. */
+    fun legalCardIndices(cardSuits: List<String>, leadSuit: String?): List<Int> {
+        if (leadSuit.isNullOrEmpty()) return cardSuits.indices.toList()
+        val hasLeadSuit = cardSuits.any { it == leadSuit }
+        return cardSuits.indices.filter { !hasLeadSuit || cardSuits[it] == leadSuit }
+    }
 }
