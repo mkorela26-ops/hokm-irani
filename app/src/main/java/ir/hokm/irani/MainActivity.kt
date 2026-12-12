@@ -282,7 +282,7 @@ class MainActivity : Activity() {
                 return@animatePlayedCard
             }
             renderTable()
-            if (turn != 0) playCard(turn, chooseAiCard(turn))
+            if (turn != 0) requestAiTurn(turn)
         }
     }
 
