@@ -266,7 +266,7 @@ class MainActivity : Activity() {
     }
 
     private fun saveMatchResult(won: Boolean, handsWon: Int, handsLost: Int) {
-        require(handsWon >= 0 && handsLost >= 0 && handsWon + handsLost in 3..7)
+        require(handsWon >= 0 && handsLost >= 0 && (handsWon + handsLost == 3 || handsWon + handsLost == 7))
         val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
         val editor = prefs.edit()
         editor.putInt("matches_played", prefs.getInt("matches_played", 0) + 1)
