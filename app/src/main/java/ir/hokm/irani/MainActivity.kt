@@ -491,6 +491,10 @@ class MainActivity : Activity() {
         page.addView(title("انتخاب اتاق خانه ایرانی", 22f))
         page.addView(button("اتاق سنتی ایرانی اول") { roomStyle = 0 })
         page.addView(button("اتاق سنتی ایرانی دوم") { roomStyle = 1 })
+        val selectedDeck = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
+        val deckNames = arrayOf("کلاسیک عاجی و طلایی", "مشکی و طلایی لوکس", "سبز حکاکی‌شده")
+        page.addView(title("طرح کارت انتخاب‌شده: ${deckNames[selectedDeck]}", 15f))
+        page.addView(button("تغییر طرح کارت‌ها") { showDeckStylePicker(); showSetup() })
         page.addView(title("انتخاب مسابقه حکم", 27f))
         page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
         page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
@@ -513,17 +517,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
             }
             hands[0].forEach { card ->
-                val cardView = TextView(this).apply {
-                    text = card.rank + "\n" + card.suit
-                    textSize = 23f
-                    gravity = Gravity.CENTER
-                    setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.rgb(190, 35, 45) else Color.rgb(25, 35, 48))
-                    setBackgroundColor(Color.rgb(250, 246, 232))
-                    setPadding(9, 15, 9, 15)
-                    elevation = 7f
+                val cardView = MotionCardView(this, card).apply {
+                    elevation = dp(7).toFloat()
                 }
-                val lp = LinearLayout.LayoutParams(0, dp(88), 1f)
-                lp.setMargins(3, 5, 3, 5)
+                val lp = LinearLayout.LayoutParams(0, dp(112), 1f)
+                lp.setMargins(dp(2), dp(5), dp(2), dp(5))
                 cardRow.addView(cardView, lp)
             }
             page.addView(cardRow)
