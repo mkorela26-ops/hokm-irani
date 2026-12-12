@@ -149,6 +149,11 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         }
         draw(tableRim, 0f, 1.13f, 0f, 1.9f, 1f, 1.38f, 0.72f, 0.40f, 0.17f, 1f)
         draw(tableTop, 0f, 1.205f, 0f, 1.84f, 1f, 1.32f, 0.34f, 0.12f, 0.065f, 1f)
+        // Four traditional carved wooden chairs with upholstered burgundy seats.
+        drawChair(0f, 2.65f, 1f, 0f)
+        drawChair(0f, -2.65f, -1f, 0f)
+        drawChair(2.65f, 0f, 0f, 1f)
+        drawChair(-2.65f, 0f, 0f, -1f)
         // Gold inlay rings on the tabletop.
         draw(makeCylinder(0.98f, 0.012f, 64), 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
         // Traditional arched niche and colored stained-glass panels.
@@ -156,6 +161,35 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         for (i in 0..3) {
             draw(cube, -1.05f + i * 0.70f, 2.65f, -3.56f, 0.28f, 0.48f, 0.035f,
                 if (i % 2 == 0) 0.12f else 0.46f, if (i % 2 == 0) 0.40f else 0.20f, 0.35f, 1f)
+        }
+    }
+
+    private fun drawChair(x: Float, z: Float, faceZ: Float, faceX: Float) {
+        val side = faceX != 0f
+        val seatX = if (side) 0.78f else 0.66f
+        val seatZ = if (side) 0.66f else 0.78f
+        draw(cube, x, 0.68f, z, seatX, 0.11f, seatZ, 0.24f, 0.075f, 0.045f, 1f)
+        draw(cube, x, 0.80f, z, seatX * 0.91f, 0.055f, seatZ * 0.91f, 0.40f, 0.075f, 0.10f, 1f)
+        for (sx in listOf(-1f, 1f)) for (sz in listOf(-1f, 1f)) {
+            draw(cube, x + sx * (seatX * 0.78f), 0.34f, z + sz * (seatZ * 0.78f),
+                0.075f, 0.34f, 0.075f, 0.19f, 0.06f, 0.035f, 1f)
+        }
+        val backX = x + faceX * (seatX + 0.045f)
+        val backZ = z + faceZ * (seatZ + 0.045f)
+        val backWidth = if (side) 0.09f else seatX
+        val backDepth = if (side) seatZ else 0.09f
+        draw(cube, backX, 1.28f, backZ, backWidth, 0.62f, backDepth,
+            0.22f, 0.065f, 0.035f, 1f)
+        draw(cube, backX, 1.27f, backZ - faceZ * 0.055f - faceX * 0.055f,
+            if (side) 0.045f else seatX * 0.76f, 0.43f,
+            if (side) seatZ * 0.76f else 0.045f, 0.48f, 0.085f, 0.11f, 1f)
+        for (edge in listOf(-1f, 1f)) {
+            val postX = backX + if (side) 0f else edge * seatX * 0.88f
+            val postZ = backZ + if (side) edge * seatZ * 0.88f else 0f
+            draw(cube, postX, 1.30f, postZ, 0.075f, 0.72f, 0.075f,
+                0.67f, 0.43f, 0.16f, 1f)
+            draw(cube, postX, 1.98f, postZ, 0.12f, 0.10f, 0.12f,
+                0.76f, 0.55f, 0.23f, 1f)
         }
     }
 
