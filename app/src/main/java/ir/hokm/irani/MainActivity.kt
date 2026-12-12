@@ -792,9 +792,27 @@ class MainActivity : Activity() {
                 c.drawOval(RectF(cx-cw*.31f,cy-ch*.29f,cx+cw*.31f,cy+ch*.29f),p)
                 p.style=Paint.Style.FILL
                 p.color=ink
-                p.textSize=cw*.58f
+                p.textSize=cw*.22f
                 p.typeface=Typeface.create("serif",Typeface.NORMAL)
-                c.drawText(card.suit,cx,cy+ch*.17f,p)
+                val pipCount = card.rank.toIntOrNull()?.coerceIn(2,10) ?: 2
+                val top = cy-ch*.19f
+                val bottom = cy+ch*.19f
+                val middle = cy
+                val left = cx-cw*.16f
+                val right = cx+cw*.16f
+                val center = cx
+                val pipPoints = when(pipCount) {
+                    2 -> listOf(left to top, right to bottom)
+                    3 -> listOf(left to top, center to middle, right to bottom)
+                    4 -> listOf(left to top, right to top, left to bottom, right to bottom)
+                    5 -> listOf(left to top, right to top, center to middle, left to bottom, right to bottom)
+                    6 -> listOf(left to top, right to top, left to middle, right to middle, left to bottom, right to bottom)
+                    7 -> listOf(left to top, right to top, left to middle, center to middle, right to middle, left to bottom, right to bottom)
+                    8 -> listOf(left to top, center to top, right to top, left to middle, right to middle, left to bottom, center to bottom, right to bottom)
+                    9 -> listOf(left to top, center to top, right to top, left to middle, center to middle, right to middle, left to bottom, center to bottom, right to bottom)
+                    else -> listOf(left to top, center to top, right to top, left to middle, center to middle-ch*.07f, right to middle, left to bottom, center to bottom, right to bottom, center to middle+ch*.07f)
+                }
+                pipPoints.forEach { (px,py) -> c.drawText(card.suit,px,py,p) }
             }
             c.save()
             c.rotate(180f,cx,cy)
