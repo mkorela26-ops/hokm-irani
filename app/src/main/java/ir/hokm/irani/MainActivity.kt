@@ -640,10 +640,19 @@ class MainActivity : Activity() {
                 if(hakim==player) label(c,"♛",x+w*.055f,y-w*.047f,w*.035f,Color.rgb(255,215,91))
             }
 
-            // Cards played into the center.
+            // Place each played card toward the seat that played it, keeping the trick readable.
             for(i in played.indices) {
-                val cx=w*.50f+(i-1.5f)*w*.115f
-                val cy=h*.515f+if(i%2==0) -h*.025f else h*.025f
+                val player = played[i].first
+                val cx = when(player) {
+                    1 -> w*.625f
+                    3 -> w*.375f
+                    else -> w*.50f
+                }
+                val cy = when(player) {
+                    0 -> h*.415f
+                    2 -> h*.625f
+                    else -> h*.52f
+                }
                 drawCard(c,played[i].second,cx,cy,w*.105f,h*.105f,1f)
             }
 
