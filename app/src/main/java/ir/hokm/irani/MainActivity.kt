@@ -189,13 +189,19 @@ class MainActivity : Activity() {
             repeat(cardCount) { index ->
                 val recipient = (hakim + index) % 4
                 val cardBack = TextView(this).apply {
-                    text = "🂠"
-                    textSize = 25f
+                    text = "✦\\nحکم\\n✦"
+                    textSize = 13f
                     gravity = Gravity.CENTER
-                    setTextColor(Color.WHITE)
-                    setBackgroundColor(Color.rgb(35, 75, 120))
-                    setPadding(7, 9, 7, 9)
-                    elevation = 8f
+                    setTextColor(Color.rgb(250, 225, 165))
+                    typeface = Typeface.create("serif", Typeface.BOLD)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                        cornerRadius = dp(8).toFloat()
+                        setColor(Color.rgb(31, 65, 92))
+                        setStroke(dp(2), Color.rgb(194, 139, 53))
+                    }
+                    setPadding(dp(7), dp(9), dp(7), dp(9))
+                    elevation = dp(8).toFloat()
                 }
                 frame.addView(cardBack, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
                 val dx = when (recipient) {
