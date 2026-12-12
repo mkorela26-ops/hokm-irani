@@ -262,7 +262,11 @@ class MainActivity : Activity() {
     private fun finishHand() {
         val handWinner = if (tricks[0] > tricks[1]) 0 else 1
         matchScore[handWinner]++
-        handHistory.add("دست " + handNumber + ": " + tricks[0] + " - " + tricks[1])
+        val handTrump = trump
+        val handHakim = playerName(hakim)
+        val kotLabel = if (tricks[0] == 13 || tricks[1] == 13) " · کوت" else ""
+        handHistory.add("دست " + handNumber + " · حکم " + handTrump + " · حاکم " + handHakim +
+            " · نتیجه " + tricks[0] + " - " + tricks[1] + kotLabel)
         val hakimTeam = hakim % 2
         if (handWinner != hakimTeam) hakim = (hakim + 1) % 4
         val isKot = tricks[0] == 13 || tricks[1] == 13
@@ -297,6 +301,7 @@ class MainActivity : Activity() {
         page.addView(title("میز حکم ایرانی", 25f))
         page.addView(title("دست " + handNumber + " از " + matchRounds + "  |  حکم " + trump, 15f))
         page.addView(title("حاکم: " + playerName(hakim) + "  |  نتیجه مسابقه: " + matchScore[0] + " - " + matchScore[1], 14f))
+        page.addView(title("تریک‌های این دست: " + tricks.sum() + " از ۱۳", 13f))
         page.addView(title("بازیکن روبه‌رو · " + hands[2].size + " کارت", 15f))
         val sides = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         sides.addView(title("حریف چپ\n" + hands[3].size + " کارت", 14f), LinearLayout.LayoutParams(0, -2, 1f))
