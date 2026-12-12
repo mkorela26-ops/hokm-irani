@@ -127,7 +127,8 @@ class MainActivity : Activity() {
         val wins = prefs.getInt("matches_won", 0)
         val losses = prefs.getInt("matches_lost", 0)
         val playerName = prefs.getString("player_name", "بازیکن") ?: "بازیکن"
-        return "$playerName  •  مسابقه: $played  •  برد: $wins  •  باخت: $losses"
+        val winRate = if (played == 0) 0 else (wins * 100 / played)
+        return "$playerName  •  مسابقه: $played  •  برد: $wins  •  باخت: $losses  •  درصد برد: $winRate٪"
     }
 
     private fun saveMatchResult(won: Boolean) {
