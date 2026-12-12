@@ -66,8 +66,17 @@ class MainActivity : Activity() {
         page.addView(title("حکم ایرانی", 34f))
         page.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
         page.addView(button("شروع بازی حکم") { showSetup() })
+        page.addView(button("بررسی اتصال هوش مصنوعی") { checkBackend() })
         page.addView(title("نسخه آزمایشی قابل بازی", 14f))
         setContentView(page)
+    }
+
+    private fun checkBackend() {
+        BackendApi.checkHealth { message ->
+            runOnUiThread {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun showSetup() {
