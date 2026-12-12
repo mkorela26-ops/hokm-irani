@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
@@ -83,6 +84,7 @@ class MainActivity : Activity() {
         val page = base()
         page.addView(title("حکم ایرانی", 34f))
         page.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
+        page.addView(button("پروفایل بازیکن") { showPlayerProfile() })
         page.addView(button("شروع بازی حکم") { showSetup() })
         page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
         page.addView(button("راهنمای بازی") { showHelp() })
@@ -92,12 +94,40 @@ class MainActivity : Activity() {
         setContentView(page)
     }
 
+    private fun showPlayerProfile() {
+        val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+        val nameInput = EditText(this).apply {
+            setSingleLine(true)
+            hint = "نام نمایشی شما"
+            setText(prefs.getString("player_name", "بازیکن"))
+            textSize = 18f
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("پروفایل بازیکن")
+            .setMessage("نامی انتخاب کنید که در نسخه‌های بعدی در جدول امتیازات و بازی آنلاین نمایش داده شود.")
+            .setView(nameInput)
+            .setNegativeButton("انصراف", null)
+            .setPositiveButton("ذخیره") { _, _ ->
+                val entered = nameInput.text.toString().trim()
+                if (entered.isNotEmpty()) {
+                    prefs.edit().putString("player_name", entered.take(24)).apply()
+                    Toast.makeText(this, "نام بازیکن ذخیره شد.", Toast.LENGTH_SHORT).show()
+                    showHome()
+                } else {
+                    Toast.makeText(this, "نام نمی‌تواند خالی باشد.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
+    }
+
     private fun playerStatsSummary(): String {
         val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
         val played = prefs.getInt("matches_played", 0)
         val wins = prefs.getInt("matches_won", 0)
         val losses = prefs.getInt("matches_lost", 0)
-        return "آمار شما  •  مسابقه: $played  •  برد: $wins  •  باخت: $losses"
+        val playerName = prefs.getString("player_name", "بازیکن") ?: "بازیکن"
+        return "$playerName  •  مسابقه: $played  •  برد: $wins  •  باخت: $losses"
     }
 
     private fun saveMatchResult(won: Boolean) {
