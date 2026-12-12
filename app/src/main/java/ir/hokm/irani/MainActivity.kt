@@ -215,38 +215,68 @@ private class MotionCardView(context: android.content.Context, private val card:
 
 private class MotionCardBackView(context: android.content.Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val deckStyle = context.getSharedPreferences("hokm_game_settings", android.content.Context.MODE_PRIVATE)
+        .getInt("deck_style", 0).coerceIn(0, 2)
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
         val outer = RectF(w * .025f, h * .015f, w * .975f, h * .985f)
+        val dark = deckStyle == 1
+        val green = deckStyle == 2
+        val paper = if (dark) Color.rgb(19, 20, 24) else if (green) Color.rgb(231, 237, 220) else Color.rgb(247, 239, 218)
+        val base = if (dark) Color.rgb(25, 26, 30) else if (green) Color.rgb(43, 91, 65) else Color.rgb(28, 62, 86)
+        val gold = if (green) Color.rgb(64, 112, 78) else Color.rgb(211, 169, 91)
+        val emblem = if (dark) Color.rgb(224, 185, 103) else if (green) Color.rgb(227, 231, 207) else Color.rgb(225, 190, 119)
         paint.style = Paint.Style.FILL
-        paint.color = Color.rgb(247, 239, 218)
+        paint.color = paper
         canvas.drawRoundRect(outer, w * .09f, w * .09f, paint)
         val inner = RectF(w * .075f, h * .055f, w * .925f, h * .945f)
-        paint.color = Color.rgb(28, 62, 86)
+        paint.color = base
         canvas.drawRoundRect(inner, w * .065f, w * .065f, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = maxOf(1f, w * .018f)
-        paint.color = Color.rgb(211, 169, 91)
+        paint.color = gold
         canvas.drawRoundRect(inner, w * .065f, w * .065f, paint)
-        val frame = RectF(w * .16f, h * .16f, w * .84f, h * .84f)
-        paint.strokeWidth = maxOf(1f, w * .012f)
-        canvas.drawRoundRect(frame, w * .20f, w * .20f, paint)
+        val frame = RectF(w * .13f, h * .12f, w * .87f, h * .88f)
+        paint.strokeWidth = maxOf(1f, w * .009f)
+        canvas.drawRoundRect(frame, w * .12f, w * .12f, paint)
+        if (green) {
+            paint.strokeWidth = maxOf(1f, w * .003f)
+            paint.color = Color.argb(105, 220, 232, 205)
+            for (i in 0..12) {
+                val yy = h * (.19f + i * .052f)
+                canvas.drawLine(w * .19f, yy, w * .81f, yy, paint)
+            }
+            canvas.drawOval(RectF(w * .25f, h * .34f, w * .75f, h * .69f), paint)
+            canvas.drawOval(RectF(w * .29f, h * .37f, w * .71f, h * .66f), paint)
+        } else {
+            paint.strokeWidth = maxOf(1f, w * .006f)
+            paint.color = gold
+            canvas.drawOval(RectF(w * .22f, h * .28f, w * .78f, h * .73f), paint)
+            canvas.drawOval(RectF(w * .27f, h * .32f, w * .73f, h * .69f), paint)
+            for (i in 0..7) {
+                val angle = Math.PI * i / 4.0
+                val x = w * .5f + kotlin.math.cos(angle).toFloat() * w * .31f
+                val y = h * .505f + kotlin.math.sin(angle).toFloat() * h * .25f
+                canvas.drawCircle(x, y, w * .018f, paint)
+            }
+        }
         paint.style = Paint.Style.FILL
-        paint.color = Color.rgb(225, 190, 119)
+        paint.color = emblem
         canvas.drawCircle(w * .5f, h * .5f, w * .19f, paint)
-        paint.color = Color.rgb(28, 62, 86)
+        paint.color = base
         canvas.drawCircle(w * .5f, h * .5f, w * .145f, paint)
-        paint.color = Color.rgb(232, 199, 132)
+        paint.color = emblem
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.create("serif", Typeface.BOLD)
         paint.textSize = w * .20f
         canvas.drawText("ح", w * .5f, h * .56f, paint)
         paint.textSize = w * .075f
         canvas.drawText("حکم ایرانی", w * .5f, h * .76f, paint)
-        val ornament = w * .035f
+        val ornament = w * .028f
         listOf(
             w * .22f to h * .22f, w * .78f to h * .22f,
             w * .22f to h * .78f, w * .78f to h * .78f
