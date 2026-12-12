@@ -22,3 +22,18 @@ The product should use the strongest practical free/open-weight AI components av
 - Maintain a model registry recording model name/version, license, commercial-use conditions, hardware needs, evaluation results, and fallback.
 - Evaluate opponent strength, latency, avatar consistency, music quality, ad relevance, safety, and cost before deployment. Update models only after regression tests.
 - Keep generated advertising, avatar uploads, and public player content behind moderation and approval controls.
+
+## Deploy the backend (free test environment)
+
+A Render Blueprint is provided in `render.yaml`. To create the service:
+
+1. Sign in to Render and choose **New → Blueprint**.
+2. Connect the GitHub repository `mkorela26-ops/hokm-irani`.
+3. Select the repository and deploy the `hokm-irani-api` service.
+4. After deployment, copy the HTTPS service URL (for example, `https://your-service.onrender.com`).
+5. Build Android with Gradle property `API_BASE_URL` set to that URL. Do not add secrets to the Android app.
+
+The free Render service sleeps after 15 minutes without traffic and may take about one minute to wake. It is suitable for testing, not production uptime. The current backend uses a safe fallback; a real AI model is not connected yet.
+
+Backend health endpoint: `/health`
+AI capability status: `/api/v1/ai/status`
