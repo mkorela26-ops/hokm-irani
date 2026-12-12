@@ -794,7 +794,7 @@ class MainActivity : Activity() {
                 p.color=ink
                 p.textSize=cw*.22f
                 p.typeface=Typeface.create("serif",Typeface.NORMAL)
-                val pipCount = card.rank.toIntOrNull()?.coerceIn(2,10) ?: 2
+                val pipCount = if(card.rank=="A") 1 else card.rank.toIntOrNull()?.coerceIn(2,10) ?: 2
                 val top = cy-ch*.19f
                 val bottom = cy+ch*.19f
                 val middle = cy
@@ -802,6 +802,7 @@ class MainActivity : Activity() {
                 val right = cx+cw*.16f
                 val center = cx
                 val pipPoints = when(pipCount) {
+                    1 -> listOf(center to middle)
                     2 -> listOf(left to top, right to bottom)
                     3 -> listOf(left to top, center to middle, right to bottom)
                     4 -> listOf(left to top, right to top, left to bottom, right to bottom)
