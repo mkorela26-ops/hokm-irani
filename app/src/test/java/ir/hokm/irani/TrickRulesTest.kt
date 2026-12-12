@@ -279,4 +279,58 @@ class TrickRulesTest {
         assertTrue(rejected)
     }
 
+    @Test fun completedHandRejectsTrickTotalsOtherThanThirteen() {
+        var rejected = false
+        try {
+            HandRules.winningTeam(6, 6)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test fun completedHandRejectsOutOfRangeTrickCounts() {
+        var rejected = false
+        try {
+            HandRules.isKot(14, -1)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test fun nextHakemRejectsInvalidPlayerAndTeamIndices() {
+        var invalidPlayerRejected = false
+        var invalidTeamRejected = false
+        try {
+            HandRules.nextHakem(4, 0)
+        } catch (_: IllegalArgumentException) {
+            invalidPlayerRejected = true
+        }
+        try {
+            HandRules.nextHakem(0, 2)
+        } catch (_: IllegalArgumentException) {
+            invalidTeamRejected = true
+        }
+        assertTrue(invalidPlayerRejected)
+        assertTrue(invalidTeamRejected)
+    }
+
+    @Test fun matchWinnerRejectsTiedOrNegativeScores() {
+        var tieRejected = false
+        var negativeRejected = false
+        try {
+            HandRules.matchWinner(2, 2)
+        } catch (_: IllegalArgumentException) {
+            tieRejected = true
+        }
+        try {
+            HandRules.matchWinner(-1, 3)
+        } catch (_: IllegalArgumentException) {
+            negativeRejected = true
+        }
+        assertTrue(tieRejected)
+        assertTrue(negativeRejected)
+    }
+
 }
