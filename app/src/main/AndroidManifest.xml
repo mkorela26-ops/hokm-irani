@@ -2,6 +2,7 @@
     <!-- Custom King of Hearts / Diamonds launcher artwork -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:theme="@style/AppTheme" android:label="حکم ایرانی" android:icon="@drawable/king_hearts" android:roundIcon="@drawable/king_hearts" android:usesCleartextTraffic="false">
+        <activity android:name=".ThreeDimensionalRoomActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
