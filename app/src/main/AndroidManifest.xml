@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Custom King of Hearts / Diamonds launcher artwork -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:theme="@style/AppTheme" android:label="حکم ایرانی" android:icon="@drawable/hokm_king" android:roundIcon="@drawable/hokm_king" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">
