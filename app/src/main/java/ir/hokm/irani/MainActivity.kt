@@ -339,16 +339,19 @@ class MainActivity : Activity() {
         if (player == 0 || player != turn || aiTurnPending) return
         val legal = legalCards(player)
         if (legal.isEmpty()) return
-        val fallback = chooseAiCard(player)
+
+        // Offline-first AI: opponents can play without an API key, network, or external model.
+        // The deterministic game rules remain authoritative; only strategy is selected here.
         aiTurnPending = true
-        BackendApi.chooseStrategyCard(legal.map { Triple(it.toString(), it.suit, it.power) }, trump) { selectedCode ->
-            runOnUiThread {
-                aiTurnPending = false
-                if (player != turn || player == 0) return@runOnUiThread
-                val chosen = legalCards(player).firstOrNull { it.toString() == selectedCode } ?: fallback
-                playCard(player, chosen)
-            }
-        }
+        val chosen = chooseAiCard(player)
+        animationHandler.postDelayed({
+            aiTurnPending = false
+            if (player != turn || player == 0) return@postDelayed
+            val stillLegal = legalCards(player).firstOrNull { it == chosen }
+                ?: legalCards(player).firstOrNull()
+                ?: return@postDelayed
+            playCard(player, stillLegal)
+        }, 450L)
     }
 
     private fun chooseAiCard(player: Int): Card {
