@@ -68,6 +68,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     private var positionHandle = 0
     private var normalHandle = 0
     private var colorHandle = 0
+    private var materialHandle = 0
     private var mvpHandle = 0
     private var modelHandle = 0
     private var normalMatrixHandle = 0
@@ -109,6 +110,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         val fragment = """
             precision mediump float;
             uniform vec4 uColor;
+            uniform float uMaterial;
             uniform vec3 uCameraPosition;
             varying vec3 vNormal;
             varying vec3 vWorldPosition;
@@ -120,7 +122,19 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
                 float diffuse = max(dot(n, lightDir), 0.0);
                 float specular = pow(max(dot(n, halfDir), 0.0), 36.0);
                 float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
-                vec3 litColor = uColor.rgb * (0.34 + 0.66 * diffuse)
+                vec3 baseColor = uColor.rgb;
+                if (uMaterial > 0.5 && uMaterial < 1.5) {
+                    float grain = sin(vWorldPosition.x * 31.0 + sin(vWorldPosition.z * 7.0) * 2.2);
+                    float pores = sin(vWorldPosition.x * 113.0 + vWorldPosition.z * 19.0) * 0.035;
+                    float wood = 0.94 + 0.045 * grain + pores;
+                    baseColor *= wood;
+                } else if (uMaterial > 1.5 && uMaterial < 2.5) {
+                    vec2 tile = abs(fract(vWorldPosition.xz * 3.2) - 0.5);
+                    float motif = smoothstep(0.39, 0.46, max(tile.x, tile.y));
+                    float medallion = 0.5 + 0.5 * sin(vWorldPosition.x * 8.0) * sin(vWorldPosition.z * 8.0);
+                    baseColor *= mix(0.88, 1.12, max(motif, medallion * 0.18));
+                }
+                vec3 litColor = baseColor * (0.34 + 0.66 * diffuse)
                     + vec3(0.20, 0.16, 0.11) * specular
                     + uColor.rgb * 0.055 * rim;
                 // Convert linear lighting to display space for more natural contrast.
@@ -132,6 +146,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
         normalHandle = GLES20.glGetAttribLocation(program, "aNormal")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+        materialHandle = GLES20.glGetUniformLocation(program, "uMaterial")
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
         normalMatrixHandle = GLES20.glGetUniformLocation(program, "uNormalMatrix")
@@ -154,12 +169,12 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         val eyeZ = kotlin.math.cos(cameraAngle) * 7.6f
         Matrix.setLookAtM(view, 0, eyeX, 3.25f, eyeZ, 0f, 1.05f, 0f, 0f, 1f, 0f)
         GLES20.glUniform3f(cameraPositionHandle, eyeX, 3.25f, eyeZ)
-        draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, 0.48f, 0.19f, 0.12f, 1f) // polished timber floor
+        draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, 0.48f, 0.19f, 0.12f, 1f, 1f) // polished timber floor
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, 0.49f, 0.27f, 0.16f, 1f) // rear wall
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
         draw(cube, 4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
         // Deep red Persian rug with a gold woven border.
-        draw(cube, 0f, 0.025f, 0f, 3.8f, 0.035f, 4.6f, 0.39f, 0.075f, 0.09f, 1f)
+        draw(cube, 0f, 0.025f, 0f, 3.8f, 0.035f, 4.6f, 0.39f, 0.075f, 0.09f, 1f, 2f)
         draw(cube, 0f, 0.047f, -2.18f, 3.55f, 0.012f, 0.035f, 0.82f, 0.62f, 0.31f, 1f)
         draw(cube, 0f, 0.047f, 2.18f, 3.55f, 0.012f, 0.035f, 0.82f, 0.62f, 0.31f, 1f)
         draw(cube, -1.82f, 0.047f, 0f, 0.035f, 0.012f, 2.15f, 0.82f, 0.62f, 0.31f, 1f)
@@ -170,7 +185,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
             draw(cube, x, 0.34f, z, 0.13f, 0.34f, 0.13f, 0.22f, 0.075f, 0.04f, 1f)
         }
         draw(tableRim, 0f, 1.13f, 0f, 1.9f, 1f, 1.38f, 0.72f, 0.40f, 0.17f, 1f)
-        draw(tableTop, 0f, 1.205f, 0f, 1.84f, 1f, 1.32f, 0.34f, 0.12f, 0.065f, 1f)
+        draw(tableTop, 0f, 1.205f, 0f, 1.84f, 1f, 1.32f, 0.34f, 0.12f, 0.065f, 1f, 1f)
         // Four traditional carved wooden chairs with upholstered burgundy seats.
         drawChair(0f, 2.65f, 1f, 0f)
         drawChair(0f, -2.65f, -1f, 0f)
@@ -216,7 +231,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     }
 
     private fun draw(mesh: Mesh, x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float,
-                     r: Float, g: Float, b: Float, a: Float) {
+                     r: Float, g: Float, b: Float, a: Float, material: Float = 0f) {
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, x, y, z)
         Matrix.scaleM(model, 0, sx, sy, sz)
@@ -230,6 +245,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
             GLES20.glUniformMatrix4fv(normalMatrixHandle, 1, false, normalMatrix, 0)
         }
         GLES20.glUniform4f(colorHandle, r, g, b, a)
+        GLES20.glUniform1f(materialHandle, material)
         mesh.positions.position(0)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, mesh.positions)
         GLES20.glEnableVertexAttribArray(positionHandle)
