@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         val page = base()
         page.addView(title("انتخاب مسابقه حکم", 27f))
         page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
-        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; tricks = IntArray(2); chooseTrump() })
+        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
         page.addView(button("بازگشت") { showHome() })
         setContentView(page)
     }
@@ -114,9 +114,7 @@ class MainActivity : Activity() {
         turn = (turn + 1) % 4
         if (played.size < 4) {
             if (turn != 0) {
-                val choices = legalCards(turn)
-                val selected = if (played.size == 1) choices.minByOrNull { it.power }!! else choices.random()
-                playCard(turn, selected)
+                playCard(turn, chooseAiCard(turn))
             } else renderTable()
             return
         }
@@ -132,7 +130,41 @@ class MainActivity : Activity() {
             return
         }
         renderTable()
-        if (turn != 0) playCard(turn, legalCards(turn).random())
+        if (turn != 0) playCard(turn, chooseAiCard(turn))
+    }
+
+    private fun chooseAiCard(player: Int): Card {
+        val choices = legalCards(player)
+        if (played.isEmpty()) {
+            val nonTrump = choices.filter { it.suit != trump }
+            return (nonTrump.ifEmpty { choices }).minByOrNull { it.power }!!
+        }
+        val currentWinner = trickWinner()
+        val partnerAlreadyWinning = currentWinner % 2 == player % 2
+        val ranked = choices.map { card ->
+            val winner = winnerOf(played + (player to card))
+            Triple(card, winner % 2 == player % 2, winner)
+        }
+        return if (partnerAlreadyWinning) {
+            ranked.filter { !it.second }.minByOrNull { it.first.power }?.first
+                ?: ranked.minByOrNull { it.first.power }!!.first
+        } else {
+            ranked.filter { it.second }.minByOrNull { it.first.power }?.first
+                ?: ranked.minByOrNull { it.first.power }!!.first
+        }
+    }
+
+    private fun winnerOf(cards: List<Pair<Int, Card>>): Int {
+        var best = cards.first()
+        cards.drop(1).forEach { candidate ->
+            val c = candidate.second
+            val b = best.second
+            val beats = (c.suit == trump && b.suit != trump) ||
+                (c.suit == b.suit && c.power > b.power) ||
+                (c.suit == leadSuit && b.suit != trump && b.suit != leadSuit)
+            if (beats) best = candidate
+        }
+        return best.first
     }
 
     private fun trickWinner(): Int {
