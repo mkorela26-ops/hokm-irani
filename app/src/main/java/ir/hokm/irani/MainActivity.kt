@@ -750,6 +750,47 @@ class MainActivity : Activity() {
             p.color=gold
             c.drawRoundRect(RectF(rug.left+w*.025f,rug.top+h*.018f,rug.right-w*.025f,rug.bottom-h*.018f),w*.08f,w*.08f,p)
             p.style=Paint.Style.FILL
+            // Dense woven border motifs and a central Persian medallion add depth to the rug.
+            val borderPalette = intArrayOf(Color.rgb(224,181,112), Color.rgb(205,145,82), Color.rgb(55,30,39))
+            for (i in 0..27) {
+                val x = rug.left + rug.width()*(i+1)/28f
+                val yTop = rug.top+h*.035f
+                val yBottom = rug.bottom-h*.035f
+                p.color = borderPalette[i%borderPalette.size]
+                val motif = android.graphics.Path().apply {
+                    moveTo(x,yTop-h*.012f); lineTo(x+w*.010f,yTop)
+                    lineTo(x,yTop+h*.012f); lineTo(x-w*.010f,yTop); close()
+                }
+                c.drawPath(motif,p)
+                val lower = android.graphics.Path().apply {
+                    moveTo(x,yBottom-h*.012f); lineTo(x+w*.010f,yBottom)
+                    lineTo(x,yBottom+h*.012f); lineTo(x-w*.010f,yBottom); close()
+                }
+                c.drawPath(lower,p)
+            }
+            val medallion = android.graphics.Path().apply {
+                moveTo(w*.50f,h*.34f); lineTo(w*.60f,h*.55f)
+                lineTo(w*.50f,h*.76f); lineTo(w*.40f,h*.55f); close()
+            }
+            p.color = Color.argb(95, 231, 183, 111)
+            c.drawPath(medallion,p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = w*.004f
+            p.color = Color.argb(155, 238, 195, 126)
+            c.drawPath(medallion,p)
+            val innerMedallion = android.graphics.Path().apply {
+                moveTo(w*.50f,h*.405f); lineTo(w*.565f,h*.55f)
+                lineTo(w*.50f,h*.695f); lineTo(w*.435f,h*.55f); close()
+            }
+            c.drawPath(innerMedallion,p)
+            p.style = Paint.Style.FILL
+            p.color = Color.argb(115, 245, 208, 145)
+            for (i in 0..7) {
+                val angle = Math.PI*i/4.0
+                val x = w*.50f + (kotlin.math.cos(angle)*w*.075f).toFloat()
+                val y = h*.55f + (kotlin.math.sin(angle)*h*.15f).toFloat()
+                c.drawCircle(x,y,w*.009f,p)
+            }
             // Traditional rug corner medallions and woven geometric details.
             val rugCorners = listOf(
                 w*.085f to h*.245f, w*.915f to h*.245f,
