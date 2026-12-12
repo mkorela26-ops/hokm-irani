@@ -5,6 +5,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.MotionEvent
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -37,6 +42,7 @@ class MainActivity : Activity() {
     private var handNumber = 1
     private var matchRounds = 3
     private var statusText = ""
+    private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,6 +111,9 @@ class MainActivity : Activity() {
 
     private fun showSetup() {
         val page = base()
+        page.addView(title("انتخاب اتاق خانه ایرانی", 22f))
+        page.addView(button("اتاق سنتی ایرانی اول") { roomStyle = 0 })
+        page.addView(button("اتاق سنتی ایرانی دوم") { roomStyle = 1 })
         page.addView(title("انتخاب مسابقه حکم", 27f))
         page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
         page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
@@ -431,51 +440,153 @@ class MainActivity : Activity() {
         setContentView(page)
     }
 
-    private fun renderTable() {
-        val page = base()
-        page.addView(title("میز حکم ایرانی", 25f))
-        page.addView(title("دست " + handNumber + " از " + matchRounds + "  |  حکم " + trump, 15f))
-        page.addView(title("حاکم: " + playerName(hakim) + "  |  نتیجه مسابقه: " + matchScore[0] + " - " + matchScore[1], 14f))
-        page.addView(title("تریک‌های این دست: " + tricks.sum() + " از ۱۳", 13f))
-        page.addView(title("بازیکن روبه‌رو · " + hands[2].size + " کارت", 15f))
-        val sides = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        sides.addView(title("حریف چپ\n" + hands[3].size + " کارت", 14f), LinearLayout.LayoutParams(0, -2, 1f))
-        sides.addView(title("حریف راست\n" + hands[1].size + " کارت", 14f), LinearLayout.LayoutParams(0, -2, 1f))
-        page.addView(sides)
-        val center = TextView(this).apply {
-            val current = if (played.isEmpty()) "منتظر کارت اول..." else played.joinToString("     ") { playerName(it.first) + ": " + it.second }
-            text = "زمین بازی\n" + current + "\n\nنتیجه دست‌ها: شما و هم‌تیمی " + tricks[0] + "  -  حریف‌ها " + tricks[1] + "\n" + statusText
-            textSize = 17f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(8, 20, 8, 20)
-            setBackgroundColor(Color.rgb(24, 75, 53))
+
+    private inner class TraditionalRoomTable : View(this@MainActivity) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val bounds = mutableListOf<Pair<RectF, Card>>()
+        private val ivory = Color.rgb(250, 239, 215)
+        private val gold = Color.rgb(190, 139, 66)
+
+        private fun label(c: Canvas, value: String, x: Float, y: Float, size: Float, color: Int) {
+            p.color = color
+            p.textSize = size
+            p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            p.textAlign = Paint.Align.CENTER
+            c.drawText(value, x, y, p)
         }
-        page.addView(center, LinearLayout.LayoutParams(-1, 0, 1f))
-        page.addView(title("شما · " + hands[0].size + " کارت", 16f))
-        val scroll = HorizontalScrollView(this)
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        hands[0].forEach { card ->
-            val isLegal = card in legalCards(0)
-            val cardView = TextView(this).apply {
-                text = card.toString()
-                textSize = 19f
-                setTextColor(if (!isLegal) Color.LTGRAY else if (card.suit == "♥" || card.suit == "♦") Color.RED else Color.BLACK)
-                gravity = Gravity.CENTER
-                setBackgroundColor(if (isLegal) Color.WHITE else Color.rgb(115, 115, 115))
-                setPadding(12, 14, 12, 14)
-                alpha = if (isLegal) 1f else 0.55f
-                isEnabled = isLegal && turn == 0
-                setOnClickListener {
-                    if (turn == 0 && card in legalCards(0)) playCard(0, card)
-                }
+
+        override fun onDraw(c: Canvas) {
+            super.onDraw(c)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+            val top = if (roomStyle == 0) Color.rgb(177,119,72) else Color.rgb(151,103,70)
+            val bottom = if (roomStyle == 0) Color.rgb(91,52,35) else Color.rgb(105,61,43)
+            p.shader = android.graphics.LinearGradient(0f,0f,0f,h,top,bottom,android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f,0f,w,h,p)
+            p.shader = null
+
+            // Plastered and brick-pattern walls of the two traditional Iranian rooms.
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 2f
+            p.color = Color.argb(65,40,22,14)
+            for (i in 1..2) c.drawLine(w*i/3f,0f,w*i/3f,h*.43f,p)
+            for (i in 1..3) c.drawLine(0f,h*i/8f,w,h*i/8f,p)
+            p.style = Paint.Style.FILL
+
+            // Decorative Iranian arch niche and room sign.
+            p.color = if (roomStyle == 0) Color.rgb(101,48,34) else Color.rgb(74,43,35)
+            val arch = RectF(w*.19f,h*.035f,w*.81f,h*.37f)
+            c.drawRoundRect(arch,w*.29f,w*.29f,p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = w*.012f
+            p.color = gold
+            c.drawRoundRect(arch,w*.29f,w*.29f,p)
+            p.style = Paint.Style.FILL
+            label(c,if(roomStyle==0) "خانه ایرانی اول" else "خانه ایرانی دوم",w*.5f,h*.105f,w*.039f,ivory)
+
+            // Persian rug.
+            p.color = if(roomStyle==0) Color.rgb(107,28,35) else Color.rgb(32,72,66)
+            val rug=RectF(w*.035f,h*.20f,w*.965f,h*.91f)
+            c.drawRoundRect(rug,w*.10f,w*.10f,p)
+            p.style=Paint.Style.STROKE
+            p.strokeWidth=w*.009f
+            p.color=gold
+            c.drawRoundRect(RectF(rug.left+w*.025f,rug.top+h*.018f,rug.right-w*.025f,rug.bottom-h*.018f),w*.08f,w*.08f,p)
+            p.style=Paint.Style.FILL
+
+            // Carved wooden tabletop with a golden rim.
+            val table=RectF(w*.075f,h*.235f,w*.925f,h*.855f)
+            p.setShadowLayer(14f,0f,7f,Color.BLACK)
+            p.shader=android.graphics.LinearGradient(table.left,table.top,table.right,table.bottom,
+                intArrayOf(Color.rgb(65,27,19),Color.rgb(139,54,29),Color.rgb(105,38,23),Color.rgb(58,24,18)),null,android.graphics.Shader.TileMode.CLAMP)
+            c.drawRoundRect(table,w*.105f,w*.105f,p)
+            p.shader=null
+            p.clearShadowLayer()
+            p.style=Paint.Style.STROKE
+            p.strokeWidth=w*.017f
+            p.color=Color.rgb(53,24,17)
+            c.drawRoundRect(RectF(table.left-w*.012f,table.top-w*.012f,table.right+w*.012f,table.bottom+w*.012f),w*.12f,w*.12f,p)
+            p.strokeWidth=w*.006f
+            p.color=gold
+            c.drawRoundRect(table,w*.105f,w*.105f,p)
+            p.style=Paint.Style.FILL
+            for(i in 0..12) {
+                val y=table.top+table.height()*(i+1)/14f
+                p.color=Color.argb(24,30,8,3)
+                p.strokeWidth=w*.003f
+                c.drawLine(table.left+w*.09f,y,table.right-w*.09f,y+w*.018f,p)
             }
-            row.addView(cardView, LinearLayout.LayoutParams(-2, -2).apply { setMargins(3, 0, 3, 0) })
+
+            // Four player medallions.
+            val sx=floatArrayOf(w*.50f,w*.855f,w*.50f,w*.145f)
+            val sy=floatArrayOf(h*.245f,h*.535f,h*.795f,h*.535f)
+            for(i in 0..3) {
+                val x=sx[i]; val y=sy[i]
+                p.color=Color.rgb(45,25,23); c.drawCircle(x,y,w*.060f,p)
+                p.style=Paint.Style.STROKE; p.strokeWidth=w*.009f; p.color=gold
+                c.drawCircle(x,y,w*.060f,p); p.style=Paint.Style.FILL
+                p.color=if(i==2) Color.rgb(94,43,91) else Color.rgb(55,42,59)
+                c.drawCircle(x,y,w*.050f,p)
+                label(c,if(i==2) "شما" else "●",x,y+w*.014f,w*.035f,ivory)
+                val player=when(i){0->2;1->1;2->0;else->3}
+                label(c,playerName(player),x,y+w*.083f,w*.025f,ivory)
+                label(c,hands[player].size.toString()+" کارت",x,y+w*.108f,w*.020f,gold)
+                if(hakim==player) label(c,"♛",x+w*.055f,y-w*.047f,w*.035f,Color.rgb(255,215,91))
+            }
+
+            // Cards played into the center.
+            for(i in played.indices) {
+                val cx=w*.50f+(i-1.5f)*w*.115f
+                val cy=h*.515f+if(i%2==0) -h*.025f else h*.025f
+                drawCard(c,played[i].second,cx,cy,w*.105f,h*.105f,1f)
+            }
+
+            // User cards arranged as a fan.
+            bounds.clear()
+            val hand=hands[0]
+            val cw=w*.105f; val ch=h*.145f
+            val step=if(hand.size>1) minOf(cw*.68f,(w*.91f-cw)/(hand.size-1)) else cw
+            val left=(w-((hand.size-1)*step+cw))/2f
+            for(i in hand.indices) {
+                val card=hand[i]
+                val x=left+i*step
+                val y=h*.965f-kotlin.math.abs(i-(hand.size-1)/2f)*h*.004f
+                bounds.add(RectF(x,y-ch,x+cw,y) to card)
+                c.save()
+                c.rotate((i-(hand.size-1)/2f)*1.8f,x+cw/2f,y-ch/2f)
+                drawCard(c,card,x+cw/2f,y-ch/2f,cw,ch,if(card in legalCards(0)&&turn==0) 1f else .43f)
+                c.restore()
+            }
+            label(c,"دست "+handNumber+" از "+matchRounds+"  •  حکم "+trump,w*.5f,h*.175f,w*.028f,ivory)
+            label(c,"تریک‌ها: "+tricks[0]+" - "+tricks[1]+"  |  "+statusText,w*.5f,h*.895f,w*.024f,ivory)
         }
-        scroll.addView(row)
-        page.addView(scroll)
-        page.addView(title("نوبت: " + playerName(turn), 14f))
-        page.addView(button("بازگشت به انتخاب مسابقه") { showSetup() })
-        setContentView(page)
+
+        private fun drawCard(c:Canvas,card:Card,cx:Float,cy:Float,cw:Float,ch:Float,alpha:Float) {
+            p.color=Color.argb((255*alpha).toInt(),255,250,238)
+            p.setShadowLayer(5f,2f,3f,Color.BLACK)
+            c.drawRoundRect(RectF(cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2),cw*.10f,cw*.10f,p)
+            p.clearShadowLayer()
+            val ink=if(card.suit=="♥"||card.suit=="♦") Color.rgb(177,38,43) else Color.rgb(31,57,82)
+            label(c,card.rank,cx-cw*.22f,cy-ch*.19f,cw*.32f,Color.rgb(26,43,57))
+            label(c,card.suit,cx,cy+ch*.23f,cw*.57f,ink)
+        }
+
+        override fun onTouchEvent(event:MotionEvent):Boolean {
+            if(event.action==MotionEvent.ACTION_UP && turn==0) {
+                val selected=bounds.asReversed().firstOrNull{it.first.contains(event.x,event.y)}
+                if(selected!=null) {
+                    if(selected.second in legalCards(0)) playCard(0,selected.second)
+                    else Toast.makeText(this@MainActivity,"باید از خال شروع‌شده پیروی کنی",Toast.LENGTH_SHORT).show()
+                }
+                return true
+            }
+            return true
+        }
     }
+
+    private fun renderTable() {
+        setContentView(TraditionalRoomTable())
+    }
+
 }
