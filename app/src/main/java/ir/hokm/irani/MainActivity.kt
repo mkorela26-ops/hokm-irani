@@ -603,13 +603,40 @@ class MainActivity : Activity() {
         }
 
         private fun drawCard(c:Canvas,card:Card,cx:Float,cy:Float,cw:Float,ch:Float,alpha:Float) {
-            p.color=Color.argb((255*alpha).toInt(),255,250,238)
-            p.setShadowLayer(5f,2f,3f,Color.BLACK)
-            c.drawRoundRect(RectF(cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2),cw*.10f,cw*.10f,p)
+            val a=(255*alpha).toInt()
+            val rect=RectF(cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2)
+            p.color=Color.argb(a,255,252,242)
+            p.setShadowLayer(6f,2f,4f,Color.BLACK)
+            c.drawRoundRect(rect,cw*.09f,cw*.09f,p)
             p.clearShadowLayer()
-            val ink=if(card.suit=="♥"||card.suit=="♦") Color.rgb(177,38,43) else Color.rgb(31,57,82)
-            label(c,card.rank,cx-cw*.22f,cy-ch*.19f,cw*.32f,Color.rgb(26,43,57))
-            label(c,card.suit,cx,cy+ch*.23f,cw*.57f,ink)
+            p.style=Paint.Style.STROKE
+            p.strokeWidth=maxOf(1f,cw*.018f)
+            p.color=Color.argb(a,190,166,126)
+            c.drawRoundRect(RectF(rect.left+cw*.035f,rect.top+cw*.035f,rect.right-cw*.035f,rect.bottom-cw*.035f),cw*.075f,cw*.075f,p)
+            p.style=Paint.Style.FILL
+            val red=card.suit=="♥"||card.suit=="♦"
+            val ink=Color.argb(a,if(red) 184 else 28,if(red) 35 else 48,if(red) 43 else 72)
+            p.color=ink
+            p.textAlign=Paint.Align.LEFT
+            p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            p.textSize=cw*.24f
+            c.drawText(card.rank,rect.left+cw*.12f,rect.top+ch*.22f,p)
+            p.textSize=cw*.20f
+            c.drawText(card.suit,rect.left+cw*.12f,rect.top+ch*.40f,p)
+            p.textAlign=Paint.Align.CENTER
+            p.textSize=cw*.58f
+            p.typeface=Typeface.create("serif",Typeface.NORMAL)
+            c.drawText(card.suit,cx,cy+ch*.17f,p)
+            c.save()
+            c.rotate(180f,cx,cy)
+            p.textAlign=Paint.Align.LEFT
+            p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            p.textSize=cw*.24f
+            c.drawText(card.rank,rect.left+cw*.12f,rect.top+ch*.22f,p)
+            p.textSize=cw*.20f
+            c.drawText(card.suit,rect.left+cw*.12f,rect.top+ch*.40f,p)
+            c.restore()
+            p.textAlign=Paint.Align.CENTER
         }
 
         override fun onTouchEvent(event:MotionEvent):Boolean {
