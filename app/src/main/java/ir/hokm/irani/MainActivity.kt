@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private var turn = 0
     private var tricks = IntArray(2)
     private var matchScore = IntArray(2)
+    private val handHistory = mutableListOf<String>()
     private var handNumber = 1
     private var matchRounds = 3
     private var statusText = ""
@@ -84,7 +85,7 @@ class MainActivity : Activity() {
     private fun showSetup() {
         val page = base()
         page.addView(title("انتخاب مسابقه حکم", 27f))
-        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
+        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
         page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
         page.addView(button("بازگشت") { showHome() })
         setContentView(page)
@@ -229,6 +230,7 @@ class MainActivity : Activity() {
     private fun finishHand() {
         val handWinner = if (tricks[0] > tricks[1]) 0 else 1
         matchScore[handWinner]++
+        handHistory.add("دست " + handNumber + ": " + tricks[0] + " - " + tricks[1])
         val hakimTeam = hakim % 2
         if (handWinner != hakimTeam) hakim = (hakim + 1) % 4
         val message = if (handWinner == 0) "تیم شما این دست را برد!" else "تیم حریف این دست را برد."
@@ -239,6 +241,7 @@ class MainActivity : Activity() {
             val finalMessage = if (matchWinner == 0) "تیم شما قهرمان مسابقه شد!" else "تیم حریف برنده مسابقه شد."
             page.addView(title("پایان مسابقه", 28f))
             page.addView(title(finalMessage + "\nنتیجه دست‌های برده‌شده: " + matchScore[0] + " - " + matchScore[1], 20f))
+            page.addView(title(handHistory.joinToString("\n"), 15f))
             page.addView(button("مسابقه جدید") { showSetup() })
         } else {
             handNumber++
