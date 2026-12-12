@@ -342,8 +342,33 @@ class MainActivity : Activity() {
             }
             page.addView(cardRow)
             page.addView(title("با توجه به کارت‌ها، خال حکم را انتخاب کن", 19f))
-            suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; completeDeal() }) }
-            page.addView(button("بازگشت") { showSetup() })
+            val suitButtons = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            suits.forEach { suit ->
+                val suitButton = button(suit) { trump = suit; completeDeal() }.apply {
+                    textSize = 23f
+                    minHeight = dp(48)
+                    minimumHeight = dp(48)
+                    setPadding(dp(4), 0, dp(4), 0)
+                    layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+                        setMargins(dp(4), dp(5), dp(4), dp(5))
+                    }
+                }
+                suitButtons.addView(suitButton)
+            }
+            page.addView(suitButtons)
+            val backButton = button("بازگشت") { showSetup() }.apply {
+                textSize = 14f
+                minHeight = dp(42)
+                minimumHeight = dp(42)
+                layoutParams = LinearLayout.LayoutParams(dp(150), dp(44)).apply {
+                    gravity = Gravity.CENTER
+                    setMargins(0, dp(8), 0, dp(4))
+                }
+            }
+            page.addView(backButton)
             setContentView(page)
         }
     }
@@ -1141,12 +1166,9 @@ class MainActivity : Activity() {
                 if(selected!=null) {
                     if(selected.second !in legalCards(0)) {
                         Toast.makeText(this@MainActivity,"باید از خال شروع‌شده پیروی کنی",Toast.LENGTH_SHORT).show()
-                    } else if(selectedCard==selected.second) {
-                        selectedCard=null
-                        playCard(0,selected.second)
                     } else {
-                        selectedCard=selected.second
-                        invalidate()
+                        selectedCard = null
+                        playCard(0, selected.second)
                     }
                 }
                 return true
