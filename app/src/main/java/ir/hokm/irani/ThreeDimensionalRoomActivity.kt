@@ -70,6 +70,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     private var colorHandle = 0
     private var mvpHandle = 0
     private var modelHandle = 0
+    private var normalMatrixHandle = 0
     private var cameraPositionHandle = 0
     private val projection = FloatArray(16)
     @Volatile private var cameraAngle = 0f
@@ -80,6 +81,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     private val view = FloatArray(16)
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
+    private val normalMatrix = FloatArray(16)
     private lateinit var cube: Mesh
     private lateinit var tableTop: Mesh
     private lateinit var tableRim: Mesh
@@ -92,6 +94,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         val vertex = """
             uniform mat4 uMvp;
             uniform mat4 uModel;
+            uniform mat4 uNormalMatrix;
             attribute vec3 aPosition;
             attribute vec3 aNormal;
             varying vec3 vNormal;
@@ -99,7 +102,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
             void main() {
                 vec4 worldPosition = uModel * vec4(aPosition, 1.0);
                 vWorldPosition = worldPosition.xyz;
-                vNormal = normalize(mat3(uModel) * aNormal);
+                vNormal = normalize((uNormalMatrix * vec4(aNormal, 0.0)).xyz);
                 gl_Position = uMvp * vec4(aPosition, 1.0);
             }
         """.trimIndent()
@@ -120,7 +123,9 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
                 vec3 litColor = uColor.rgb * (0.34 + 0.66 * diffuse)
                     + vec3(0.20, 0.16, 0.11) * specular
                     + uColor.rgb * 0.055 * rim;
-                gl_FragColor = vec4(litColor, uColor.a);
+                // Convert linear lighting to display space for more natural contrast.
+                vec3 displayColor = pow(max(litColor, vec3(0.0)), vec3(1.0 / 2.2));
+                gl_FragColor = vec4(displayColor, uColor.a);
             }
         """.trimIndent()
         program = linkProgram(vertex, fragment)
@@ -129,6 +134,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
+        normalMatrixHandle = GLES20.glGetUniformLocation(program, "uNormalMatrix")
         cameraPositionHandle = GLES20.glGetUniformLocation(program, "uCameraPosition")
         cube = makeCube()
         tableTop = makeCylinder(1f, 0.12f, 64)
@@ -219,6 +225,10 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         Matrix.multiplyMM(mvp, 0, projection, 0, mv, 0)
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
         GLES20.glUniformMatrix4fv(modelHandle, 1, false, model, 0)
+        if (Matrix.invertM(normalMatrix, 0, model, 0)) {
+            Matrix.transposeM(normalMatrix, 0, normalMatrix, 0)
+            GLES20.glUniformMatrix4fv(normalMatrixHandle, 1, false, normalMatrix, 0)
+        }
         GLES20.glUniform4f(colorHandle, r, g, b, a)
         mesh.positions.position(0)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, mesh.positions)
