@@ -978,7 +978,7 @@ class MainActivity : Activity() {
     }
 
 
-    private inner class TraditionalRoomTable : View(this@MainActivity) {
+    private inner class TraditionalRoomTable(private val use3dRoom: Boolean = false) : View(this@MainActivity) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val bounds = mutableListOf<Pair<RectF, Card>>()
         private var selectedCard: Card? = null
@@ -998,6 +998,7 @@ class MainActivity : Activity() {
             val w = width.toFloat()
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
+            if (!use3dRoom) {
             val top = if (roomStyle == 0) Color.rgb(177,119,72) else Color.rgb(151,103,70)
             val bottom = if (roomStyle == 0) Color.rgb(91,52,35) else Color.rgb(105,61,43)
             p.shader = android.graphics.LinearGradient(0f,0f,0f,h,top,bottom,android.graphics.Shader.TileMode.CLAMP)
@@ -1168,6 +1169,8 @@ class MainActivity : Activity() {
             c.drawOval(RectF(w*.272f,h*.392f,w*.338f,h*.403f),p)
             c.drawOval(RectF(w*.68f,h*.70f,w*.75f,h*.715f),p)
             p.style=Paint.Style.FILL
+
+            }
 
             // Four player medallions.
             val sx=floatArrayOf(w*.50f,w*.855f,w*.50f,w*.145f)
@@ -1509,7 +1512,16 @@ class MainActivity : Activity() {
     }
 
     private fun renderTable() {
-        setContentView(TraditionalRoomTable())
+        if (roomStyle in 0..1) {
+            val root = FrameLayout(this)
+            val room = createIranianRoomSurface(this, roomStyle)
+            root.addView(room, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            val gameOverlay = TraditionalRoomTable(use3dRoom = true)
+            root.addView(gameOverlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            setContentView(root)
+        } else {
+            setContentView(TraditionalRoomTable())
+        }
     }
 
 }
