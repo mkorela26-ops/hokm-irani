@@ -23,6 +23,47 @@ object BackendApi {
         }
     }
 
+    fun chooseStrategyCard(cards: List<Card>, trump: String, callback: (Card?) -> Unit) {
+        Thread {
+            val selected = try {
+                val base = BuildConfig.API_BASE_URL.trim().trimEnd('/')
+                require(base.isNotBlank()) { "آدرس سرور تنظیم نشده است." }
+                val legalCards = JSONArray()
+                cards.forEach { card ->
+                    legalCards.put(JSONObject().apply {
+                        put("code", card.toString())
+                        put("suit", card.suit)
+                        put("power", card.power)
+                    })
+                }
+                val payload = JSONObject().apply {
+                    put("legal_cards", legalCards)
+                    put("trump", trump)
+                }
+                val connection = (URL("$base/api/v1/game/strategy").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                try {
+                    connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
+                    val code = connection.responseCode
+                    if (code !in 200..299) error("HTTP $code")
+                    val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val codeText = response.optString("selected_card")
+                    cards.firstOrNull { it.toString() == codeText }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Exception) {
+                null
+            }
+            callback(selected)
+        }.start()
+    }
+
     fun checkAIStatus(callback: (String) -> Unit) {
         Thread {
             val result = try {
