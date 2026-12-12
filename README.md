@@ -37,3 +37,8 @@ The free Render service sleeps after 15 minutes without traffic and may take abo
 
 Backend health endpoint: `/health`
 AI capability status: `/api/v1/ai/status`
+
+
+## Latest gameplay update
+- The complete 13-card hand remains visible throughout a trick.
+- Cards that cannot legally follow the led suit are dimmed and cannot be selected.
