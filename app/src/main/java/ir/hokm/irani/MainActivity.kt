@@ -191,7 +191,7 @@ class MainActivity : Activity() {
                             animationHandler.postDelayed({
                                 seatViews.forEachIndexed { seatIndex, seat ->
                                     seat.text = seats[seatIndex] + " · " +
-                                        if (seatIndex == 2) hands[0].size else hands[(hakim + seatIndex) % 4].size
+                                        if (seatIndex == 2) hands[0].size else hands[when (seatIndex) { 0 -> 2; 1 -> 1; 2 -> 0; else -> 3 }].size
                                 }
                                 onComplete()
                             }, 180L)
@@ -292,7 +292,7 @@ class MainActivity : Activity() {
             setPadding(16, 20, 16, 20)
             elevation = 24f
         }
-        root.addView(flyingCard, ViewGroup.LayoutParams(-2, -2))
+        root.addView(flyingCard, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         flyingCard.post {
             val centerX = root.width / 2f
             val centerY = root.height / 2f
