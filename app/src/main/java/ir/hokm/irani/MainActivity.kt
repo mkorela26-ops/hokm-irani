@@ -307,10 +307,10 @@ class MainActivity : Activity() {
                 if (hands.all { it.isEmpty() }) {
                     renderTable()
                     finishHand()
-                    return@animatePlayedCard
+                } else {
+                    renderTable()
+                    if (turn != 0) requestAiTurn(turn)
                 }
-                renderTable()
-                if (turn != 0) requestAiTurn(turn)
             }
         }
     }
