@@ -105,3 +105,44 @@ def test_game_strategy_rejects_incorrect_card_power():
         },
     )
     assert response.status_code == 422
+
+def test_game_strategy_uses_lowest_card_when_only_trumps_are_legal():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "♠",
+            "legal_cards": [
+                {"code": "A♠", "suit": "♠", "power": 12},
+                {"code": "4♠", "suit": "♠", "power": 2},
+                {"code": "J♠", "suit": "♠", "power": 9},
+            ],
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["selected_card"] == "4♠"
+
+
+def test_game_strategy_rejects_invalid_trump_suit():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "X",
+            "legal_cards": [
+                {"code": "A♠", "suit": "♠", "power": 12},
+            ],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_game_strategy_rejects_rank_power_mismatch_for_low_card():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "♥",
+            "legal_cards": [
+                {"code": "2♣", "suit": "♣", "power": 12},
+            ],
+        },
+    )
+    assert response.status_code == 422
