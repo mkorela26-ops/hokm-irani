@@ -115,9 +115,20 @@ class MainActivity : Activity() {
     }
 
     private fun chooseAiTrump(player: Int): String {
+        // Prefer a long suit, while giving extra weight to high cards that can control tricks.
         return suits.maxByOrNull { suit ->
             val suited = hands[player].filter { it.suit == suit }
-            suited.size * 10 + suited.sumOf { it.power } / 3
+            val topCardStrength = suited.sumOf { card ->
+                when (card.rank) {
+                    "A" -> 12
+                    "K" -> 8
+                    "Q" -> 5
+                    "J" -> 3
+                    "10" -> 2
+                    else -> 0
+                }
+            }
+            suited.size * 15 + topCardStrength
         } ?: suits.first()
     }
 
