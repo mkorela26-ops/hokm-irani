@@ -146,3 +146,31 @@ def test_game_strategy_rejects_rank_power_mismatch_for_low_card():
         },
     )
     assert response.status_code == 422
+
+
+def test_ai_assist_rejects_unknown_task():
+    response = client.post(
+        "/api/v1/ai/assist",
+        json={"task": "payments", "prompt": "Do something"},
+    )
+    assert response.status_code == 422
+
+
+def test_ai_assist_rejects_empty_prompt():
+    response = client.post(
+        "/api/v1/ai/assist",
+        json={"task": "music", "prompt": ""},
+    )
+    assert response.status_code == 422
+
+
+def test_music_assist_uses_safe_fallback_without_claiming_model_use():
+    response = client.post(
+        "/api/v1/ai/assist",
+        json={"task": "music", "prompt": "Suggest background music"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["provider"] == "safe-fallback"
+    assert body["fallback"] is True
+    assert "مجوز" in body["reply"]
