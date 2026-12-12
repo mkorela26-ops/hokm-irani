@@ -2,9 +2,13 @@ package ir.hokm.irani
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
 import android.widget.TextView
@@ -32,6 +36,7 @@ class MainActivity : Activity() {
     private var handNumber = 1
     private var matchRounds = 3
     private var statusText = ""
+    private val animationHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,18 +113,92 @@ class MainActivity : Activity() {
 
     private fun chooseTrump() {
         prepareDeal()
-        if (hakim != 0) {
-            trump = chooseAiTrump(hakim)
-            completeDeal()
-            return
+        animateDeal(20, "پخش پنج کارت اول برای انتخاب حکم") {
+            if (hakim != 0) {
+                trump = chooseAiTrump(hakim)
+                completeDeal()
+                return@animateDeal
+            }
+            val page = base()
+            page.addView(title("شما حاکم هستید؛ پنج کارت اول", 23f))
+            page.addView(title(hands[0].joinToString("     ") { it.toString() }, 22f))
+            page.addView(title("با توجه به کارت‌ها، خال حکم را انتخاب کن", 19f))
+            suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; completeDeal() }) }
+            page.addView(button("بازگشت") { showSetup() })
+            setContentView(page)
         }
-        val page = base()
-        page.addView(title("شما حاکم هستید؛ پنج کارت اول", 23f))
-        page.addView(title(hands[0].joinToString("     ") { it.toString() }, 22f))
-        page.addView(title("با توجه به کارت‌ها، خال حکم را انتخاب کن", 19f))
-        suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; completeDeal() }) }
-        page.addView(button("بازگشت") { showSetup() })
-        setContentView(page)
+    }
+
+    private fun animateDeal(cardCount: Int, caption: String, onComplete: () -> Unit) {
+        val frame = FrameLayout(this).apply { setBackgroundColor(green) }
+        val heading = title(caption, 22f)
+        frame.addView(heading, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        val seats = listOf("حریف روبه‌رو", "حریف راست", "شما", "حریف چپ")
+        val seatViews = seats.mapIndexed { index, name ->
+            val seat = title(name, 15f)
+            val gravity = when (index) {
+                0 -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                1 -> Gravity.CENTER_VERTICAL or Gravity.RIGHT
+                2 -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                else -> Gravity.CENTER_VERTICAL or Gravity.LEFT
+            }
+            val params = FrameLayout.LayoutParams(-2, -2, gravity)
+            params.setMargins(12, 48, 12, 48)
+            frame.addView(seat, params)
+            seat
+        }
+        val deck = title("🂠", 34f)
+        deck.setTextColor(gold)
+        frame.addView(deck, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        setContentView(frame)
+        frame.post {
+            val width = frame.width.toFloat()
+            val height = frame.height.toFloat()
+            var finished = 0
+            repeat(cardCount) { index ->
+                val recipient = (hakim + index) % 4
+                val cardBack = TextView(this).apply {
+                    text = "🂠"
+                    textSize = 25f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.WHITE)
+                    setBackgroundColor(Color.rgb(35, 75, 120))
+                    setPadding(7, 9, 7, 9)
+                    elevation = 8f
+                }
+                frame.addView(cardBack, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+                val dx = when (recipient) {
+                    1 -> width * 0.30f
+                    3 -> -width * 0.30f
+                    else -> 0f
+                }
+                val dy = when (recipient) {
+                    0 -> -height * 0.27f
+                    2 -> height * 0.27f
+                    else -> 0f
+                }
+                cardBack.alpha = 0.95f
+                cardBack.animate()
+                    .translationX(dx).translationY(dy)
+                    .rotation(if (recipient % 2 == 0) 8f else -8f)
+                    .scaleX(0.72f).scaleY(0.72f)
+                    .setDuration(300)
+                    .setStartDelay(index * 42L)
+                    .withEndAction {
+                        finished++
+                        if (finished == cardCount) {
+                            animationHandler.postDelayed({
+                                seatViews.forEachIndexed { seatIndex, seat ->
+                                    seat.text = seats[seatIndex] + " · " +
+                                        if (seatIndex == 2) hands[0].size else hands[(hakim + seatIndex) % 4].size
+                                }
+                                onComplete()
+                            }, 180L)
+                        }
+                    }
+                    .start()
+            }
+        }
     }
 
     private fun prepareDeal() {
@@ -155,8 +234,10 @@ class MainActivity : Activity() {
         leadSuit = ""
         turn = hakim
         statusText = "خال حکم: " + trump
-        renderTable()
-        if (turn != 0) playCard(turn, chooseAiCard(turn))
+        animateDeal(32, "پخش کارت‌های باقی‌مانده") {
+            renderTable()
+            if (turn != 0) playCard(turn, chooseAiCard(turn))
+        }
     }
 
     private fun legalCards(player: Int): List<Card> {
