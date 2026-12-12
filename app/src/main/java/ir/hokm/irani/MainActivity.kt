@@ -86,8 +86,27 @@ class MainActivity : Activity() {
         page.addView(button("شروع بازی حکم") { showSetup() })
         page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
         page.addView(button("راهنمای بازی") { showHelp() })
+        page.addView(title(playerStatsSummary(), 15f))
+        page.addView(title("آمار مسابقه‌ها روی همین دستگاه ذخیره می‌شود.", 12f))
         page.addView(title("نسخه آزمایشی قابل بازی", 14f))
         setContentView(page)
+    }
+
+    private fun playerStatsSummary(): String {
+        val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+        val played = prefs.getInt("matches_played", 0)
+        val wins = prefs.getInt("matches_won", 0)
+        val losses = prefs.getInt("matches_lost", 0)
+        return "آمار شما  •  مسابقه: $played  •  برد: $wins  •  باخت: $losses"
+    }
+
+    private fun saveMatchResult(won: Boolean) {
+        val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+        val editor = prefs.edit()
+        editor.putInt("matches_played", prefs.getInt("matches_played", 0) + 1)
+        val key = if (won) "matches_won" else "matches_lost"
+        editor.putInt(key, prefs.getInt(key, 0) + 1)
+        editor.apply()
     }
 
     private fun checkBackend() {
@@ -528,6 +547,7 @@ class MainActivity : Activity() {
         if (handNumber >= matchRounds) {
             val matchWinner = HandRules.matchWinner(matchScore[0], matchScore[1])
             val finalMessage = if (matchWinner == 0) "تیم شما قهرمان مسابقه شد!" else "تیم حریف برنده مسابقه شد."
+            saveMatchResult(matchWinner == 0)
             page.addView(title("پایان مسابقه", 26f))
             page.addView(title(finalMessage, 22f))
             page.addView(title("تاریخچه دست‌ها", 17f))
