@@ -59,7 +59,7 @@ private class MotionCardView(context: android.content.Context, private val card:
         paint.style = Paint.Style.FILL
         for (i in 0..4) {
             val yy = box.top + h*(.12f+i*.17f)
-            fill(canvas, if(i%2==0) Color.argb(35,ink.red(),ink.green(),ink.blue()) else Color.argb(22,120,70,30))
+            fill(canvas, if(i%2==0) Color.argb(35,Color.red(ink),Color.green(ink),Color.blue(ink)) else Color.argb(22,120,70,30))
             canvas.drawCircle(box.left+w*.08f, yy, w*.025f, paint)
             canvas.drawCircle(box.right-w*.08f, yy, w*.025f, paint)
         }
