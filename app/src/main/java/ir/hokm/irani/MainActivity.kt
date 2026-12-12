@@ -241,17 +241,20 @@ class MainActivity : Activity() {
         page.addView(title("شما · " + hands[0].size + " کارت", 16f))
         val scroll = HorizontalScrollView(this)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        legalCards(0).forEach { card ->
+        hands[0].forEach { card ->
+            val isLegal = card in legalCards(0)
             val cardView = TextView(this).apply {
                 text = card.toString()
                 textSize = 19f
-                setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.RED else Color.BLACK)
+                setTextColor(if (!isLegal) Color.LTGRAY else if (card.suit == "♥" || card.suit == "♦") Color.RED else Color.BLACK)
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.WHITE)
+                setBackgroundColor(if (isLegal) Color.WHITE else Color.rgb(115, 115, 115))
                 setPadding(12, 14, 12, 14)
+                alpha = if (isLegal) 1f else 0.55f
                 setOnClickListener {
-                    if (turn == 0) playCard(0, card)
-                    else Toast.makeText(this@MainActivity, "نوبت شما نیست.", Toast.LENGTH_SHORT).show()
+                    if (turn != 0) Toast.makeText(this@MainActivity, "نوبت شما نیست.", Toast.LENGTH_SHORT).show()
+                    else if (isLegal) playCard(0, card)
+                    else Toast.makeText(this@MainActivity, "باید از خال شروع‌شده بازی کنید.", Toast.LENGTH_SHORT).show()
                 }
             }
             row.addView(cardView, LinearLayout.LayoutParams(-2, -2).apply { setMargins(3, 0, 3, 0) })
