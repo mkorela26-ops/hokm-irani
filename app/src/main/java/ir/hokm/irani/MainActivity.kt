@@ -20,7 +20,7 @@ import android.widget.HorizontalScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-private data class Card(val suit: String, val rank: String, val power: Int) {
+internal data class Card(val suit: String, val rank: String, val power: Int) {
     override fun toString() = rank + suit
 }
 
@@ -240,7 +240,7 @@ class MainActivity : Activity() {
 
     private fun prepareDeal() {
         hands.forEach { it.clear() }
-        val deck = suits.flatMap { suit -> ranks.mapIndexed { i, rank -> Card(suit, rank, i) } }.shuffled()
+        val deck = DeckRules.createDeck(suits, ranks).shuffled()
         deck.take(20).forEachIndexed { index, card -> hands[(hakim + index) % 4].add(card) }
         remainingDeck = deck.drop(20).toMutableList()
     }
