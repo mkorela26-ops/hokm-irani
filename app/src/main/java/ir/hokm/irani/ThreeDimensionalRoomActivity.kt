@@ -279,6 +279,20 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         draw(makeCylinder(0.98f, 0.012f, 64), 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
         // Traditional arched niche and colored stained-glass panels.
         draw(cube, 0f, 2.0f, -3.68f, 1.65f, 1.55f, 0.06f, 0.28f, 0.12f, 0.09f, 1f)
+        // Carved timber pilasters framing the alcove, with stepped bases and gilded capitals.
+        for (x in listOf(-1.88f, 1.88f)) {
+            draw(cube, x, 1.18f, -3.49f, 0.19f, 1.18f, 0.17f, 0.31f, 0.13f, 0.075f, 1f, 1f)
+            draw(cube, x, 1.18f, -3.30f, 0.045f, 0.92f, 0.018f, 0.78f, 0.54f, 0.22f, 1f)
+            draw(cube, x, 0.12f, -3.47f, 0.31f, 0.12f, 0.25f, 0.55f, 0.29f, 0.13f, 1f)
+            draw(cube, x, 2.43f, -3.47f, 0.32f, 0.13f, 0.25f, 0.72f, 0.48f, 0.19f, 1f)
+            draw(cube, x, 2.62f, -3.47f, 0.25f, 0.07f, 0.21f, 0.38f, 0.18f, 0.09f, 1f)
+        }
+        // Layered cornice and warm timber ceiling beams add architectural depth.
+        draw(cube, 0f, 4.35f, -3.56f, 4.0f, 0.10f, 0.22f, 0.35f, 0.17f, 0.09f, 1f, 1f)
+        draw(cube, 0f, 4.18f, -3.55f, 3.85f, 0.035f, 0.24f, 0.76f, 0.51f, 0.22f, 1f)
+        for (x in listOf(-3.2f, -1.6f, 0f, 1.6f, 3.2f)) {
+            draw(cube, x, 4.05f, -3.30f, 0.045f, 0.12f, 0.12f, 0.68f, 0.43f, 0.18f, 1f)
+        }
         for (i in 0..3) {
             draw(cube, -1.05f + i * 0.70f, 2.65f, -3.56f, 0.28f, 0.48f, 0.035f,
                 if (i % 2 == 0) 0.12f else 0.46f, if (i % 2 == 0) 0.40f else 0.20f, 0.35f, 1f)
