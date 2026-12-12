@@ -90,10 +90,29 @@ private class MotionCardView(context: android.content.Context, private val card:
             oval(canvas,cx,box.top+h*.20f,w*.235f,h*.14f,hair)
             path(canvas,hair,cx-w*.22f,box.top+h*.22f,cx-w*.23f,box.top+h*.47f,cx-w*.14f,box.top+h*.50f,cx-w*.12f,box.top+h*.31f)
             path(canvas,hair,cx+w*.22f,box.top+h*.22f,cx+w*.23f,box.top+h*.47f,cx+w*.14f,box.top+h*.50f,cx+w*.12f,box.top+h*.31f)
-            // Royal turban and central jewel.
-            path(canvas,Color.rgb(225,213,181),cx-w*.22f,box.top+h*.22f,cx-w*.19f,box.top+h*.09f,cx,box.top+h*.045f,cx+w*.19f,box.top+h*.09f,cx+w*.22f,box.top+h*.22f)
-            fill(canvas,Color.rgb(186,139,61)); canvas.drawCircle(cx,box.top+h*.12f,w*.045f,paint)
-            fill(canvas,Color.rgb(157,45,48)); canvas.drawCircle(cx,box.top+h*.12f,w*.025f,paint)
+            if(rank=="K") {
+                // King's Persian crown: embossed gold band, three raised points and ruby.
+                fill(canvas,Color.rgb(190,145,67))
+                canvas.drawRect(cx-w*.22f,box.top+h*.16f,cx+w*.22f,box.top+h*.235f,paint)
+                path(canvas,Color.rgb(222,185,104),cx-w*.22f,box.top+h*.17f,
+                    cx-w*.19f,box.top+h*.055f,cx-w*.08f,box.top+h*.14f,
+                    cx,box.top+h*.025f,cx+w*.08f,box.top+h*.14f,
+                    cx+w*.19f,box.top+h*.055f,cx+w*.22f,box.top+h*.17f)
+                fill(canvas,Color.rgb(151,38,47)); canvas.drawCircle(cx,box.top+h*.105f,w*.035f,paint)
+                fill(canvas,Color.rgb(239,205,132)); canvas.drawCircle(cx,box.top+h*.105f,w*.014f,paint)
+            } else {
+                // Jack's dark steel helmet and upright feather crest.
+                fill(canvas,Color.rgb(74,91,101))
+                canvas.drawArc(RectF(cx-w*.24f,box.top+h*.065f,cx+w*.24f,box.top+h*.34f),180f,180f,true,paint)
+                canvas.drawRect(cx-w*.24f,box.top+h*.19f,cx+w*.24f,box.top+h*.235f,paint)
+                paint.style=Paint.Style.STROKE
+                paint.strokeWidth=w*.035f
+                paint.color=Color.rgb(145,43,48)
+                canvas.drawArc(RectF(cx-w*.12f,box.top-h*.055f,cx+w*.12f,box.top+h*.19f),205f,130f,false,paint)
+                paint.style=Paint.Style.FILL
+                fill(canvas,Color.rgb(205,166,93))
+                canvas.drawCircle(cx,box.top+h*.20f,w*.025f,paint)
+            }
         }
         // Eyes, eyebrows, nose and expression.
         for(side in listOf(-1f,1f)) {
