@@ -333,4 +333,26 @@ class TrickRulesTest {
         assertTrue(negativeRejected)
     }
 
+
+    @Test fun threeAndSevenHandMatchesResolveEveryPossibleNonTiedScore() {
+        for (teamZero in 0..3) {
+            for (teamOne in 0..3) {
+                if (teamZero + teamOne == 3) {
+                    assertTrue(
+                        HandRules.matchWinner(teamZero, teamOne) == if (teamZero > teamOne) 0 else 1
+                    )
+                }
+            }
+        }
+        for (teamZero in 0..7) {
+            for (teamOne in 0..7) {
+                if (teamZero + teamOne == 7) {
+                    assertTrue(
+                        HandRules.matchWinner(teamZero, teamOne) == if (teamZero > teamOne) 0 else 1
+                    )
+                }
+            }
+        }
+    }
+
 }
