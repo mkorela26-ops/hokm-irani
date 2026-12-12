@@ -686,17 +686,34 @@ class MainActivity : Activity() {
         private fun drawCard(c:Canvas,card:Card,cx:Float,cy:Float,cw:Float,ch:Float,alpha:Float) {
             val a=(255*alpha).toInt()
             val rect=RectF(cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2)
-            p.color=Color.argb(a,255,252,242)
-            p.setShadowLayer(6f,2f,4f,Color.BLACK)
+            val red=card.suit=="♥"||card.suit=="♦"
+            val ink=Color.argb(a,if(red) 174 else 25,if(red) 31 else 43,if(red) 43 else 66)
+
+            // Layered ivory stock, subtle paper shading and a double gold frame.
+            p.shader=android.graphics.LinearGradient(rect.left,rect.top,rect.right,rect.bottom,
+                intArrayOf(Color.argb(a,255,255,249),Color.argb(a,246,238,218),Color.argb(a,255,251,238)),
+                null,android.graphics.Shader.TileMode.CLAMP)
+            p.setShadowLayer(7f,2f,4f,Color.BLACK)
             c.drawRoundRect(rect,cw*.09f,cw*.09f,p)
             p.clearShadowLayer()
+            p.shader=null
             p.style=Paint.Style.STROKE
-            p.strokeWidth=maxOf(1f,cw*.018f)
-            p.color=Color.argb(a,190,166,126)
-            c.drawRoundRect(RectF(rect.left+cw*.035f,rect.top+cw*.035f,rect.right-cw*.035f,rect.bottom-cw*.035f),cw*.075f,cw*.075f,p)
+            p.strokeWidth=maxOf(1f,cw*.022f)
+            p.color=Color.argb(a,171,126,61)
+            c.drawRoundRect(RectF(rect.left+cw*.025f,rect.top+cw*.025f,rect.right-cw*.025f,rect.bottom-cw*.025f),cw*.08f,cw*.08f,p)
+            p.strokeWidth=maxOf(1f,cw*.009f)
+            p.color=Color.argb(a,218,184,119)
+            c.drawRoundRect(RectF(rect.left+cw*.055f,rect.top+cw*.055f,rect.right-cw*.055f,rect.bottom-cw*.055f),cw*.065f,cw*.065f,p)
             p.style=Paint.Style.FILL
-            val red=card.suit=="♥"||card.suit=="♦"
-            val ink=Color.argb(a,if(red) 184 else 28,if(red) 35 else 48,if(red) 43 else 72)
+
+            // Small gold corner ornaments make the card frame feel like an Iranian miniature.
+            p.color=Color.argb(a,190,145,73)
+            val ornamentY=floatArrayOf(rect.top+ch*.13f,rect.bottom-ch*.13f)
+            ornamentY.forEach { oy ->
+                c.drawCircle(rect.left+cw*.075f,oy,cw*.018f,p)
+                c.drawCircle(rect.right-cw*.075f,oy,cw*.018f,p)
+            }
+
             p.color=ink
             p.textAlign=Paint.Align.LEFT
             p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
@@ -708,6 +725,13 @@ class MainActivity : Activity() {
             if (card.rank == "K" || card.rank == "Q" || card.rank == "J") {
                 drawFacePortrait(c, card, cx, cy, cw, ch, a)
             } else {
+                // A restrained inset medallion gives number cards a consistent focal point.
+                p.style=Paint.Style.STROKE
+                p.strokeWidth=maxOf(1f,cw*.012f)
+                p.color=Color.argb(a,205,170,105)
+                c.drawOval(RectF(cx-cw*.31f,cy-ch*.29f,cx+cw*.31f,cy+ch*.29f),p)
+                p.style=Paint.Style.FILL
+                p.color=ink
                 p.textSize=cw*.58f
                 p.typeface=Typeface.create("serif",Typeface.NORMAL)
                 c.drawText(card.suit,cx,cy+ch*.17f,p)
@@ -716,6 +740,7 @@ class MainActivity : Activity() {
             c.rotate(180f,cx,cy)
             p.textAlign=Paint.Align.LEFT
             p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            p.color=ink
             p.textSize=cw*.24f
             c.drawText(card.rank,rect.left+cw*.12f,rect.top+ch*.22f,p)
             p.textSize=cw*.20f
