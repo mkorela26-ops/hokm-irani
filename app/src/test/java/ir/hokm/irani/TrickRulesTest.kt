@@ -52,4 +52,20 @@ class TrickRulesTest {
         assertFalse(TrickRules.cardBeats("♥", 7, "♥", 7, trump, lead))
     }
 
+
+    @Test fun lowTrumpBeatsAceOfLeadSuit() {
+        assertTrue(TrickRules.cardBeats("♠", 0, "♥", 12, trump, lead))
+    }
+
+    @Test fun higherOffSuitCannotBeatAnEarlierOffSuitCard() {
+        assertFalse(TrickRules.cardBeats("♦", 12, "♣", 1, trump, lead))
+    }
+
+    @Test fun aceOfLeadSuitCannotBeatLowTrump() {
+        assertFalse(TrickRules.cardBeats("♥", 12, "♠", 0, trump, lead))
+    }
+
+    @Test fun equalTrumpRankDoesNotReplaceCurrentWinner() {
+        assertFalse(TrickRules.cardBeats("♠", 9, "♠", 9, trump, lead))
+    }
 }
