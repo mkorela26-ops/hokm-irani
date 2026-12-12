@@ -59,6 +59,8 @@ class MainActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(-1, -1)
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     private fun title(value: String, size: Float): TextView = TextView(this).apply {
         text = value
         textSize = size
@@ -132,7 +134,25 @@ class MainActivity : Activity() {
             }
             val page = base()
             page.addView(title("شما حاکم هستید؛ پنج کارت اول", 23f))
-            page.addView(title(hands[0].joinToString("     ") { it.toString() }, 22f))
+            val cardRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            hands[0].forEach { card ->
+                val cardView = TextView(this).apply {
+                    text = card.rank + "\\n" + card.suit
+                    textSize = 23f
+                    gravity = Gravity.CENTER
+                    setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.rgb(190, 35, 45) else Color.rgb(25, 35, 48))
+                    setBackgroundColor(Color.rgb(250, 246, 232))
+                    setPadding(9, 15, 9, 15)
+                    elevation = 7f
+                }
+                val lp = LinearLayout.LayoutParams(0, dp(88), 1f)
+                lp.setMargins(3, 5, 3, 5)
+                cardRow.addView(cardView, lp)
+            }
+            page.addView(cardRow)
             page.addView(title("با توجه به کارت‌ها، خال حکم را انتخاب کن", 19f))
             suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; completeDeal() }) }
             page.addView(button("بازگشت") { showSetup() })
@@ -325,7 +345,7 @@ class MainActivity : Activity() {
                 .scaleX(1f)
                 .scaleY(1f)
                 .rotation(if (player % 2 == 0) -5f else 5f)
-                .setDuration(190L)
+                .setDuration(420L)
                 .withEndAction {
                     root.removeView(flyingCard)
                     onComplete()
