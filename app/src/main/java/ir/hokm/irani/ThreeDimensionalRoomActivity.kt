@@ -330,6 +330,46 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
             draw(cube, -1.05f + i * 0.70f, 2.65f, -3.56f, 0.28f, 0.48f, 0.035f,
                 if (i % 2 == 0) 0.12f else 0.46f, if (i % 2 == 0) 0.40f else 0.20f, 0.35f, 1f)
         }
+
+        // Architecture differs by house, not just by its color palette.
+        if (timberHouse) {
+            // Old Iranian timber house: two tall wooden lattice windows.
+            for (x in listOf(-2.75f, 2.75f)) {
+                draw(cube, x, 2.55f, -3.57f, 0.62f, 1.18f, 0.055f, 0.20f, 0.095f, 0.055f, 1f)
+                draw(cube, x, 2.55f, -3.49f, 0.49f, 1.04f, 0.025f, 0.12f, 0.31f, 0.35f, 1f)
+                for (offset in listOf(-0.31f, 0f, 0.31f)) {
+                    draw(cube, x + offset, 2.55f, -3.44f, 0.025f, 1.02f, 0.025f, 0.77f, 0.53f, 0.25f, 1f)
+                }
+                for (y in listOf(2.05f, 2.55f, 3.05f)) {
+                    draw(cube, x, y, -3.43f, 0.49f, 0.025f, 0.025f, 0.77f, 0.53f, 0.25f, 1f)
+                }
+            }
+            // Exposed timber ceiling joists and carved beam ends.
+            for (z in listOf(-2.8f, -1.4f, 0f, 1.4f, 2.8f)) {
+                draw(cube, 0f, 4.35f, z, 4.0f, 0.075f, 0.11f, 0.31f, 0.15f, 0.075f, 1f)
+            }
+            for (x in listOf(-3.65f, 3.65f)) {
+                draw(cube, x, 2.35f, -3.47f, 0.16f, 2.0f, 0.16f, 0.30f, 0.14f, 0.07f, 1f)
+            }
+        } else {
+            // Qajar-inspired tiled reception room: turquoise tile dado, repeated
+            // framed panels, a broad ceremonial iwan and a ribbed plaster ceiling.
+            draw(cube, 0f, 0.78f, -3.57f, 4.0f, 0.72f, 0.055f, 0.035f, 0.30f, 0.28f, 1f)
+            for (x in listOf(-3.25f, -2.35f, -1.45f, 1.45f, 2.35f, 3.25f)) {
+                draw(cube, x, 2.25f, -3.54f, 0.34f, 0.82f, 0.045f, 0.045f, 0.38f, 0.34f, 1f)
+                draw(cube, x, 2.25f, -3.48f, 0.27f, 0.68f, 0.018f, 0.11f, 0.49f, 0.43f, 1f)
+                draw(cube, x, 2.25f, -3.45f, 0.035f, 0.62f, 0.018f, 0.84f, 0.70f, 0.43f, 1f)
+            }
+            // Wide raised iwan frame with layered turquoise and ivory bands.
+            for (x in listOf(-2.2f, 2.2f)) {
+                draw(cube, x, 2.30f, -3.43f, 0.14f, 1.55f, 0.16f, 0.05f, 0.31f, 0.29f, 1f)
+                draw(cube, x, 3.83f, -3.43f, 2.20f, 0.13f, 0.16f, 0.05f, 0.31f, 0.29f, 1f)
+                draw(cube, x, 3.66f, -3.39f, 0.11f, 0.045f, 0.12f, 0.82f, 0.69f, 0.46f, 1f)
+            }
+            for (x in listOf(-3.2f, -1.6f, 0f, 1.6f, 3.2f)) {
+                draw(cube, x, 4.32f, -3.10f, 0.07f, 0.12f, 0.32f, 0.84f, 0.72f, 0.51f, 1f)
+            }
+        }
     }
 
     private fun drawChair(x: Float, z: Float, faceZ: Float, faceX: Float) {
