@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private val ranks = listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
     private val hands = Array(4) { mutableListOf<Card>() }
     private val played = mutableListOf<Pair<Int, Card>>()
+    private var remainingDeck = mutableListOf<Card>()
     private var trump = "♠"
     private var leadSuit = ""
     private var turn = 0
@@ -89,17 +90,26 @@ class MainActivity : Activity() {
     }
 
     private fun chooseTrump() {
+        prepareDeal()
         val page = base()
-        page.addView(title("خال حکم را انتخاب کن", 26f))
-        suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; dealHand() }) }
+        page.addView(title("پنج کارت اول شما", 23f))
+        page.addView(title(hands[0].joinToString("     ") { it.toString() }, 22f))
+        page.addView(title("با توجه به کارت‌ها، خال حکم را انتخاب کن", 19f))
+        suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; completeDeal() }) }
         page.addView(button("بازگشت") { showSetup() })
         setContentView(page)
     }
 
-    private fun dealHand() {
+    private fun prepareDeal() {
         hands.forEach { it.clear() }
         val deck = suits.flatMap { suit -> ranks.mapIndexed { i, rank -> Card(suit, rank, i) } }.shuffled()
-        deck.forEachIndexed { index, card -> hands[index % 4].add(card) }
+        deck.take(20).forEachIndexed { index, card -> hands[index % 4].add(card) }
+        remainingDeck = deck.drop(20).toMutableList()
+    }
+
+    private fun completeDeal() {
+        remainingDeck.forEachIndexed { index, card -> hands[index % 4].add(card) }
+        remainingDeck.clear()
         hands.forEach { it.sortWith(compareBy<Card>({ suits.indexOf(it.suit) }, { it.power })) }
         played.clear()
         leadSuit = ""
