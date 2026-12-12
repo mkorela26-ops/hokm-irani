@@ -43,7 +43,8 @@ class MainActivity : Activity() {
     private var matchRounds = 3
     private var statusText = ""
     private var roomStyle = 0
-    private val animationHandler = Handler(Looper.getMainLooper())\n    private var aiTurnPending = false
+    private val animationHandler = Handler(Looper.getMainLooper())
+    private var aiTurnPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -341,11 +342,11 @@ class MainActivity : Activity() {
         if (legal.isEmpty()) return
         val fallback = chooseAiCard(player)
         aiTurnPending = true
-        BackendApi.chooseStrategyCard(legal, trump) { serverChoice ->
+        BackendApi.chooseStrategyCard(legal.map { Triple(it.toString(), it.suit, it.power) }, trump) { selectedCode ->
             runOnUiThread {
                 aiTurnPending = false
                 if (player != turn || player == 0) return@runOnUiThread
-                val chosen = serverChoice?.takeIf { it in legalCards(player) } ?: fallback
+                val chosen = legalCards(player).firstOrNull { it.toString() == selectedCode } ?: fallback
                 playCard(player, chosen)
             }
         }
