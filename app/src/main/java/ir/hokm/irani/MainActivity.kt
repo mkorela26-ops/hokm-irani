@@ -203,12 +203,16 @@ class MainActivity : Activity() {
         cards.drop(1).forEach { candidate ->
             val c = candidate.second
             val b = best.second
-            val beats = (c.suit == trump && b.suit != trump) ||
-                (c.suit == b.suit && c.power > b.power) ||
-                (c.suit == leadSuit && b.suit != trump && b.suit != leadSuit)
-            if (beats) best = candidate
+            if (cardBeats(c, b)) best = candidate
         }
         return best.first
+    }
+
+    private fun cardBeats(candidate: Card, current: Card): Boolean {
+        return (candidate.suit == trump && current.suit != trump) ||
+            (candidate.suit == current.suit && candidate.power > current.power &&
+                (candidate.suit == trump || candidate.suit == leadSuit)) ||
+            (candidate.suit == leadSuit && current.suit != trump && current.suit != leadSuit)
     }
 
     private fun trickWinner(): Int {
@@ -216,10 +220,7 @@ class MainActivity : Activity() {
         played.drop(1).forEach { candidate ->
             val c = candidate.second
             val b = best.second
-            val beats = (c.suit == trump && b.suit != trump) ||
-                (c.suit == b.suit && c.power > b.power) ||
-                (c.suit == leadSuit && b.suit != trump && b.suit != leadSuit)
-            if (beats) best = candidate
+            if (cardBeats(c, b)) best = candidate
         }
         return best.first
     }
