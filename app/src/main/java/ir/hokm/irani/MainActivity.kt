@@ -258,17 +258,22 @@ class MainActivity : Activity() {
         val played = prefs.getInt("matches_played", 0)
         val wins = prefs.getInt("matches_won", 0)
         val losses = prefs.getInt("matches_lost", 0)
+        val handsWon = prefs.getInt("hands_won", 0)
+        val handsLost = prefs.getInt("hands_lost", 0)
         val playerName = prefs.getString("player_name", "بازیکن") ?: "بازیکن"
         val winRate = if (played == 0) 0 else (wins * 100 / played)
-        return "$playerName  •  مسابقه: $played  •  برد: $wins  •  باخت: $losses  •  درصد برد: $winRate٪"
+        return "$playerName  •  مسابقه: $played  •  برد: $wins  •  باخت: $losses  •  دست‌های برده: $handsWon  •  دست‌های باخته: $handsLost  •  درصد برد: $winRate٪"
     }
 
-    private fun saveMatchResult(won: Boolean) {
+    private fun saveMatchResult(won: Boolean, handsWon: Int, handsLost: Int) {
+        require(handsWon >= 0 && handsLost >= 0 && handsWon + handsLost in 3..7)
         val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
         val editor = prefs.edit()
         editor.putInt("matches_played", prefs.getInt("matches_played", 0) + 1)
         val key = if (won) "matches_won" else "matches_lost"
         editor.putInt(key, prefs.getInt(key, 0) + 1)
+        editor.putInt("hands_won", prefs.getInt("hands_won", 0) + handsWon)
+        editor.putInt("hands_lost", prefs.getInt("hands_lost", 0) + handsLost)
         editor.apply()
     }
 
@@ -639,7 +644,7 @@ class MainActivity : Activity() {
         if (handNumber >= matchRounds) {
             val matchWinner = HandRules.matchWinner(matchScore[0], matchScore[1])
             val finalMessage = if (matchWinner == 0) "تیم شما قهرمان مسابقه شد!" else "تیم حریف برنده مسابقه شد."
-            saveMatchResult(matchWinner == 0)
+            saveMatchResult(matchWinner == 0, matchScore[0], matchScore[1])
             page.addView(title("پایان مسابقه", 26f))
             page.addView(title(finalMessage, 22f))
             page.addView(title("تاریخچه دست‌ها", 17f))
