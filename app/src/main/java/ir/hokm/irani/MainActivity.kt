@@ -821,8 +821,9 @@ class MainActivity : Activity() {
         playedCardViews.add(cardView)
         cardView.post {
             val position = playedCardViews.size - 1
+            // Player 0 is seated at the bottom; player 2 is opposite at the top.
             val startX = when (player) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
-            val startY = when (player) { 0 -> -root.height*.28f; 2 -> root.height*.28f; else -> 0f }
+            val startY = when (player) { 0 -> root.height*.28f; 2 -> -root.height*.28f; else -> 0f }
             val offsets = listOf(-dp(15).toFloat() to -dp(5).toFloat(), dp(15).toFloat() to -dp(5).toFloat(), -dp(8).toFloat() to dp(8).toFloat(), dp(8).toFloat() to dp(8).toFloat())
             val target = offsets[position.coerceIn(0,3)]
             cardView.translationX=startX; cardView.translationY=startY; cardView.scaleX=.82f; cardView.scaleY=.82f
@@ -835,7 +836,8 @@ class MainActivity : Activity() {
         val root = window.decorView as? ViewGroup
         if (root == null || playedCardViews.size != 4) { playedCardViews.clear(); onComplete(); return }
         val targetX = when(winner) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
-        val targetY = when(winner) { 0 -> -root.height*.28f; 2 -> root.height*.28f; else -> 0f }
+        // Collect the trick toward the actual winner's seat.
+        val targetY = when(winner) { 0 -> root.height*.28f; 2 -> -root.height*.28f; else -> 0f }
         var finished=0
         playedCardViews.toList().forEachIndexed { index, view ->
             view.animate().translationX(targetX).translationY(targetY).scaleX(.55f).scaleY(.55f).alpha(0f)
