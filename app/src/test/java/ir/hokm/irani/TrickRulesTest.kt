@@ -102,4 +102,41 @@ class TrickRulesTest {
         assertTrue(TrickRules.legalCardIndices(suits, "♥") == listOf(0, 2, 4))
     }
 
+
+    @Test fun standardDeckContainsExactly52UniqueCards() {
+        val deck = DeckRules.createDeck(
+            listOf("♠", "♥", "♦", "♣"),
+            listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+        )
+        assertTrue(deck.size == 52)
+        assertTrue(deck.toSet().size == 52)
+    }
+
+    @Test fun standardDeckHasThirteenCardsPerSuit() {
+        val deck = DeckRules.createDeck(
+            listOf("♠", "♥", "♦", "♣"),
+            listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+        )
+        assertTrue(deck.groupBy { it.suit }.values.all { it.size == 13 })
+    }
+
+    @Test fun standardDeckRanksIncreaseFromTwoToAce() {
+        val deck = DeckRules.createDeck(
+            listOf("♠", "♥", "♦", "♣"),
+            listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+        )
+        assertTrue(deck.filter { it.suit == "♠" }.map { it.power } == (0..12).toList())
+        assertTrue(deck.first { it.suit == "♠" && it.rank == "A" }.power == 12)
+    }
+
+    @Test fun deckFactoryRejectsIncorrectSuitCount() {
+        var rejected = false
+        try {
+            DeckRules.createDeck(listOf("♠", "♥", "♦"), (2..14).map { it.toString() })
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
 }
