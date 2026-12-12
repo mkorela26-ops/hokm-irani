@@ -897,7 +897,7 @@ class MainActivity : Activity() {
             p.textAlign = Paint.Align.CENTER
             p.textSize = cw*.10f
             p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            c.drawText(if (card.rank == "K") "شاه" else if (card.rank == "Q") "بی‌بی" else "سرباز", cx, cy+ch*.37f, p)
+            c.drawText(if (card.rank == "K") "شاه" else if (card.rank == "Q") "بی‌بی" else "سرباز", cx, cy+ch*.285f, p)
         }
 
         override fun onTouchEvent(event:MotionEvent):Boolean {
