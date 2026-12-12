@@ -518,20 +518,25 @@ class MainActivity : Activity() {
         }
         Toast.makeText(this, message + " نتیجه دست: " + tricks[0] + " به " + tricks[1], Toast.LENGTH_LONG).show()
         val page = base()
+        page.addView(title("گزارش پایان دست " + handNumber, 26f))
+        page.addView(title(message, 23f))
+        page.addView(title("تریک‌های این دست", 17f))
+        page.addView(title("تیم شما: " + tricks[0] + "     |     تیم حریف: " + tricks[1], 20f))
+        page.addView(title("امتیاز مسابقه", 17f))
+        page.addView(title("تیم شما  " + matchScore[0] + "   —   " + matchScore[1] + "  تیم حریف", 20f))
+        page.addView(title("حاکم دست بعد: " + playerName(hakim), 17f))
         if (handNumber >= matchRounds) {
             val matchWinner = HandRules.matchWinner(matchScore[0], matchScore[1])
             val finalMessage = if (matchWinner == 0) "تیم شما قهرمان مسابقه شد!" else "تیم حریف برنده مسابقه شد."
-            page.addView(title("پایان مسابقه", 28f))
-            page.addView(title(finalMessage + "\nنتیجه دست‌های برده‌شده: " + matchScore[0] + " - " + matchScore[1], 20f))
-            page.addView(title(handHistory.joinToString("\n"), 15f))
+            page.addView(title("پایان مسابقه", 26f))
+            page.addView(title(finalMessage, 22f))
+            page.addView(title("تاریخچه دست‌ها", 17f))
+            page.addView(title(handHistory.joinToString("\n"), 14f))
             page.addView(button("مسابقه جدید") { showSetup() })
         } else {
             handNumber++
             tricks = IntArray(2)
-            page.addView(title(message, 24f))
-            page.addView(title("حاکم دست بعد: " + playerName(hakim), 18f))
-            page.addView(title("دست " + handNumber + " از " + matchRounds, 18f))
-            page.addView(title("نتیجه مسابقه: " + matchScore[0] + " - " + matchScore[1], 16f))
+            page.addView(title("مرحله بعد: دست " + handNumber + " از " + matchRounds, 17f))
             page.addView(button("شروع دست بعدی") { chooseTrump() })
         }
         setContentView(page)
