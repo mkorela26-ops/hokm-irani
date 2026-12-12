@@ -84,8 +84,8 @@ class MainActivity : Activity() {
     private fun showSetup() {
         val page = base()
         page.addView(title("انتخاب مسابقه حکم", 27f))
-        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
-        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
+        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
+        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
         page.addView(button("بازگشت") { showHome() })
         setContentView(page)
     }
@@ -126,9 +126,10 @@ class MainActivity : Activity() {
         hands.forEach { it.sortWith(compareBy<Card>({ suits.indexOf(it.suit) }, { it.power })) }
         played.clear()
         leadSuit = ""
-        turn = 0
+        turn = hakim
         statusText = "خال حکم: " + trump
         renderTable()
+        if (turn != 0) playCard(turn, chooseAiCard(turn))
     }
 
     private fun legalCards(player: Int): List<Card> {
