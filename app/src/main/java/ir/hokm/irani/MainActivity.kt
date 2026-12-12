@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private val played = mutableListOf<Pair<Int, Card>>()
     private var remainingDeck = mutableListOf<Card>()
     private var trump = "♠"
+    private var hakim = 0
     private var leadSuit = ""
     private var turn = 0
     private var tricks = IntArray(2)
@@ -91,8 +92,13 @@ class MainActivity : Activity() {
 
     private fun chooseTrump() {
         prepareDeal()
+        if (hakim != 0) {
+            trump = chooseAiTrump(hakim)
+            completeDeal()
+            return
+        }
         val page = base()
-        page.addView(title("پنج کارت اول شما", 23f))
+        page.addView(title("شما حاکم هستید؛ پنج کارت اول", 23f))
         page.addView(title(hands[0].joinToString("     ") { it.toString() }, 22f))
         page.addView(title("با توجه به کارت‌ها، خال حکم را انتخاب کن", 19f))
         suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; completeDeal() }) }
@@ -103,12 +109,19 @@ class MainActivity : Activity() {
     private fun prepareDeal() {
         hands.forEach { it.clear() }
         val deck = suits.flatMap { suit -> ranks.mapIndexed { i, rank -> Card(suit, rank, i) } }.shuffled()
-        deck.take(20).forEachIndexed { index, card -> hands[index % 4].add(card) }
+        deck.take(20).forEachIndexed { index, card -> hands[(hakim + index) % 4].add(card) }
         remainingDeck = deck.drop(20).toMutableList()
     }
 
+    private fun chooseAiTrump(player: Int): String {
+        return suits.maxByOrNull { suit ->
+            val suited = hands[player].filter { it.suit == suit }
+            suited.size * 10 + suited.sumOf { it.power } / 3
+        } ?: suits.first()
+    }
+
     private fun completeDeal() {
-        remainingDeck.forEachIndexed { index, card -> hands[index % 4].add(card) }
+        remainingDeck.forEachIndexed { index, card -> hands[(hakim + index) % 4].add(card) }
         remainingDeck.clear()
         hands.forEach { it.sortWith(compareBy<Card>({ suits.indexOf(it.suit) }, { it.power })) }
         played.clear()
@@ -215,6 +228,8 @@ class MainActivity : Activity() {
     private fun finishHand() {
         val handWinner = if (tricks[0] > tricks[1]) 0 else 1
         matchScore[handWinner]++
+        val hakimTeam = hakim % 2
+        if (handWinner != hakimTeam) hakim = (hakim + 1) % 4
         val message = if (handWinner == 0) "تیم شما این دست را برد!" else "تیم حریف این دست را برد."
         Toast.makeText(this, message + " نتیجه دست: " + tricks[0] + " به " + tricks[1], Toast.LENGTH_LONG).show()
         val page = base()
@@ -228,6 +243,7 @@ class MainActivity : Activity() {
             handNumber++
             tricks = IntArray(2)
             page.addView(title(message, 24f))
+            page.addView(title("حاکم دست بعد: " + playerName(hakim), 18f))
             page.addView(title("دست " + handNumber + " از " + matchRounds, 18f))
             page.addView(title("نتیجه مسابقه: " + matchScore[0] + " - " + matchScore[1], 16f))
             page.addView(button("شروع دست بعدی") { chooseTrump() })
@@ -239,6 +255,7 @@ class MainActivity : Activity() {
         val page = base()
         page.addView(title("میز حکم ایرانی", 25f))
         page.addView(title("دست " + handNumber + " از " + matchRounds + "  |  حکم " + trump, 15f))
+        page.addView(title("حاکم: " + playerName(hakim) + "  |  نتیجه مسابقه: " + matchScore[0] + " - " + matchScore[1], 14f))
         page.addView(title("بازیکن روبه‌رو · " + hands[2].size + " کارت", 15f))
         val sides = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         sides.addView(title("حریف چپ\n" + hands[3].size + " کارت", 14f), LinearLayout.LayoutParams(0, -2, 1f))
