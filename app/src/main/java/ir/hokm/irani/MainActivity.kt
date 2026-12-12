@@ -219,8 +219,8 @@ class MainActivity : Activity() {
                     .translationX(dx).translationY(dy)
                     .rotation(if (recipient % 2 == 0) 8f else -8f)
                     .scaleX(0.72f).scaleY(0.72f)
-                    .setDuration(650)
-                    .setStartDelay(index * 180L)
+                    .setDuration(820)
+                    .setStartDelay(index * 240L)
                     .withEndAction {
                         finished++
                         if (finished == cardCount) {
@@ -230,7 +230,7 @@ class MainActivity : Activity() {
                                         if (seatIndex == 2) hands[0].size else hands[when (seatIndex) { 0 -> 2; 1 -> 1; 2 -> 0; else -> 3 }].size
                                 }
                                 onComplete()
-                            }, 180L)
+                            }, 260L)
                         }
                     }
                     .start()
@@ -357,7 +357,7 @@ class MainActivity : Activity() {
                 .scaleX(1f)
                 .scaleY(1f)
                 .rotation(if (player % 2 == 0) -5f else 5f)
-                .setDuration(420L)
+                .setDuration(520L)
                 .withEndAction {
                     root.removeView(flyingCard)
                     onComplete()
@@ -404,7 +404,7 @@ class MainActivity : Activity() {
                 }
                 view.animate().translationX(targetX).translationY(targetY)
                     .scaleX(.25f).scaleY(.25f).alpha(0f)
-                    .setDuration(720L).setStartDelay(index * 65L)
+                    .setDuration(820L).setStartDelay(index * 80L)
                     .withEndAction {
                         root.removeView(view)
                         if (index == overlays.lastIndex) onComplete()
@@ -429,7 +429,7 @@ class MainActivity : Activity() {
                 ?: legalCards(player).firstOrNull()
                 ?: return@postDelayed
             playCard(player, stillLegal)
-        }, 450L)
+        }, 600L)
     }
 
     private fun chooseAiCard(player: Int): Card {
@@ -509,7 +509,6 @@ class MainActivity : Activity() {
         val kotLabel = if (tricks[0] == 13 || tricks[1] == 13) " · کوت" else ""
         handHistory.add("دست " + handNumber + " · حکم " + handTrump + " · حاکم " + handHakim +
             " · نتیجه " + tricks[0] + " - " + tricks[1] + kotLabel)
-        val hakimTeam = hakim % 2
         hakim = HandRules.nextHakem(hakim, handWinner)
         val isKot = HandRules.isKot(tricks[0], tricks[1])
         val message = if (handWinner == 0) {
