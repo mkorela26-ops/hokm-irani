@@ -175,12 +175,39 @@ class MainActivity : Activity() {
         page.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
         page.addView(button("پروفایل بازیکن") { showPlayerProfile() })
         page.addView(button("شروع بازی حکم") { showSetup() })
+        page.addView(button("تنظیمات بازی") { showGameSettings() })
         page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
         page.addView(button("راهنمای بازی") { showHelp() })
         page.addView(title(playerStatsSummary(), 15f))
         page.addView(title("آمار مسابقه‌ها روی همین دستگاه ذخیره می‌شود.", 12f))
         page.addView(title("نسخه آزمایشی قابل بازی", 14f))
         setContentView(page)
+    }
+
+    private fun showGameSettings() {
+        val prefs = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
+        val current = prefs.getInt("animation_speed", 1).coerceIn(0, 2)
+        val options = arrayOf("آرام", "معمولی", "سریع")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("سرعت حرکت کارت‌ها")
+            .setSingleChoiceItems(options, current) { dialog, which ->
+                prefs.edit().putInt("animation_speed", which).apply()
+                Toast.makeText(this, "تنظیم سرعت ذخیره شد.", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("بازگشت", null)
+            .show()
+    }
+
+    private fun animationDuration(base: Long): Long {
+        val speed = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
+            .getInt("animation_speed", 1)
+        val factor = when (speed) {
+            0 -> 1.35f
+            2 -> 0.70f
+            else -> 1.0f
+        }
+        return (base * factor).toLong().coerceAtLeast(100L)
     }
 
     private fun showPlayerProfile() {
@@ -346,7 +373,7 @@ class MainActivity : Activity() {
                     .translationX(dx).translationY(dy)
                     .rotation(if (recipient % 2 == 0) 8f else -8f)
                     .scaleX(0.72f).scaleY(0.72f)
-                    .setDuration(820)
+                    .setDuration(animationDuration(820L))
                     .setStartDelay(index * 240L)
                     .withEndAction {
                         finished++
@@ -461,7 +488,7 @@ class MainActivity : Activity() {
             val target = offsets[position.coerceIn(0,3)]
             cardView.translationX=startX; cardView.translationY=startY; cardView.scaleX=.82f; cardView.scaleY=.82f
             cardView.animate().translationX(target.first).translationY(target.second).scaleX(1f).scaleY(1f)
-                .rotation(if(player%2==0) -3f else 3f).setDuration(760L).withEndAction { onComplete() }.start()
+                .rotation(if(player%2==0) -3f else 3f).setDuration(animationDuration(760L)).withEndAction { onComplete() }.start()
         }
     }
 
@@ -473,7 +500,7 @@ class MainActivity : Activity() {
         var finished=0
         playedCardViews.toList().forEachIndexed { index, view ->
             view.animate().translationX(targetX).translationY(targetY).scaleX(.55f).scaleY(.55f).alpha(0f)
-                .setDuration(650L).setStartDelay(index*35L).withEndAction {
+                .setDuration(animationDuration(650L)).setStartDelay(index*35L).withEndAction {
                     root.removeView(view); finished++
                     if(finished==4) { playedCardViews.clear(); onComplete() }
                 }.start()
