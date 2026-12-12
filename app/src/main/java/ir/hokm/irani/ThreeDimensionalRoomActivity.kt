@@ -70,6 +70,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     private var colorHandle = 0
     private var mvpHandle = 0
     private var modelHandle = 0
+    private var cameraPositionHandle = 0
     private val projection = FloatArray(16)
     @Volatile private var cameraAngle = 0f
 
@@ -93,20 +94,33 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
             uniform mat4 uModel;
             attribute vec3 aPosition;
             attribute vec3 aNormal;
-            varying float vLight;
+            varying vec3 vNormal;
+            varying vec3 vWorldPosition;
             void main() {
-                vec3 n = normalize(mat3(uModel) * aNormal);
-                vec3 lightDir = normalize(vec3(-0.35, 0.85, 0.55));
-                vLight = 0.48 + 0.52 * max(dot(n, lightDir), 0.0);
+                vec4 worldPosition = uModel * vec4(aPosition, 1.0);
+                vWorldPosition = worldPosition.xyz;
+                vNormal = normalize(mat3(uModel) * aNormal);
                 gl_Position = uMvp * vec4(aPosition, 1.0);
             }
         """.trimIndent()
         val fragment = """
             precision mediump float;
             uniform vec4 uColor;
-            varying float vLight;
+            uniform vec3 uCameraPosition;
+            varying vec3 vNormal;
+            varying vec3 vWorldPosition;
             void main() {
-                gl_FragColor = vec4(uColor.rgb * vLight, uColor.a);
+                vec3 n = normalize(vNormal);
+                vec3 lightDir = normalize(vec3(-0.35, 0.85, 0.55));
+                vec3 viewDir = normalize(uCameraPosition - vWorldPosition);
+                vec3 halfDir = normalize(lightDir + viewDir);
+                float diffuse = max(dot(n, lightDir), 0.0);
+                float specular = pow(max(dot(n, halfDir), 0.0), 36.0);
+                float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+                vec3 litColor = uColor.rgb * (0.34 + 0.66 * diffuse)
+                    + vec3(0.20, 0.16, 0.11) * specular
+                    + uColor.rgb * 0.055 * rim;
+                gl_FragColor = vec4(litColor, uColor.a);
             }
         """.trimIndent()
         program = linkProgram(vertex, fragment)
@@ -115,6 +129,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
         modelHandle = GLES20.glGetUniformLocation(program, "uModel")
+        cameraPositionHandle = GLES20.glGetUniformLocation(program, "uCameraPosition")
         cube = makeCube()
         tableTop = makeCylinder(1f, 0.12f, 64)
         tableRim = makeCylinder(1.035f, 0.075f, 64)
@@ -132,6 +147,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         val eyeX = kotlin.math.sin(cameraAngle) * 7.6f
         val eyeZ = kotlin.math.cos(cameraAngle) * 7.6f
         Matrix.setLookAtM(view, 0, eyeX, 3.25f, eyeZ, 0f, 1.05f, 0f, 0f, 1f, 0f)
+        GLES20.glUniform3f(cameraPositionHandle, eyeX, 3.25f, eyeZ)
         draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, 0.48f, 0.19f, 0.12f, 1f) // polished timber floor
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, 0.49f, 0.27f, 0.16f, 1f) // rear wall
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
