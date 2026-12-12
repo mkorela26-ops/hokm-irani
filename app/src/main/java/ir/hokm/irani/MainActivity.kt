@@ -539,6 +539,7 @@ class MainActivity : Activity() {
     private inner class TraditionalRoomTable : View(this@MainActivity) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val bounds = mutableListOf<Pair<RectF, Card>>()
+        private var selectedCard: Card? = null
         private val ivory = Color.rgb(250, 239, 215)
         private val gold = Color.rgb(190, 139, 66)
 
@@ -654,12 +655,18 @@ class MainActivity : Activity() {
             for(i in hand.indices) {
                 val card=hand[i]
                 val x=left+i*step
-                val y=h*.965f-kotlin.math.abs(i-(hand.size-1)/2f)*h*.004f
+                val isSelected=selectedCard==card
+                val y=h*.965f-kotlin.math.abs(i-(hand.size-1)/2f)*h*.004f-
+                    if(isSelected) h*.075f else 0f
                 bounds.add(RectF(x,y-ch,x+cw,y) to card)
                 c.save()
                 c.rotate((i-(hand.size-1)/2f)*1.8f,x+cw/2f,y-ch/2f)
-                drawCard(c,card,x+cw/2f,y-ch/2f,cw,ch,if(card in legalCards(0)&&turn==0) 1f else .43f)
+                drawCard(c,card,x+cw/2f,y-ch/2f,cw,ch,
+                    if(card in legalCards(0)&&turn==0) 1f else .43f)
                 c.restore()
+            }
+            if(selectedCard!=null && turn==0) {
+                label(c,"برای بازی دوباره لمس کن",w*.5f,h*.835f,w*.024f,Color.rgb(255,225,130))
             }
             // Match header and clearly separated team score panel.
             label(c,"دست "+handNumber+" از "+matchRounds+"  •  حکم "+trump,w*.5f,h*.175f,w*.028f,ivory)
@@ -726,8 +733,15 @@ class MainActivity : Activity() {
             if(event.action==MotionEvent.ACTION_UP && turn==0) {
                 val selected=bounds.asReversed().firstOrNull{it.first.contains(event.x,event.y)}
                 if(selected!=null) {
-                    if(selected.second in legalCards(0)) playCard(0,selected.second)
-                    else Toast.makeText(this@MainActivity,"باید از خال شروع‌شده پیروی کنی",Toast.LENGTH_SHORT).show()
+                    if(selected.second !in legalCards(0)) {
+                        Toast.makeText(this@MainActivity,"باید از خال شروع‌شده پیروی کنی",Toast.LENGTH_SHORT).show()
+                    } else if(selectedCard==selected.second) {
+                        selectedCard=null
+                        playCard(0,selected.second)
+                    } else {
+                        selectedCard=selected.second
+                        invalidate()
+                    }
                 }
                 return true
             }
