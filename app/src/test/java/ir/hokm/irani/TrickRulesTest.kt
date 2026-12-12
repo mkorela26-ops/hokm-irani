@@ -83,4 +83,23 @@ class TrickRulesTest {
         assertTrue(TrickRules.legalCardIndices(suits, null) == listOf(0, 1, 2))
     }
 
+    @Test fun playerWithOnlyLeadSuitCardsMayPlayAllOfThem() {
+        val suits = listOf("♥", "♥", "♥")
+        assertTrue(TrickRules.legalCardIndices(suits, "♥") == listOf(0, 1, 2))
+    }
+
+    @Test fun playerWithOneLeadSuitCardMustPlayThatCard() {
+        val suits = listOf("♠", "♦", "♥", "♣", "♦")
+        assertTrue(TrickRules.legalCardIndices(suits, "♥") == listOf(2))
+    }
+
+    @Test fun emptyHandHasNoLegalCardIndices() {
+        assertTrue(TrickRules.legalCardIndices(emptyList(), "♥").isEmpty())
+    }
+
+    @Test fun legalCardIndicesPreserveOriginalHandOrder() {
+        val suits = listOf("♥", "♠", "♥", "♦", "♥")
+        assertTrue(TrickRules.legalCardIndices(suits, "♥") == listOf(0, 2, 4))
+    }
+
 }
