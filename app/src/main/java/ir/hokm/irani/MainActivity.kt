@@ -520,14 +520,37 @@ class MainActivity : Activity() {
         deck.setTextColor(gold)
         frame.addView(deck, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         setContentView(frame)
+
         frame.post {
             val width = frame.width.toFloat()
             val height = frame.height.toFloat()
-            var finished = 0
-            repeat(cardCount) { index ->
+            var nextCard = 0
+            var completed = false
+
+            // Deal strictly one card at a time. Never start a second animation while
+            // the previous card is still travelling; this prevents card pile jitter.
+            fun dealNextCard() {
+                if (completed || isFinishing) return
+                if (nextCard >= cardCount) {
+                    completed = true
+                    animationHandler.postDelayed({
+                        seatViews.forEachIndexed { seatIndex, seat ->
+                            val handIndex = when (seatIndex) { 0 -> 2; 1 -> 1; 2 -> 0; else -> 3 }
+                            val count = if (seatIndex == 2) hands[0].size else hands[handIndex].size
+                            seat.text = seats[seatIndex] + " · " + count + " کارت"
+                        }
+                        onComplete()
+                    }, animationDuration(180L))
+                    return
+                }
+
+                val index = nextCard++
                 val recipient = (hakim + index) % 4
                 val cardBack = MotionCardBackView(this).apply {
                     elevation = dp(8).toFloat()
+                    alpha = 0.96f
+                    scaleX = 0.82f
+                    scaleY = 0.82f
                 }
                 frame.addView(cardBack, FrameLayout.LayoutParams(dp(52), dp(76), Gravity.CENTER))
                 val dx = when (recipient) {
@@ -540,27 +563,18 @@ class MainActivity : Activity() {
                     2 -> height * 0.27f
                     else -> 0f
                 }
-                cardBack.alpha = 0.95f
                 cardBack.animate()
                     .translationX(dx).translationY(dy)
-                    .rotation(if (recipient % 2 == 0) 8f else -8f)
+                    .rotation(if (recipient % 2 == 0) 5f else -5f)
                     .scaleX(0.72f).scaleY(0.72f)
-                    .setDuration(animationDuration(820L))
-                    .setStartDelay(index * animationDuration(240L))
+                    .setDuration(animationDuration(190L))
                     .withEndAction {
-                        finished++
-                        if (finished == cardCount) {
-                            animationHandler.postDelayed({
-                                seatViews.forEachIndexed { seatIndex, seat ->
-                                    seat.text = seats[seatIndex] + " · " +
-                                        if (seatIndex == 2) hands[0].size else hands[when (seatIndex) { 0 -> 2; 1 -> 1; 2 -> 0; else -> 3 }].size
-                                }
-                                onComplete()
-                            }, animationDuration(260L))
-                        }
+                        // A short, consistent pause gives every card a distinct landing.
+                        animationHandler.postDelayed({ dealNextCard() }, animationDuration(35L))
                     }
                     .start()
             }
+            dealNextCard()
         }
     }
 
