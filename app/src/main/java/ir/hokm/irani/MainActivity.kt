@@ -43,7 +43,7 @@ class MainActivity : Activity() {
     private var matchRounds = 3
     private var statusText = ""
     private var roomStyle = 0
-    private val animationHandler = Handler(Looper.getMainLooper())
+    private val animationHandler = Handler(Looper.getMainLooper())\n    private var aiTurnPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
         statusText = "خال حکم: " + trump
         animateDeal(32, "پخش کارت‌های باقی‌مانده") {
             renderTable()
-            if (turn != 0) playCard(turn, chooseAiCard(turn))
+            if (turn != 0) requestAiTurn(turn)
         }
     }
 
@@ -266,7 +266,7 @@ class MainActivity : Activity() {
         animatePlayedCard(player, card) {
             if (played.size < 4) {
                 if (turn != 0) {
-                    playCard(turn, chooseAiCard(turn))
+                    requestAiTurn(turn)
                 } else renderTable()
                 return@animatePlayedCard
             }
@@ -331,6 +331,23 @@ class MainActivity : Activity() {
                     onComplete()
                 }
                 .start()
+        }
+    }
+
+
+    private fun requestAiTurn(player: Int) {
+        if (player == 0 || player != turn || aiTurnPending) return
+        val legal = legalCards(player)
+        if (legal.isEmpty()) return
+        val fallback = chooseAiCard(player)
+        aiTurnPending = true
+        BackendApi.chooseStrategyCard(legal, trump) { serverChoice ->
+            runOnUiThread {
+                aiTurnPending = false
+                if (player != turn || player == 0) return@runOnUiThread
+                val chosen = serverChoice?.takeIf { it in legalCards(player) } ?: fallback
+                playCard(player, chosen)
+            }
         }
     }
 
