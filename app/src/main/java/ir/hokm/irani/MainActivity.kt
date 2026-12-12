@@ -72,6 +72,48 @@ private class MotionCardView(context: android.content.Context, private val card:
     }
 }
 
+
+private class MotionCardBackView(context: android.content.Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val outer = RectF(w * .025f, h * .015f, w * .975f, h * .985f)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.rgb(247, 239, 218)
+        canvas.drawRoundRect(outer, w * .09f, w * .09f, paint)
+        val inner = RectF(w * .075f, h * .055f, w * .925f, h * .945f)
+        paint.color = Color.rgb(28, 62, 86)
+        canvas.drawRoundRect(inner, w * .065f, w * .065f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = maxOf(1f, w * .018f)
+        paint.color = Color.rgb(211, 169, 91)
+        canvas.drawRoundRect(inner, w * .065f, w * .065f, paint)
+        val frame = RectF(w * .16f, h * .16f, w * .84f, h * .84f)
+        paint.strokeWidth = maxOf(1f, w * .012f)
+        canvas.drawRoundRect(frame, w * .20f, w * .20f, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.rgb(225, 190, 119)
+        canvas.drawCircle(w * .5f, h * .5f, w * .19f, paint)
+        paint.color = Color.rgb(28, 62, 86)
+        canvas.drawCircle(w * .5f, h * .5f, w * .145f, paint)
+        paint.color = Color.rgb(232, 199, 132)
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create("serif", Typeface.BOLD)
+        paint.textSize = w * .20f
+        canvas.drawText("ح", w * .5f, h * .56f, paint)
+        paint.textSize = w * .075f
+        canvas.drawText("حکم ایرانی", w * .5f, h * .76f, paint)
+        val ornament = w * .035f
+        listOf(
+            w * .22f to h * .22f, w * .78f to h * .22f,
+            w * .22f to h * .78f, w * .78f to h * .78f
+        ).forEach { (x, y) -> canvas.drawCircle(x, y, ornament, paint) }
+    }
+}
+
 class MainActivity : Activity() {
     private val green = Color.rgb(18, 59, 43)
     private val gold = Color.rgb(194, 139, 53)
@@ -285,22 +327,10 @@ class MainActivity : Activity() {
             var finished = 0
             repeat(cardCount) { index ->
                 val recipient = (hakim + index) % 4
-                val cardBack = TextView(this).apply {
-                    text = "✦\nحکم\n✦"
-                    textSize = 13f
-                    gravity = Gravity.CENTER
-                    setTextColor(Color.rgb(250, 225, 165))
-                    typeface = Typeface.create("serif", Typeface.BOLD)
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                        cornerRadius = dp(8).toFloat()
-                        setColor(Color.rgb(31, 65, 92))
-                        setStroke(dp(2), Color.rgb(194, 139, 53))
-                    }
-                    setPadding(dp(7), dp(9), dp(7), dp(9))
+                val cardBack = MotionCardBackView(this).apply {
                     elevation = dp(8).toFloat()
                 }
-                frame.addView(cardBack, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+                frame.addView(cardBack, FrameLayout.LayoutParams(dp(52), dp(76), Gravity.CENTER))
                 val dx = when (recipient) {
                     1 -> width * 0.30f
                     3 -> -width * 0.30f
