@@ -572,6 +572,30 @@ class MainActivity : Activity() {
             for (i in 1..3) c.drawLine(0f,h*i/8f,w,h*i/8f,p)
             p.style = Paint.Style.FILL
 
+            // Stained-glass side windows inspired by traditional Iranian rooms.
+            for (side in 0..1) {
+                val wx = if (side == 0) w*.045f else w*.845f
+                val window = RectF(wx,h*.055f,wx+w*.11f,h*.34f)
+                p.color = Color.rgb(67,39,30)
+                c.drawRoundRect(window,w*.045f,w*.045f,p)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = w*.008f
+                p.color = gold
+                c.drawRoundRect(window,w*.045f,w*.045f,p)
+                p.style = Paint.Style.FILL
+                val glassColors = intArrayOf(Color.rgb(48,105,104),Color.rgb(178,111,55),Color.rgb(117,57,65),Color.rgb(219,180,105))
+                for (row in 0..3) for (col in 0..1) {
+                    val cell = RectF(window.left+w*(.012f+col*.049f),window.top+h*(.018f+row*.064f),
+                        window.left+w*(.047f+col*.049f),window.top+h*(.060f+row*.064f))
+                    p.color = glassColors[(row+col+side)%glassColors.size]
+                    c.drawRoundRect(cell,w*.008f,w*.008f,p)
+                }
+                p.color = gold
+                p.strokeWidth = w*.006f
+                c.drawLine(window.centerX(),window.top,window.centerX(),window.bottom,p)
+                c.drawLine(window.left,window.centerY(),window.right,window.centerY(),p)
+            }
+
             // Decorative Iranian arch niche and room sign.
             p.color = if (roomStyle == 0) Color.rgb(101,48,34) else Color.rgb(74,43,35)
             val arch = RectF(w*.19f,h*.035f,w*.81f,h*.37f)
@@ -582,6 +606,18 @@ class MainActivity : Activity() {
             c.drawRoundRect(arch,w*.29f,w*.29f,p)
             p.style = Paint.Style.FILL
             label(c,if(roomStyle==0) "خانه ایرانی اول" else "خانه ایرانی دوم",w*.5f,h*.105f,w*.039f,ivory)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = w*.006f
+            p.color = Color.rgb(211,171,103)
+            c.drawRoundRect(RectF(arch.left+w*.055f,arch.top+h*.045f,arch.right-w*.055f,arch.bottom-h*.045f),w*.22f,w*.22f,p)
+            p.style = Paint.Style.FILL
+            // Small pottery silhouettes on the niche shelf.
+            p.color = Color.rgb(183,125,69)
+            c.drawRoundRect(RectF(w*.285f,h*.235f,w*.335f,h*.315f),w*.018f,w*.018f,p)
+            c.drawRoundRect(RectF(w*.665f,h*.235f,w*.715f,h*.315f),w*.018f,w*.018f,p)
+            p.color = Color.rgb(224,190,126)
+            c.drawRect(w*.295f,h*.225f,w*.325f,h*.245f,p)
+            c.drawRect(w*.675f,h*.225f,w*.705f,h*.245f,p)
 
             // Persian rug.
             p.color = if(roomStyle==0) Color.rgb(107,28,35) else Color.rgb(32,72,66)
