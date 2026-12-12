@@ -208,23 +208,21 @@ class MainActivity : Activity() {
         val ranked = choices.map { card ->
             val winner = winnerOf(played + (player to card))
             val winsForTeam = winner % 2 == player % 2
-            val keepsPartnerWinning = winner == currentWinner
             val trumpCost = if (card.suit == trump) 20 else 0
-            val strengthCost = card.power + trumpCost
-            listOf(card, winsForTeam, keepsPartnerWinning, strengthCost)
+            Triple(card, winsForTeam, card.power + trumpCost) to (winner == currentWinner)
         }
-        // If our partner is already winning, avoid overtaking them with a stronger card.
+        // If our partner is already winning, keep their card in control whenever possible.
         if (partnerAlreadyWinning) {
-            val safeKeepers = ranked.filter { it[2] as Boolean }
+            val safeKeepers = ranked.filter { it.second }
             if (safeKeepers.isNotEmpty()) {
-                return safeKeepers.minByOrNull { it[3] as Int }!![0] as Card
+                return safeKeepers.minByOrNull { it.first.third }!!.first.first
             }
-            return ranked.minByOrNull { it[3] as Int }!![0] as Card
+            return ranked.minByOrNull { it.first.third }!!.first.first
         }
-        // If the opponents are ahead, win with the cheapest card that can take the trick.
-        return ranked.filter { it[1] as Boolean }
-            .minByOrNull { it[3] as Int }?.get(0) as? Card
-            ?: ranked.minByOrNull { it[3] as Int }!![0] as Card
+        // If opponents are ahead, win with the cheapest card that can take the trick.
+        return ranked.filter { it.first.second }
+            .minByOrNull { it.first.third }?.first?.first
+            ?: ranked.minByOrNull { it.first.third }!!.first.first
     }
 
     private fun winnerOf(cards: List<Pair<Int, Card>>): Int {
