@@ -704,9 +704,13 @@ class MainActivity : Activity() {
             p.textSize=cw*.20f
             c.drawText(card.suit,rect.left+cw*.12f,rect.top+ch*.40f,p)
             p.textAlign=Paint.Align.CENTER
-            p.textSize=cw*.58f
-            p.typeface=Typeface.create("serif",Typeface.NORMAL)
-            c.drawText(card.suit,cx,cy+ch*.17f,p)
+            if (card.rank == "K" || card.rank == "Q" || card.rank == "J") {
+                drawFacePortrait(c, card, cx, cy, cw, ch, a)
+            } else {
+                p.textSize=cw*.58f
+                p.typeface=Typeface.create("serif",Typeface.NORMAL)
+                c.drawText(card.suit,cx,cy+ch*.17f,p)
+            }
             c.save()
             c.rotate(180f,cx,cy)
             p.textAlign=Paint.Align.LEFT
@@ -718,6 +722,88 @@ class MainActivity : Activity() {
             c.restore()
             p.textAlign=Paint.Align.CENTER
         }
+
+        private fun drawFacePortrait(c: Canvas, card: Card, cx: Float, cy: Float, cw: Float, ch: Float, alpha: Int) {
+            val redSuit = card.suit == "♥" || card.suit == "♦"
+            val robe = when (card.rank) {
+                "K" -> Color.rgb(125, 35, 38)
+                "Q" -> Color.rgb(42, 75, 111)
+                else -> Color.rgb(42, 91, 67)
+            }
+            val goldInk = Color.rgb(202, 151,  sixtyFive())
+            val frame = RectF(cx-cw*.34f, cy-ch*.34f, cx+cw*.34f, cy+ch*.34f)
+            p.color = Color.argb(alpha, 239, 222, 181)
+            c.drawRoundRect(frame, cw*.10f, cw*.10f, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = maxOf(1f, cw*.025f)
+            p.color = Color.argb(alpha, 157, 111, 58)
+            c.drawRoundRect(frame, cw*.10f, cw*.10f, p)
+            p.style = Paint.Style.FILL
+
+            // Illustrated Persian court portrait: shoulders, face, hair and royal headwear.
+            p.color = Color.argb(alpha, robe shr 16 and 255, robe shr 8 and 255, robe and 255)
+            val shoulders = RectF(cx-cw*.25f, cy+ch*.10f, cx+cw*.25f, cy+ch*.30f)
+            c.drawRoundRect(shoulders, cw*.12f, cw*.12f, p)
+            p.color = Color.argb(alpha, 225, 178, 135)
+            c.drawOval(RectF(cx-cw*.13f, cy-ch*.18f, cx+cw*.13f, cy+ch*.13f), p)
+            p.color = Color.argb(alpha, 57, 34, 27)
+            if (card.rank == "Q") {
+                c.drawOval(RectF(cx-cw*.17f, cy-ch*.22f, cx+cw*.17f, cy+ch*.12f), p)
+                p.color = Color.argb(alpha, 225, 178, 135)
+                c.drawOval(RectF(cx-cw*.105f, cy-ch*.16f, cx+cw*.105f, cy+ch*.10f), p)
+            } else {
+                c.drawOval(RectF(cx-cw*.15f, cy-ch*.22f, cx+cw*.15f, cy+ch*.02f), p)
+                p.color = Color.argb(alpha, 225, 178, 135)
+                c.drawOval(RectF(cx-cw*.105f, cy-ch*.16f, cx+cw*.105f, cy+ch*.10f), p)
+                if (card.rank == "K") {
+                    p.color = Color.argb(alpha, 65, 38, 28)
+                    c.drawArc(RectF(cx-cw*.11f, cy-ch*.015f, cx+cw*.11f, cy+ch*.16f), 0f, 180f, false, p)
+                } else {
+                    p.color = Color.argb(alpha, 65, 38, 28)
+                    c.drawLine(cx-cw*.08f, cy+ch*.035f, cx+cw*.08f, cy+ch*.035f, p)
+                }
+            }
+            // Eyes and nose.
+            p.color = Color.argb(alpha, 48, 34, 29)
+            c.drawCircle(cx-cw*.045f, cy-ch*.035f, cw*.012f, p)
+            c.drawCircle(cx+cw*.045f, cy-ch*.035f, cw*.012f, p)
+            c.drawLine(cx, cy-ch*.02f, cx-cw*.012f, cy+ch*.025f, p)
+            if (card.rank == "K") {
+                // Crown for the king.
+                p.color = Color.argb(alpha, 218, 164, 54)
+                val crown = android.graphics.Path().apply {
+                    moveTo(cx-cw*.17f, cy-ch*.17f)
+                    lineTo(cx-cw*.14f, cy-ch*.29f)
+                    lineTo(cx-cw*.04f, cy-ch*.20f)
+                    lineTo(cx, cy-ch*.31f)
+                    lineTo(cx+cw*.05f, cy-ch*.20f)
+                    lineTo(cx+cw*.15f, cy-ch*.29f)
+                    lineTo(cx+cw*.17f, cy-ch*.17f)
+                    close()
+                }
+                c.drawPath(crown, p)
+            } else if (card.rank == "Q") {
+                // Queen's jeweled tiara and long hair.
+                p.color = Color.argb(alpha, 218, 164, 54)
+                c.drawArc(RectF(cx-cw*.15f, cy-ch*.25f, cx+cw*.15f, cy-ch*.08f), 180f, 180f, false, p)
+                c.drawCircle(cx, cy-ch*.245f, cw*.025f, p)
+            } else {
+                // Jack's feathered cap.
+                p.color = Color.argb(alpha, 40, 76, 91)
+                c.drawOval(RectF(cx-cw*.17f, cy-ch*.27f, cx+cw*.14f, cy-ch*.16f), p)
+                p.color = Color.argb(alpha, 218, 164, 54)
+                c.drawLine(cx+cw*.08f, cy-ch*.23f, cx+cw*.20f, cy-ch*.34f, p)
+            }
+            p.color = Color.argb(alpha, 218, 164, 54)
+            c.drawLine(cx, cy+ch*.12f, cx, cy+ch*.28f, p)
+            p.color = Color.argb(alpha, if (redSuit) 184 else 38, if (redSuit) 35 else 48, if (redSuit) 43 else 72)
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = cw*.10f
+            p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            c.drawText(if (card.rank == "K") "شاه" else if (card.rank == "Q") "بی‌بی" else "سرباز", cx, cy+ch*.37f, p)
+        }
+
+        private fun sixtyFive(): Int = 65
 
         override fun onTouchEvent(event:MotionEvent):Boolean {
             if(event.action==MotionEvent.ACTION_UP && turn==0) {
