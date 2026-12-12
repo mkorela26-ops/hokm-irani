@@ -669,7 +669,7 @@ class MainActivity : Activity() {
                 label(c,"برای بازی دوباره لمس کن",w*.5f,h*.835f,w*.024f,Color.rgb(255,225,130))
             }
             // Match header and clearly separated team score panel.
-            label(c,"دست "+handNumber+" از "+matchRounds+"  •  حکم "+trump,w*.5f,h*.175f,w*.028f,ivory)
+            label(c,"دست "+handNumber+" از "+matchRounds+"  •  حکم "+trump+"  •  مسابقه "+matchScore[0]+" - "+matchScore[1],w*.5f,h*.175f,w*.024f,ivory)
             val scoreBox = RectF(w*.27f,h*.865f,w*.73f,h*.945f)
             p.color=Color.argb(220,35,22,18)
             c.drawRoundRect(scoreBox,w*.025f,w*.025f,p)
