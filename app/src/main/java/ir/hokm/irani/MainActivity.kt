@@ -22,7 +22,7 @@ class MainActivity : Activity() {
     private fun base(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        setPadding(28, 32, 28, 32)
+        setPadding(20, 24, 20, 24)
         setBackgroundColor(green)
         layoutParams = LinearLayout.LayoutParams(-1, -1)
     }
@@ -32,17 +32,26 @@ class MainActivity : Activity() {
         textSize = size
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
-        setPadding(8, 14, 8, 14)
+        setPadding(8, 12, 8, 12)
     }
 
     private fun button(text: String, action: () -> Unit): Button = Button(this).apply {
         this.text = text
-        textSize = 18f
+        textSize = 17f
         setTextColor(Color.WHITE)
         setBackgroundColor(gold)
         isAllCaps = false
         setOnClickListener { action() }
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 10, 0, 10) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 8) }
+    }
+
+    private fun seat(name: String, detail: String): TextView = TextView(this).apply {
+        text = "$name\n$detail"
+        textSize = 15f
+        setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER
+        setPadding(12, 10, 12, 10)
+        setBackgroundColor(Color.rgb(31, 83, 61))
     }
 
     private fun showHome() {
@@ -68,10 +77,51 @@ class MainActivity : Activity() {
 
     private fun showTable(rounds: Int) {
         val root = base()
-        root.addView(title("میز حکم ایرانی", 28f))
-        root.addView(title("مسابقه $rounds دور کامل", 19f))
-        root.addView(title("این نسخه فقط پوسته اولیه است؛ موتور کامل کارت‌ها هنوز پیاده‌سازی نشده.", 18f))
-        root.addView(button("بازگشت به خانه") { showHome() })
+        root.addView(title("میز حکم ایرانی", 25f))
+        root.addView(title("مسابقه $rounds دور کامل", 15f))
+
+        root.addView(seat("بازیکن روبه‌رو", "هم‌تیمی شما"))
+        val middleSeats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 14, 0, 14)
+        }
+        middleSeats.addView(seat("حریف چپ", "۱۳ کارت"), LinearLayout.LayoutParams(0, -2, 1f))
+        middleSeats.addView(seat("حریف راست", "۱۳ کارت"), LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(middleSeats)
+
+        val center = TextView(this).apply {
+            text = "زمین بازی\n\nکارت‌های بازی‌شده اینجا نمایش داده می‌شوند"
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(12, 22, 12, 22)
+            setBackgroundColor(Color.rgb(24, 75, 53))
+        }
+        root.addView(center, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        root.addView(seat("شما", "دست شما · ۱۳ کارت"))
+        val cards = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 10, 0, 10)
+        }
+        listOf("A♠", "K♥", "Q♦", "J♣", "10♠").forEach { card ->
+            val cardView = TextView(this).apply {
+                text = card
+                textSize = 17f
+                setTextColor(if (card.contains("♥") || card.contains("♦")) Color.RED else Color.BLACK)
+                gravity = Gravity.CENTER
+                setBackgroundColor(Color.WHITE)
+                setPadding(8, 12, 8, 12)
+            }
+            cards.addView(cardView, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                setMargins(3, 0, 3, 0)
+            })
+        }
+        root.addView(cards)
+        root.addView(button("بازگشت به انتخاب مسابقه") { showSetup() })
+        root.addView(title("نمایش آزمایشی میز؛ کارت‌ها هنوز قابل بازی نیستند.", 12f))
         setContentView(root)
     }
 }
