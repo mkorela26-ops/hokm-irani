@@ -6,6 +6,7 @@ import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import android.os.Bundle
 import android.view.Gravity
+import android.view.MotionEvent
 import android.widget.FrameLayout
 import android.widget.TextView
 import javax.microedition.khronos.egl.EGLConfig
@@ -18,10 +19,24 @@ import java.nio.FloatBuffer
 class ThreeDimensionalRoomActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val renderer = IranianRoomRenderer()
+        var previousX = 0f
         val gl = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
-            setRenderer(IranianRoomRenderer())
+            setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            setOnTouchListener { _, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> { previousX = event.x; true }
+                    MotionEvent.ACTION_MOVE -> {
+                        val delta = event.x - previousX
+                        previousX = event.x
+                        queueEvent { renderer.rotateCamera(delta) }
+                        true
+                    }
+                    else -> true
+                }
+            }
         }
         val root = FrameLayout(this)
         root.addView(gl, FrameLayout.LayoutParams(-1, -1))
@@ -56,6 +71,11 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     private var mvpHandle = 0
     private var modelHandle = 0
     private val projection = FloatArray(16)
+    @Volatile private var cameraAngle = 0f
+
+    fun rotateCamera(deltaPixels: Float) {
+        cameraAngle += deltaPixels * 0.006f
+    }
     private val view = FloatArray(16)
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
@@ -109,7 +129,9 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         GLES20.glUseProgram(program)
-        Matrix.setLookAtM(view, 0, 0f, 3.25f, 7.6f, 0f, 1.05f, 0f, 0f, 1f, 0f)
+        val eyeX = kotlin.math.sin(cameraAngle) * 7.6f
+        val eyeZ = kotlin.math.cos(cameraAngle) * 7.6f
+        Matrix.setLookAtM(view, 0, eyeX, 3.25f, eyeZ, 0f, 1.05f, 0f, 0f, 1f, 0f)
         draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, 0.48f, 0.19f, 0.12f, 1f) // polished timber floor
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, 0.49f, 0.27f, 0.16f, 1f) // rear wall
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
