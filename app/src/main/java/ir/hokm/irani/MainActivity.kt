@@ -791,12 +791,24 @@ class MainActivity : Activity() {
             p.color=Color.rgb(224,184,119)
             c.drawRoundRect(RectF(table.left+w*.025f,table.top+h*.018f,table.right-w*.025f,table.bottom-h*.018f),w*.09f,w*.09f,p)
             p.style=Paint.Style.FILL
-            for(i in 0..12) {
-                val y=table.top+table.height()*(i+1)/14f
-                p.color=Color.argb(24,30,8,3)
-                p.strokeWidth=w*.003f
-                c.drawLine(table.left+w*.09f,y,table.right-w*.09f,y+w*.018f,p)
+            for(i in 0..22) {
+                val y=table.top+table.height()*(i+1)/24f
+                p.color=Color.argb(if(i%3==0) 34 else 22, 35, 11, 5)
+                p.strokeWidth=if(i%4==0) w*.0042f else w*.0024f
+                val grain=android.graphics.Path().apply {
+                    moveTo(table.left+w*.085f,y)
+                    cubicTo(w*.31f,y-h*.012f,w*.67f,y+h*.014f,table.right-w*.085f,y+h*.004f)
+                }
+                c.drawPath(grain,p)
             }
+            // Natural-looking knots and fine inlay marks in the polished wood.
+            p.style=Paint.Style.STROKE
+            p.strokeWidth=w*.002f
+            p.color=Color.argb(42, 235, 183, 112)
+            c.drawOval(RectF(w*.27f,h*.39f,w*.34f,h*.405f),p)
+            c.drawOval(RectF(w*.272f,h*.392f,w*.338f,h*.403f),p)
+            c.drawOval(RectF(w*.68f,h*.70f,w*.75f,h*.715f),p)
+            p.style=Paint.Style.FILL
 
             // Four player medallions.
             val sx=floatArrayOf(w*.50f,w*.855f,w*.50f,w*.145f)
@@ -809,6 +821,7 @@ class MainActivity : Activity() {
                 p.color=if(i==2) Color.rgb(94,43,91) else Color.rgb(55,42,59)
                 c.drawCircle(x,y,w*.050f,p)
                 val player=when(i){0->2;1->1;2->0;else->3}
+                drawPlayerAvatar(c,x,y,w*.050f,player)
                 if(turn==player) {
                     p.style=Paint.Style.STROKE
                     p.strokeWidth=w*.009f
@@ -817,7 +830,7 @@ class MainActivity : Activity() {
                     p.style=Paint.Style.FILL
                     label(c,"نوبت",x,y-w*.075f,w*.022f,Color.rgb(255,225,130))
                 }
-                label(c,if(i==2) "شما" else "●",x,y+w*.014f,w*.035f,ivory)
+                label(c,if(i==2) "شما" else "",x,y+w*.014f,w*.035f,ivory)
                 label(c,playerName(player),x,y+w*.083f,w*.025f,ivory)
                 label(c,hands[player].size.toString()+" کارت",x,y+w*.108f,w*.020f,gold)
                 if(hakim==player) label(c,"♛",x+w*.055f,y-w*.047f,w*.035f,Color.rgb(255,215,91))
@@ -862,7 +875,7 @@ class MainActivity : Activity() {
                     c.drawRoundRect(RectF(x+cw*.015f,y-ch*.985f,x+cw*.985f,y-ch*.015f),cw*.10f,cw*.10f,p)
                     p.style=Paint.Style.FILL
                 }
-                drawCard(c,card,x+cw/2f,y-ch/2f,cw,ch,if(playable) 1f else .43f)
+                drawCard(c,card,x+cw/2f,y-ch/2f,cw,ch,1f)
                 c.restore()
             }
             if(selectedCard!=null && turn==0) {
@@ -877,6 +890,31 @@ class MainActivity : Activity() {
                 else -> "نوبت شما"
             }
             label(c,trickHint,w*.5f,h*.215f,w*.021f,Color.rgb(255,225,155))
+        }
+
+        private fun drawPlayerAvatar(c: Canvas, cx: Float, cy: Float, radius: Float, player: Int) {
+            val skin = Color.rgb(224, 174, 132)
+            val robe = when (player) {
+                0 -> Color.rgb(112, 52, 73)
+                1 -> Color.rgb(42, 91, 83)
+                2 -> Color.rgb(102, 65, 123)
+                else -> Color.rgb(48, 73, 111)
+            }
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(38, 27, 31)
+            c.drawOval(RectF(cx-radius*.52f, cy-radius*.02f, cx+radius*.52f, cy+radius*.78f), p)
+            p.color = robe
+            c.drawRoundRect(RectF(cx-radius*.66f, cy+radius*.25f, cx+radius*.66f, cy+radius*.92f), radius*.28f, radius*.28f, p)
+            p.color = skin
+            c.drawOval(RectF(cx-radius*.30f, cy-radius*.55f, cx+radius*.30f, cy+radius*.30f), p)
+            p.color = Color.rgb(54, 35, 29)
+            c.drawArc(RectF(cx-radius*.34f, cy-radius*.61f, cx+radius*.34f, cy+radius*.10f), 180f, 180f, true, p)
+            p.color = Color.rgb(224, 184, 112)
+            p.strokeWidth = maxOf(1f, radius*.055f)
+            c.drawLine(cx-radius*.45f, cy+radius*.43f, cx+radius*.45f, cy+radius*.43f, p)
+            p.color = Color.rgb(54, 35, 29)
+            c.drawCircle(cx-radius*.105f, cy-radius*.12f, radius*.035f, p)
+            c.drawCircle(cx+radius*.105f, cy-radius*.12f, radius*.035f, p)
         }
 
         private fun drawCard(c:Canvas,card:Card,cx:Float,cy:Float,cw:Float,ch:Float,alpha:Float) {
