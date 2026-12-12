@@ -50,3 +50,31 @@ def test_game_strategy_rejects_empty_legal_cards():
         json={"trump": "♠", "legal_cards": []},
     )
     assert response.status_code == 422
+
+
+
+def test_game_strategy_rejects_duplicate_cards():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "♠",
+            "legal_cards": [
+                {"code": "A♠", "suit": "♠", "power": 12},
+                {"code": "A♠", "suit": "♠", "power": 12},
+            ],
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_game_strategy_rejects_malformed_card_code():
+    response = client.post(
+        "/api/v1/game/strategy",
+        json={
+            "trump": "♠",
+            "legal_cards": [
+                {"code": "INVALID", "suit": "♠", "power": 12},
+            ],
+        },
+    )
+    assert response.status_code == 422
