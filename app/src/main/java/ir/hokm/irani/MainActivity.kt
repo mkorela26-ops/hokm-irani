@@ -174,6 +174,7 @@ class MainActivity : Activity() {
         page.addView(title("حکم ایرانی", 34f))
         page.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
         page.addView(button("پروفایل بازیکن") { showPlayerProfile() })
+        page.addView(title("بازیکن: ${currentPlayerName()}", 14f))
         page.addView(button("شروع بازی حکم") { showSetup() })
         page.addView(button("تنظیمات بازی") { showGameSettings() })
         page.addView(title("سرعت کارت‌ها: ${animationSpeedLabel()}", 13f))
@@ -245,6 +246,11 @@ class MainActivity : Activity() {
                 }
             }
             .show()
+    }
+
+    private fun currentPlayerName(): String {
+        return getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+            .getString("player_name", "بازیکن")?.trim()?.takeIf { it.isNotEmpty() } ?: "بازیکن"
     }
 
     private fun playerStatsSummary(): String {
