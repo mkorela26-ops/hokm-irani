@@ -176,6 +176,7 @@ class MainActivity : Activity() {
         page.addView(button("پروفایل بازیکن") { showPlayerProfile() })
         page.addView(title("بازیکن: ${currentPlayerName()}", 14f))
         page.addView(button("شروع بازی حکم") { showSetup() })
+        page.addView(button("پیش‌نمایش سه‌بعدی خانه ایرانی") { startActivity(android.content.Intent(this, ThreeDimensionalRoomActivity::class.java)) })
         page.addView(button("تنظیمات بازی") { showGameSettings() })
         page.addView(title("سرعت کارت‌ها: ${animationSpeedLabel()}", 13f))
         page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
