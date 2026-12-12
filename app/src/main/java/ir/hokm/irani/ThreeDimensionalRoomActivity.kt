@@ -162,9 +162,9 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
             val id = GLES20.glCreateShader(type)
             GLES20.glShaderSource(id, source)
             GLES20.glCompileShader(id)
-            check(GLES20.glGetShaderiv(id, GLES20.GL_COMPILE_STATUS, IntArray(1), 0) == 1) {
-                GLES20.glGetShaderInfoLog(id)
-            }
+            val compileStatus = IntArray(1)
+            GLES20.glGetShaderiv(id, GLES20.GL_COMPILE_STATUS, compileStatus, 0)
+            check(compileStatus[0] == 1) { GLES20.glGetShaderInfoLog(id) }
             return id
         }
         val v = shader(GLES20.GL_VERTEX_SHADER, vertex)
