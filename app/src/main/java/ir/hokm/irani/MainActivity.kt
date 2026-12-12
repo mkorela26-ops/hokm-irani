@@ -4,15 +4,30 @@ import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.TextView
 import android.widget.Toast
+
+private data class Card(val suit: String, val rank: String, val power: Int) {
+    override fun toString() = rank + suit
+}
 
 class MainActivity : Activity() {
     private val green = Color.rgb(18, 59, 43)
     private val gold = Color.rgb(194, 139, 53)
+    private val suits = listOf("♠", "♥", "♦", "♣")
+    private val ranks = listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+    private val hands = Array(4) { mutableListOf<Card>() }
+    private val played = mutableListOf<Pair<Int, Card>>()
+    private var trump = "♠"
+    private var leadSuit = ""
+    private var turn = 0
+    private var tricks = IntArray(2)
+    private var handNumber = 1
+    private var matchRounds = 3
+    private var statusText = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,106 +37,181 @@ class MainActivity : Activity() {
     private fun base(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        setPadding(20, 24, 20, 24)
+        setPadding(12, 16, 12, 16)
         setBackgroundColor(green)
         layoutParams = LinearLayout.LayoutParams(-1, -1)
     }
 
-    private fun title(text: String, size: Float): TextView = TextView(this).apply {
-        this.text = text
+    private fun title(value: String, size: Float): TextView = TextView(this).apply {
+        text = value
         textSize = size
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
-        setPadding(8, 12, 8, 12)
+        setPadding(6, 8, 6, 8)
     }
 
-    private fun button(text: String, action: () -> Unit): Button = Button(this).apply {
-        this.text = text
-        textSize = 17f
+    private fun button(value: String, action: () -> Unit): Button = Button(this).apply {
+        text = value
+        textSize = 16f
         setTextColor(Color.WHITE)
         setBackgroundColor(gold)
         isAllCaps = false
         setOnClickListener { action() }
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 8) }
-    }
-
-    private fun seat(name: String, detail: String): TextView = TextView(this).apply {
-        text = "$name\n$detail"
-        textSize = 15f
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
-        setPadding(12, 10, 12, 10)
-        setBackgroundColor(Color.rgb(31, 83, 61))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 5, 0, 5) }
     }
 
     private fun showHome() {
-        val root = base()
-        root.addView(title("حکم ایرانی", 34f))
-        root.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
-        root.addView(button("شروع بازی حکم") { showSetup() })
-        root.addView(button("بازی شلم") {
-            Toast.makeText(this, "بخش شلم در نسخه بعدی فعال می‌شود.", Toast.LENGTH_LONG).show()
-        })
-        root.addView(title("نسخه آزمایشی اولیه", 14f))
-        setContentView(root)
+        val page = base()
+        page.addView(title("حکم ایرانی", 34f))
+        page.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
+        page.addView(button("شروع بازی حکم") { showSetup() })
+        page.addView(title("نسخه آزمایشی قابل بازی", 14f))
+        setContentView(page)
     }
 
     private fun showSetup() {
-        val root = base()
-        root.addView(title("انتخاب مسابقه حکم", 27f))
-        root.addView(button("مسابقه سه‌دست") { showTable(3) })
-        root.addView(button("مسابقه هفت‌دست") { showTable(7) })
-        root.addView(button("بازگشت") { showHome() })
-        setContentView(root)
+        val page = base()
+        page.addView(title("انتخاب مسابقه حکم", 27f))
+        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; tricks = IntArray(2); chooseTrump() })
+        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; tricks = IntArray(2); chooseTrump() })
+        page.addView(button("بازگشت") { showHome() })
+        setContentView(page)
     }
 
-    private fun showTable(rounds: Int) {
-        val root = base()
-        root.addView(title("میز حکم ایرانی", 25f))
-        root.addView(title("مسابقه $rounds دور کامل", 15f))
+    private fun chooseTrump() {
+        val page = base()
+        page.addView(title("خال حکم را انتخاب کن", 26f))
+        suits.forEach { suit -> page.addView(button("حکم " + suit) { trump = suit; dealHand() }) }
+        page.addView(button("بازگشت") { showSetup() })
+        setContentView(page)
+    }
 
-        root.addView(seat("بازیکن روبه‌رو", "هم‌تیمی شما"))
-        val middleSeats = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, 14, 0, 14)
+    private fun dealHand() {
+        hands.forEach { it.clear() }
+        val deck = suits.flatMap { suit -> ranks.mapIndexed { i, rank -> Card(suit, rank, i) } }.shuffled()
+        deck.forEachIndexed { index, card -> hands[index % 4].add(card) }
+        hands.forEach { it.sortWith(compareBy<Card>({ suits.indexOf(it.suit) }, { it.power })) }
+        played.clear()
+        leadSuit = ""
+        turn = 0
+        statusText = "خال حکم: " + trump
+        renderTable()
+    }
+
+    private fun legalCards(player: Int): List<Card> {
+        val hand = hands[player]
+        if (played.isEmpty()) return hand.toList()
+        val matching = hand.filter { it.suit == leadSuit }
+        return if (matching.isNotEmpty()) matching else hand.toList()
+    }
+
+    private fun playCard(player: Int, card: Card) {
+        if (player != turn || card !in legalCards(player)) return
+        hands[player].remove(card)
+        if (played.isEmpty()) leadSuit = card.suit
+        played.add(player to card)
+        turn = (turn + 1) % 4
+        if (played.size < 4) {
+            if (turn != 0) {
+                val choices = legalCards(turn)
+                val selected = if (played.size == 1) choices.minByOrNull { it.power }!! else choices.random()
+                playCard(turn, selected)
+            } else renderTable()
+            return
         }
-        middleSeats.addView(seat("حریف چپ", "۱۳ کارت"), LinearLayout.LayoutParams(0, -2, 1f))
-        middleSeats.addView(seat("حریف راست", "۱۳ کارت"), LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(middleSeats)
+        val winner = trickWinner()
+        if (winner == 0 || winner == 2) tricks[0]++ else tricks[1]++
+        statusText = "برنده این دست: " + playerName(winner)
+        played.clear()
+        leadSuit = ""
+        turn = winner
+        if (hands.all { it.isEmpty() }) {
+            renderTable()
+            finishHand()
+            return
+        }
+        renderTable()
+        if (turn != 0) playCard(turn, legalCards(turn).random())
+    }
 
+    private fun trickWinner(): Int {
+        var best = played[0]
+        played.drop(1).forEach { candidate ->
+            val c = candidate.second
+            val b = best.second
+            val beats = (c.suit == trump && b.suit != trump) ||
+                (c.suit == b.suit && c.power > b.power) ||
+                (c.suit == leadSuit && b.suit != trump && b.suit != leadSuit)
+            if (beats) best = candidate
+        }
+        return best.first
+    }
+
+    private fun playerName(player: Int): String = when (player) {
+        0 -> "شما"
+        1 -> "حریف راست"
+        2 -> "هم‌تیمی"
+        else -> "حریف چپ"
+    }
+
+    private fun finishHand() {
+        val message = if (tricks[0] > tricks[1]) "تیم شما این دور را برد!" else "تیم حریف این دور را برد."
+        Toast.makeText(this, message + " نتیجه: " + tricks[0] + " به " + tricks[1], Toast.LENGTH_LONG).show()
+        val page = base()
+        if (handNumber >= matchRounds) {
+            page.addView(title("پایان مسابقه", 28f))
+            page.addView(title(message + "\nنتیجه نهایی: " + tricks[0] + " - " + tricks[1], 20f))
+            page.addView(button("مسابقه جدید") { showSetup() })
+        } else {
+            handNumber++
+            page.addView(title(message, 24f))
+            page.addView(title("دست " + handNumber + " از " + matchRounds, 18f))
+            page.addView(button("شروع دست بعدی") { chooseTrump() })
+        }
+        setContentView(page)
+    }
+
+    private fun renderTable() {
+        val page = base()
+        page.addView(title("میز حکم ایرانی", 25f))
+        page.addView(title("دست " + handNumber + " از " + matchRounds + "  |  حکم " + trump, 15f))
+        page.addView(title("بازیکن روبه‌رو · " + hands[2].size + " کارت", 15f))
+        val sides = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        sides.addView(title("حریف چپ\n" + hands[3].size + " کارت", 14f), LinearLayout.LayoutParams(0, -2, 1f))
+        sides.addView(title("حریف راست\n" + hands[1].size + " کارت", 14f), LinearLayout.LayoutParams(0, -2, 1f))
+        page.addView(sides)
         val center = TextView(this).apply {
-            text = "زمین بازی\n\nکارت‌های بازی‌شده اینجا نمایش داده می‌شوند"
+            val current = if (played.isEmpty()) "منتظر کارت اول..." else played.joinToString("     ") { playerName(it.first) + ": " + it.second }
+            text = "زمین بازی\n" + current + "\n\nنتیجه دست‌ها: شما و هم‌تیمی " + tricks[0] + "  -  حریف‌ها " + tricks[1] + "\n" + statusText
             textSize = 17f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(12, 22, 12, 22)
+            setPadding(8, 20, 8, 20)
             setBackgroundColor(Color.rgb(24, 75, 53))
         }
-        root.addView(center, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        root.addView(seat("شما", "دست شما · ۱۳ کارت"))
-        val cards = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, 10, 0, 10)
-        }
-        listOf("A♠", "K♥", "Q♦", "J♣", "10♠").forEach { card ->
+        page.addView(center, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(title("شما · " + hands[0].size + " کارت", 16f))
+        val scroll = HorizontalScrollView(this)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        legalCards(0).forEach { card ->
             val cardView = TextView(this).apply {
-                text = card
-                textSize = 17f
-                setTextColor(if (card.contains("♥") || card.contains("♦")) Color.RED else Color.BLACK)
+                text = card.toString()
+                textSize = 19f
+                setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.RED else Color.BLACK)
                 gravity = Gravity.CENTER
                 setBackgroundColor(Color.WHITE)
-                setPadding(8, 12, 8, 12)
+                setPadding(12, 14, 12, 14)
+                setOnClickListener {
+                    if (turn == 0) playCard(0, card)
+                    else Toast.makeText(this@MainActivity, "نوبت شما نیست.", Toast.LENGTH_SHORT).show()
+                }
             }
-            cards.addView(cardView, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                setMargins(3, 0, 3, 0)
-            })
+            row.addView(cardView, LinearLayout.LayoutParams(-2, -2).apply { setMargins(3, 0, 3, 0) })
         }
-        root.addView(cards)
-        root.addView(button("بازگشت به انتخاب مسابقه") { showSetup() })
-        root.addView(title("نمایش آزمایشی میز؛ کارت‌ها هنوز قابل بازی نیستند.", 12f))
-        setContentView(root)
+        scroll.addView(row)
+        page.addView(scroll)
+        page.addView(title("نوبت: " + playerName(turn), 14f))
+        page.addView(button("بازگشت به انتخاب مسابقه") { showSetup() })
+        setContentView(page)
     }
 }
