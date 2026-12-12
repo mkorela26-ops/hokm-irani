@@ -730,7 +730,6 @@ class MainActivity : Activity() {
                 "Q" -> Color.rgb(42, 75, 111)
                 else -> Color.rgb(42, 91, 67)
             }
-            val goldInk = Color.rgb(202, 151,  sixtyFive())
             val frame = RectF(cx-cw*.34f, cy-ch*.34f, cx+cw*.34f, cy+ch*.34f)
             p.color = Color.argb(alpha, 239, 222, 181)
             c.drawRoundRect(frame, cw*.10f, cw*.10f, p)
@@ -741,7 +740,7 @@ class MainActivity : Activity() {
             p.style = Paint.Style.FILL
 
             // Illustrated Persian court portrait: shoulders, face, hair and royal headwear.
-            p.color = Color.argb(alpha, robe shr 16 and 255, robe shr 8 and 255, robe and 255)
+            p.color = Color.argb(alpha, Color.red(robe), Color.green(robe), Color.blue(robe))
             val shoulders = RectF(cx-cw*.25f, cy+ch*.10f, cx+cw*.25f, cy+ch*.30f)
             c.drawRoundRect(shoulders, cw*.12f, cw*.12f, p)
             p.color = Color.argb(alpha, 225, 178, 135)
@@ -802,8 +801,6 @@ class MainActivity : Activity() {
             p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
             c.drawText(if (card.rank == "K") "شاه" else if (card.rank == "Q") "بی‌بی" else "سرباز", cx, cy+ch*.37f, p)
         }
-
-        private fun sixtyFive(): Int = 65
 
         override fun onTouchEvent(event:MotionEvent):Boolean {
             if(event.action==MotionEvent.ACTION_UP && turn==0) {
