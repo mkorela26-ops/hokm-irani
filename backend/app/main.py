@@ -21,6 +21,15 @@ class LegalCard(BaseModel):
     suit: str = Field(pattern="^[♠♥♦♣]$")
     power: int = Field(ge=0, le=12)
 
+    @model_validator(mode="after")
+    def validate_card_identity(self):
+        rank = self.code[:-1]
+        suit = self.code[-1]
+        expected_power = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"].index(rank)
+        if suit != self.suit or self.power != expected_power:
+            raise ValueError("card code, suit and power must describe the same card")
+        return self
+
 
 class StrategyRequest(BaseModel):
     legal_cards: list[LegalCard] = Field(min_length=1, max_length=13)
