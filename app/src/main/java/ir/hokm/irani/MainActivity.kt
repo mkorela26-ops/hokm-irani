@@ -300,6 +300,7 @@ class MainActivity : Activity() {
             val completedTrick = played.toList()
             if (winner == 0 || winner == 2) tricks[0]++ else tricks[1]++
             statusText = "برنده این تریک: " + playerName(winner)
+            Toast.makeText(this, statusText + "  ·  " + tricks[0] + " - " + tricks[1], Toast.LENGTH_SHORT).show()
             animateTrickCollection(completedTrick, winner) {
                 played.clear()
                 leadSuit = ""
@@ -670,26 +671,6 @@ class MainActivity : Activity() {
             }
             // Match header and clearly separated team score panel.
             label(c,"دست "+handNumber+" از "+matchRounds+"  •  حکم "+trump+"  •  مسابقه "+matchScore[0]+" - "+matchScore[1],w*.5f,h*.175f,w*.024f,ivory)
-            val scoreBox = RectF(w*.27f,h*.865f,w*.73f,h*.945f)
-            p.color=Color.argb(220,35,22,18)
-            c.drawRoundRect(scoreBox,w*.025f,w*.025f,p)
-            p.style=Paint.Style.STROKE
-            p.strokeWidth=w*.0035f
-            p.color=gold
-            c.drawRoundRect(scoreBox,w*.025f,w*.025f,p)
-            p.style=Paint.Style.FILL
-            label(c,"تیم شما  "+tricks[0]+"   |   "+tricks[1]+"  حریف",w*.5f,h*.902f,w*.027f,ivory)
-            if(statusText.isNotBlank()) {
-                val banner=RectF(w*.25f,h*.405f,w*.75f,h*.465f)
-                p.color=Color.argb(225,28,20,16)
-                c.drawRoundRect(banner,w*.025f,w*.025f,p)
-                p.style=Paint.Style.STROKE
-                p.strokeWidth=w*.003f
-                p.color=gold
-                c.drawRoundRect(banner,w*.025f,w*.025f,p)
-                p.style=Paint.Style.FILL
-                label(c,statusText,w*.5f,h*.445f,w*.027f,ivory)
-            }
         }
 
         private fun drawCard(c:Canvas,card:Card,cx:Float,cy:Float,cw:Float,ch:Float,alpha:Float) {
