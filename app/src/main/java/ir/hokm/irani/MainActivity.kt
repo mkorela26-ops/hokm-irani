@@ -30,18 +30,45 @@ private class MotionCardView(context: android.content.Context, private val card:
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w=width.toFloat(); val h=height.toFloat()
-        val rect=RectF(w*.04f,h*.02f,w*.96f,h*.98f)
+        val rect=RectF(w*.025f,h*.015f,w*.975f,h*.985f)
         val red=card.suit=="♥"||card.suit=="♦"
         val ink=if(red) Color.rgb(184,35,43) else Color.rgb(28,48,72)
-        paint.color=Color.rgb(255,252,242); canvas.drawRoundRect(rect,w*.10f,w*.10f,paint)
-        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.035f; paint.color=Color.rgb(194,139,53)
-        canvas.drawRoundRect(rect,w*.10f,w*.10f,paint)
-        paint.style=Paint.Style.FILL; paint.color=ink; paint.textAlign=Paint.Align.LEFT
-        paint.typeface=Typeface.create("serif",Typeface.BOLD); paint.textSize=w*.25f
-        canvas.drawText(card.rank,w*.13f,h*.27f,paint); paint.textSize=w*.22f
-        canvas.drawText(card.suit,w*.13f,h*.48f,paint)
-        paint.textAlign=Paint.Align.CENTER; paint.textSize=w*.54f
-        paint.typeface=Typeface.create("serif",Typeface.NORMAL); canvas.drawText(card.suit,w*.5f,h*.72f,paint)
+        paint.color=Color.rgb(255,252,242); canvas.drawRoundRect(rect,w*.09f,w*.09f,paint)
+        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.025f; paint.color=Color.rgb(194,139,53)
+        canvas.drawRoundRect(rect,w*.09f,w*.09f,paint)
+        paint.style=Paint.Style.FILL; paint.color=ink
+        paint.textAlign=Paint.Align.LEFT; paint.typeface=Typeface.create("serif",Typeface.BOLD)
+        paint.textSize=w*.22f; canvas.drawText(card.rank,w*.10f,h*.19f,paint)
+        paint.textSize=w*.19f; canvas.drawText(card.suit,w*.10f,h*.34f,paint)
+        paint.textAlign=Paint.Align.CENTER
+        if(card.rank=="K"||card.rank=="Q"||card.rank=="J") {
+            paint.color=Color.rgb(237,220,181)
+            canvas.drawRoundRect(RectF(w*.23f,h*.37f,w*.77f,h*.77f),w*.07f,w*.07f,paint)
+            paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.012f; paint.color=Color.rgb(160,115,60)
+            canvas.drawRoundRect(RectF(w*.23f,h*.37f,w*.77f,h*.77f),w*.07f,w*.07f,paint)
+            paint.style=Paint.Style.FILL; paint.color=ink
+            paint.textSize=w*.27f; paint.typeface=Typeface.create("serif",Typeface.BOLD)
+            canvas.drawText(if(card.rank=="K") "شاه" else if(card.rank=="Q") "بی‌بی" else "سرباز",w*.5f,h*.61f,paint)
+            paint.textSize=w*.32f; canvas.drawText(card.rank,w*.5f,h*.48f,paint)
+        } else {
+            val count=if(card.rank=="A") 1 else card.rank.toIntOrNull()?.coerceIn(2,10)?:2
+            val cols=if(count<=4) 2 else 3
+            val rows=(count+cols-1)/cols
+            val top=h*.42f; val bottom=h*.79f
+            for(i in 0 until count) {
+                val row=i/cols; val col=i%cols
+                val x=w*(.5f+(col-(cols-1)/2f)*.20f)
+                val y=if(rows==1) (top+bottom)/2f else top+row*(bottom-top)/(rows-1)
+                paint.textSize=w*.23f
+                canvas.drawText(card.suit,x,y,paint)
+            }
+        }
+        canvas.save(); canvas.rotate(180f,w*.5f,h*.5f)
+        paint.textAlign=Paint.Align.LEFT; paint.textSize=w*.22f
+        canvas.drawText(card.rank,w*.10f,h*.19f,paint)
+        paint.textSize=w*.19f; canvas.drawText(card.suit,w*.10f,h*.34f,paint)
+        canvas.restore()
+        paint.textAlign=Paint.Align.CENTER
     }
 }
 
