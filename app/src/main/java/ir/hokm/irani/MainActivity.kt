@@ -133,8 +133,8 @@ class MainActivity : Activity() {
         // Prefer a long suit, while giving extra weight to high cards that can control tricks.
         return suits.maxByOrNull { suit ->
             val suited = hands[player].filter { it.suit == suit }
-            val topCardStrength = suited.sumOf { card ->
-                when (card.rank) {
+            val topCardStrength = suited.fold(0) { total, card ->
+                total + when (card.rank) {
                     "A" -> 12
                     "K" -> 8
                     "Q" -> 5
