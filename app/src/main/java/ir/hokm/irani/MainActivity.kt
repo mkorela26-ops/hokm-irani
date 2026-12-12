@@ -297,18 +297,21 @@ class MainActivity : Activity() {
                 return@animatePlayedCard
             }
             val winner = trickWinner()
+            val completedTrick = played.toList()
             if (winner == 0 || winner == 2) tricks[0]++ else tricks[1]++
             statusText = "برنده این تریک: " + playerName(winner)
-            played.clear()
-            leadSuit = ""
-            turn = winner
-            if (hands.all { it.isEmpty() }) {
+            animateTrickCollection(completedTrick, winner) {
+                played.clear()
+                leadSuit = ""
+                turn = winner
+                if (hands.all { it.isEmpty() }) {
+                    renderTable()
+                    finishHand()
+                    return@animatePlayedCard
+                }
                 renderTable()
-                finishHand()
-                return@animatePlayedCard
+                if (turn != 0) requestAiTurn(turn)
             }
-            renderTable()
-            if (turn != 0) requestAiTurn(turn)
         }
     }
 
@@ -360,6 +363,52 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun animateTrickCollection(cards: List<Pair<Int, Card>>, winner: Int, onComplete: () -> Unit) {
+        val root = window.decorView as? ViewGroup
+        if (root == null || root.width == 0 || cards.size != 4) {
+            onComplete()
+            return
+        }
+        val overlays = cards.map { (_, card) ->
+            TextView(this).apply {
+                text = card.rank + "\\n" + card.suit
+                textSize = 17f
+                gravity = Gravity.CENTER
+                setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.rgb(184,35,43) else Color.rgb(28,48,72))
+                setBackgroundColor(Color.rgb(255,252,242))
+                elevation = 20f
+                alpha = 0f
+            }
+        }
+        overlays.forEach { view ->
+            root.addView(view, FrameLayout.LayoutParams(dp(48), dp(66), Gravity.CENTER))
+        }
+        overlays.forEachIndexed { index, view ->
+            view.post {
+                view.alpha = 1f
+                view.translationX = (index - 1.5f) * dp(18).toFloat()
+                view.translationY = (if (index % 2 == 0) -1 else 1) * dp(12).toFloat()
+                val targetX = when (winner) {
+                    1 -> root.width * .34f
+                    3 -> -root.width * .34f
+                    else -> 0f
+                }
+                val targetY = when (winner) {
+                    0 -> -root.height * .28f
+                    2 -> root.height * .28f
+                    else -> 0f
+                }
+                view.animate().translationX(targetX).translationY(targetY)
+                    .scaleX(.25f).scaleY(.25f).alpha(0f)
+                    .setDuration(720L).setStartDelay(index * 65L)
+                    .withEndAction {
+                        root.removeView(view)
+                        if (index == overlays.lastIndex) onComplete()
+                    }.start()
+            }
+        }
+    }
 
     private fun requestAiTurn(player: Int) {
         if (player == 0 || player != turn || aiTurnPending) return
