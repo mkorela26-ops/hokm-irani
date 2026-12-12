@@ -26,31 +26,118 @@ internal data class Card(val suit: String, val rank: String, val power: Int) {
 }
 
 private class MotionCardView(context: android.content.Context, private val card: Card) : View(context) {
-    private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private fun fill(canvas: Canvas, color: Int) { paint.style = Paint.Style.FILL; paint.color = color }
+    private fun oval(canvas: Canvas, x: Float, y: Float, rx: Float, ry: Float, color: Int) {
+        fill(canvas, color); canvas.drawOval(RectF(x-rx, y-ry, x+rx, y+ry), paint)
+    }
+    private fun path(canvas: Canvas, color: Int, vararg points: Float) {
+        fill(canvas, color)
+        val shape = android.graphics.Path()
+        shape.moveTo(points[0], points[1])
+        var i = 2
+        while (i + 1 < points.size) { shape.lineTo(points[i], points[i+1]); i += 2 }
+        shape.close()
+        canvas.drawPath(shape, paint)
+    }
+    private fun portrait(canvas: Canvas, box: RectF, rank: String, ink: Int) {
+        val w = box.width(); val h = box.height()
+        val cx = box.centerX()
+        val skin = Color.rgb(218, 164, 119)
+        val shadowSkin = Color.rgb(153, 94, 67)
+        val hair = if (rank == "Q") Color.rgb(39, 27, 31) else Color.rgb(48, 30, 24)
+        val robe = when (rank) {
+            "K" -> Color.rgb(34, 65, 103)
+            "Q" -> Color.rgb(111, 42, 75)
+            else -> Color.rgb(47, 91, 69)
+        }
+        // Rich textile background and double engraved frame.
+        fill(canvas, Color.rgb(235, 215, 174)); canvas.drawRoundRect(box, w*.055f, w*.055f, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = w*.012f; paint.color = Color.rgb(150, 94, 48)
+        canvas.drawRoundRect(RectF(box.left+w*.025f,box.top+h*.018f,box.right-w*.025f,box.bottom-h*.018f),w*.045f,w*.045f,paint)
+        paint.style = Paint.Style.FILL
+        for (i in 0..4) {
+            val yy = box.top + h*(.12f+i*.17f)
+            fill(canvas, if(i%2==0) Color.argb(35,ink.red(),ink.green(),ink.blue()) else Color.argb(22,120,70,30))
+            canvas.drawCircle(box.left+w*.08f, yy, w*.025f, paint)
+            canvas.drawCircle(box.right-w*.08f, yy, w*.025f, paint)
+        }
+        // Shoulders and embroidered royal robe.
+        path(canvas, robe, cx-w*.43f,box.bottom-h*.10f,cx-w*.37f,box.top+h*.69f,cx-w*.19f,box.top+h*.59f,cx+w*.19f,box.top+h*.59f,cx+w*.37f,box.top+h*.69f,cx+w*.43f,box.bottom-h*.10f)
+        fill(canvas, Color.rgb(207, 165, 91))
+        canvas.drawRoundRect(RectF(cx-w*.055f,box.top+h*.61f,cx+w*.055f,box.bottom-h*.10f),w*.025f,w*.025f,paint)
+        for(i in 0..3) {
+            val yy=box.top+h*(.72f+i*.065f)
+            fill(canvas, Color.rgb(226,190,119))
+            canvas.drawCircle(cx-w*.25f,yy,w*.018f,paint); canvas.drawCircle(cx+w*.25f,yy,w*.018f,paint)
+        }
+        // Neck, ears and face.
+        fill(canvas, shadowSkin); canvas.drawRect(cx-w*.10f,box.top+h*.48f,cx+w*.10f,box.top+h*.66f,paint)
+        oval(canvas,cx-w*.235f,box.top+h*.37f,w*.055f,h*.09f,shadowSkin)
+        oval(canvas,cx+w*.235f,box.top+h*.37f,w*.055f,h*.09f,shadowSkin)
+        oval(canvas,cx,box.top+h*.37f,w*.205f,h*.285f,skin)
+        // Hair and headwear differ by court character.
+        if(rank=="Q") {
+            oval(canvas,cx,box.top+h*.20f,w*.245f,h*.15f,hair)
+            path(canvas,hair,cx-w*.22f,box.top+h*.30f,cx-w*.27f,box.top+h*.59f,cx-w*.17f,box.top+h*.65f,cx-w*.13f,box.top+h*.40f)
+            path(canvas,hair,cx+w*.22f,box.top+h*.30f,cx+w*.27f,box.top+h*.59f,cx+w*.17f,box.top+h*.65f,cx+w*.13f,box.top+h*.40f)
+            fill(canvas,Color.rgb(190,145,67))
+            canvas.drawArc(RectF(cx-w*.24f,box.top+h*.07f,cx+w*.24f,box.top+h*.35f),180f,180f,false,paint.apply { style=Paint.Style.STROKE; strokeWidth=w*.035f })
+            paint.style=Paint.Style.FILL
+            for(i in -2..2) canvas.drawCircle(cx+i*w*.065f,box.top+h*.12f,w*.018f,paint)
+        } else {
+            oval(canvas,cx,box.top+h*.20f,w*.235f,h*.14f,hair)
+            path(canvas,hair,cx-w*.22f,box.top+h*.22f,cx-w*.23f,box.top+h*.47f,cx-w*.14f,box.top+h*.50f,cx-w*.12f,box.top+h*.31f)
+            path(canvas,hair,cx+w*.22f,box.top+h*.22f,cx+w*.23f,box.top+h*.47f,cx+w*.14f,box.top+h*.50f,cx+w*.12f,box.top+h*.31f)
+            // Royal turban and central jewel.
+            path(canvas,Color.rgb(225,213,181),cx-w*.22f,box.top+h*.22f,cx-w*.19f,box.top+h*.09f,cx,box.top+h*.045f,cx+w*.19f,box.top+h*.09f,cx+w*.22f,box.top+h*.22f)
+            fill(canvas,Color.rgb(186,139,61)); canvas.drawCircle(cx,box.top+h*.12f,w*.045f,paint)
+            fill(canvas,Color.rgb(157,45,48)); canvas.drawCircle(cx,box.top+h*.12f,w*.025f,paint)
+        }
+        // Eyes, eyebrows, nose and expression.
+        for(side in listOf(-1f,1f)) {
+            fill(canvas,Color.rgb(65,42,32)); canvas.drawRoundRect(RectF(cx+side*w*.13f-w*.035f,box.top+h*.34f,cx+side*w*.13f+w*.035f,box.top+h*.36f),w*.012f,w*.012f,paint)
+            oval(canvas,cx+side*w*.105f,box.top+h*.39f,w*.027f,h*.018f,Color.rgb(54,39,33))
+        }
+        fill(canvas,shadowSkin); canvas.drawLine(cx,box.top+h*.39f,cx-w*.018f,box.top+h*.47f,paint)
+        fill(canvas,Color.rgb(118,55,47)); canvas.drawRoundRect(RectF(cx-w*.055f,box.top+h*.515f,cx+w*.055f,box.top+h*.535f),w*.014f,w*.014f,paint)
+        if(rank!="Q") {
+            oval(canvas,cx,box.top+h*.565f,w*.12f,h*.07f,hair)
+            if(rank=="K") {
+                path(canvas,hair,cx-w*.18f,box.top+h*.48f,cx-w*.13f,box.top+h*.62f,cx,box.top+h*.66f,cx+w*.13f,box.top+h*.62f,cx+w*.18f,box.top+h*.48f)
+            } else {
+                for(side in listOf(-1f,1f)) {
+                    fill(canvas,Color.rgb(83,48,31))
+                    canvas.drawLine(cx+side*w*.11f,box.top+h*.56f,cx+side*w*.21f,box.top+h*.64f,paint)
+                }
+            }
+        }
+        // Decorative collar and jewel.
+        path(canvas,Color.rgb(223,190,125),cx-w*.20f,box.top+h*.62f,cx,box.top+h*.72f,cx+w*.20f,box.top+h*.62f,cx+w*.13f,box.top+h*.78f,cx-w*.13f,box.top+h*.78f)
+        fill(canvas,ink); canvas.drawCircle(cx,box.top+h*.70f,w*.035f,paint)
+        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.008f; paint.color=Color.rgb(128,82,42)
+        canvas.drawRoundRect(box,w*.055f,w*.055f,paint); paint.style=Paint.Style.FILL
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w=width.toFloat(); val h=height.toFloat()
+        if(w<=0f||h<=0f) return
         val rect=RectF(w*.025f,h*.015f,w*.975f,h*.985f)
         val red=card.suit=="♥"||card.suit=="♦"
         val ink=if(red) Color.rgb(184,35,43) else Color.rgb(28,48,72)
-        paint.color=Color.rgb(255,252,242); canvas.drawRoundRect(rect,w*.09f,w*.09f,paint)
-        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.025f; paint.color=Color.rgb(194,139,53)
-        canvas.drawRoundRect(rect,w*.09f,w*.09f,paint)
-        paint.style=Paint.Style.FILL; paint.color=ink
-        paint.textAlign=Paint.Align.LEFT; paint.typeface=Typeface.create("serif",Typeface.BOLD)
-        paint.textSize=w*.22f; canvas.drawText(card.rank,w*.10f,h*.19f,paint)
-        paint.textSize=w*.19f; canvas.drawText(card.suit,w*.10f,h*.34f,paint)
-        paint.textAlign=Paint.Align.CENTER
+        fill(canvas,Color.rgb(255,252,242)); canvas.drawRoundRect(rect,w*.055f,w*.055f,paint)
+        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.018f; paint.color=Color.rgb(194,139,53)
+        canvas.drawRoundRect(rect,w*.055f,w*.055f,paint); paint.style=Paint.Style.FILL
+        paint.color=ink; paint.textAlign=Paint.Align.LEFT; paint.typeface=Typeface.create("serif",Typeface.BOLD)
+        paint.textSize=w*.19f; canvas.drawText(card.rank,w*.085f,h*.18f,paint)
+        paint.textSize=w*.16f; canvas.drawText(card.suit,w*.085f,h*.31f,paint)
         if(card.rank=="K"||card.rank=="Q"||card.rank=="J") {
-            paint.color=Color.rgb(237,220,181)
-            canvas.drawRoundRect(RectF(w*.23f,h*.37f,w*.77f,h*.77f),w*.07f,w*.07f,paint)
-            paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.012f; paint.color=Color.rgb(160,115,60)
-            canvas.drawRoundRect(RectF(w*.23f,h*.37f,w*.77f,h*.77f),w*.07f,w*.07f,paint)
-            paint.style=Paint.Style.FILL; paint.color=ink
-            paint.textSize=w*.27f; paint.typeface=Typeface.create("serif",Typeface.BOLD)
-            canvas.drawText(if(card.rank=="K") "شاه" else if(card.rank=="Q") "بی‌بی" else "سرباز",w*.5f,h*.61f,paint)
-            paint.textSize=w*.32f; canvas.drawText(card.rank,w*.5f,h*.48f,paint)
+            val portraitBox=RectF(w*.22f,h*.35f,w*.78f,h*.79f)
+            portrait(canvas,portraitBox,card.rank,ink)
         } else {
+            paint.textAlign=Paint.Align.CENTER
             val count=if(card.rank=="A") 1 else card.rank.toIntOrNull()?.coerceIn(2,10)?:2
             val cols=if(count<=4) 2 else 3
             val rows=(count+cols-1)/cols
@@ -59,19 +146,18 @@ private class MotionCardView(context: android.content.Context, private val card:
                 val row=i/cols; val col=i%cols
                 val x=w*(.5f+(col-(cols-1)/2f)*.20f)
                 val y=if(rows==1) (top+bottom)/2f else top+row*(bottom-top)/(rows-1)
-                paint.textSize=w*.23f
+                paint.textSize=w*.23f; paint.color=ink
                 canvas.drawText(card.suit,x,y,paint)
             }
         }
         canvas.save(); canvas.rotate(180f,w*.5f,h*.5f)
-        paint.textAlign=Paint.Align.LEFT; paint.textSize=w*.22f
-        canvas.drawText(card.rank,w*.10f,h*.19f,paint)
-        paint.textSize=w*.19f; canvas.drawText(card.suit,w*.10f,h*.34f,paint)
+        paint.textAlign=Paint.Align.LEFT; paint.textSize=w*.19f; paint.color=ink
+        canvas.drawText(card.rank,w*.085f,h*.18f,paint)
+        paint.textSize=w*.16f; canvas.drawText(card.suit,w*.085f,h*.31f,paint)
         canvas.restore()
         paint.textAlign=Paint.Align.CENTER
     }
 }
-
 
 private class MotionCardBackView(context: android.content.Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
