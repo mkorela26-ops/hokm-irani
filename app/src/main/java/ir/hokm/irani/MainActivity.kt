@@ -241,7 +241,8 @@ class MainActivity : Activity() {
     private fun prepareDeal() {
         hands.forEach { it.clear() }
         val deck = DeckRules.createDeck(suits, ranks).shuffled()
-        deck.take(20).forEachIndexed { index, card -> hands[(hakim + index) % 4].add(card) }
+        val openingDeal = DealRules.distribute(deck.take(20), hakim)
+        openingDeal.forEachIndexed { player, cards -> hands[player].addAll(cards) }
         remainingDeck = deck.drop(20).toMutableList()
     }
 
@@ -264,7 +265,8 @@ class MainActivity : Activity() {
     }
 
     private fun completeDeal() {
-        remainingDeck.forEachIndexed { index, card -> hands[(hakim + index) % 4].add(card) }
+        val finalDeal = DealRules.distribute(remainingDeck, hakim)
+        finalDeal.forEachIndexed { player, cards -> hands[player].addAll(cards) }
         remainingDeck.clear()
         hands.forEach { it.sortWith(compareBy<Card>({ suits.indexOf(it.suit) }, { it.power })) }
         played.clear()
