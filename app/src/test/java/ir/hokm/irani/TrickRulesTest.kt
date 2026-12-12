@@ -193,4 +193,33 @@ class TrickRulesTest {
         assertTrue(rejected)
     }
 
+
+    @Test fun completedHandWinnerMatchesTrickMajority() {
+        assertTrue(HandRules.winningTeam(7, 6) == 0)
+        assertTrue(HandRules.winningTeam(4, 9) == 1)
+    }
+
+    @Test fun hakemRemainsWhenHakemTeamWins() {
+        for (hakem in 0..3) {
+            assertTrue(HandRules.nextHakem(hakem, hakem % 2) == hakem)
+        }
+    }
+
+    @Test fun hakemMovesClockwiseWhenOpposingTeamWins() {
+        for (hakem in 0..3) {
+            assertTrue(HandRules.nextHakem(hakem, 1 - (hakem % 2)) == (hakem + 1) % 4)
+        }
+    }
+
+    @Test fun kotRequiresAllThirteenTricksForOneTeam() {
+        assertTrue(HandRules.isKot(13, 0))
+        assertTrue(HandRules.isKot(0, 13))
+        assertFalse(HandRules.isKot(12, 1))
+    }
+
+    @Test fun matchWinnerUsesCompletedHandScore() {
+        assertTrue(HandRules.matchWinner(2, 1) == 0)
+        assertTrue(HandRules.matchWinner(3, 4) == 1)
+    }
+
 }
