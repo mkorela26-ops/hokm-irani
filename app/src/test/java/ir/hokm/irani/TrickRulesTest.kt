@@ -222,4 +222,61 @@ class TrickRulesTest {
         assertTrue(HandRules.matchWinner(3, 4) == 1)
     }
 
+
+    @Test fun dealRejectsBatchThatCannotBeDividedEvenly() {
+        var rejected = false
+        try {
+            DealRules.distribute(listOf(Card("♠", "A", 12)), 0)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test fun dealRejectsStartingPlayerOutsideTable() {
+        var rejected = false
+        try {
+            DealRules.distribute(emptyList(), 4)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test fun dealRejectsInvalidPlayerCount() {
+        var rejected = false
+        try {
+            DealRules.distribute(emptyList(), 0, 1)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test fun deckFactoryRejectsDuplicateSuits() {
+        var rejected = false
+        try {
+            DeckRules.createDeck(
+                listOf("♠", "♠", "♦", "♣"),
+                listOf("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test fun deckFactoryRejectsDuplicateRanks() {
+        var rejected = false
+        try {
+            DeckRules.createDeck(
+                listOf("♠", "♥", "♦", "♣"),
+                listOf("2", "2", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
 }
