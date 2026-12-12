@@ -184,11 +184,25 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
                     roughness = 0.30;
                     metallic = 0.12;
                 } else if (uMaterial > 1.5 && uMaterial < 2.5) {
-                    vec2 tile = abs(fract(vWorldPosition.xz * 3.2) - 0.5);
-                    float motif = smoothstep(0.39, 0.46, max(tile.x, tile.y));
-                    float medallion = 0.5 + 0.5 * sin(vWorldPosition.x * 8.0) * sin(vWorldPosition.z * 8.0);
-                    baseColor *= mix(0.88, 1.12, max(motif, medallion * 0.18));
-                    roughness = 0.86;
+                    // Dense Persian carpet weave, repeating boteh-like geometry and central medallion.
+                    vec2 uv = vWorldPosition.xz;
+                    vec2 cell = fract(uv * vec2(3.0, 2.2)) - 0.5;
+                    float border = smoothstep(0.43, 0.48, max(abs(cell.x), abs(cell.y)));
+                    float diamond = smoothstep(0.24, 0.19, abs(cell.x) + abs(cell.y));
+                    float floral = 0.5 + 0.5 * cos(atan(cell.y, cell.x) * 8.0) * cos(length(cell) * 42.0);
+                    float medallion = smoothstep(0.48, 0.40, length(uv * vec2(0.42, 0.30)));
+                    float weave = 0.5 + 0.5 * sin(uv.x * 185.0) * sin(uv.y * 170.0);
+                    float ornament = max(border * 0.72, max(diamond * floral, medallion * floral * 0.78));
+                    baseColor *= 0.82 + ornament * 0.34 + weave * 0.045;
+                    roughness = 0.91;
+                    metallic = 0.0;
+                } else if (uMaterial > 2.5 && uMaterial < 3.5) {
+                    // Fine woven upholstery with subtle cross-thread highlights.
+                    float warp = 0.5 + 0.5 * sin(vWorldPosition.x * 155.0);
+                    float weft = 0.5 + 0.5 * sin(vWorldPosition.z * 155.0);
+                    float thread = (warp * weft - 0.25) * 0.16;
+                    baseColor *= 0.91 + thread + 0.035 * sin(vWorldPosition.x * 24.0 + vWorldPosition.z * 17.0);
+                    roughness = 0.94;
                     metallic = 0.0;
                 }
                 vec3 f0 = mix(vec3(0.04), baseColor, metallic);
@@ -304,7 +318,7 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
         val seatX = if (side) 0.78f else 0.66f
         val seatZ = if (side) 0.66f else 0.78f
         draw(cube, x, 0.68f, z, seatX, 0.11f, seatZ, 0.24f, 0.075f, 0.045f, 1f)
-        draw(cube, x, 0.80f, z, seatX * 0.91f, 0.055f, seatZ * 0.91f, 0.40f, 0.075f, 0.10f, 1f)
+        draw(cube, x, 0.80f, z, seatX * 0.91f, 0.055f, seatZ * 0.91f, 0.40f, 0.075f, 0.10f, 1f, 3f)
         for (sx in listOf(-1f, 1f)) for (sz in listOf(-1f, 1f)) {
             draw(cube, x + sx * (seatX * 0.78f), 0.34f, z + sz * (seatZ * 0.78f),
                 0.075f, 0.34f, 0.075f, 0.19f, 0.06f, 0.035f, 1f)
