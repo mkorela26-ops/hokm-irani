@@ -189,7 +189,7 @@ class MainActivity : Activity() {
             repeat(cardCount) { index ->
                 val recipient = (hakim + index) % 4
                 val cardBack = TextView(this).apply {
-                    text = "✦\\nحکم\\n✦"
+                    text = "✦\nحکم\n✦"
                     textSize = 13f
                     gravity = Gravity.CENTER
                     setTextColor(Color.rgb(250, 225, 165))
@@ -375,7 +375,7 @@ class MainActivity : Activity() {
         }
         val overlays = cards.map { (_, card) ->
             TextView(this).apply {
-                text = card.rank + "\\n" + card.suit
+                text = card.rank + "\n" + card.suit
                 textSize = 17f
                 gravity = Gravity.CENTER
                 setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.rgb(184,35,43) else Color.rgb(28,48,72))
