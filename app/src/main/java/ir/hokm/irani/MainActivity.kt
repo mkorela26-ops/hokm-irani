@@ -7,6 +7,7 @@ import android.os.Looper
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -253,25 +254,75 @@ class MainActivity : Activity() {
         if (played.isEmpty()) leadSuit = card.suit
         played.add(player to card)
         turn = (turn + 1) % 4
-        if (played.size < 4) {
-            if (turn != 0) {
-                playCard(turn, chooseAiCard(turn))
-            } else renderTable()
-            return
-        }
-        val winner = trickWinner()
-        if (winner == 0 || winner == 2) tricks[0]++ else tricks[1]++
-        statusText = "برنده این دست: " + playerName(winner)
-        played.clear()
-        leadSuit = ""
-        turn = winner
-        if (hands.all { it.isEmpty() }) {
+        animatePlayedCard(player, card) {
+            if (played.size < 4) {
+                if (turn != 0) {
+                    playCard(turn, chooseAiCard(turn))
+                } else renderTable()
+                return@animatePlayedCard
+            }
+            val winner = trickWinner()
+            if (winner == 0 || winner == 2) tricks[0]++ else tricks[1]++
+            statusText = "برنده این تریک: " + playerName(winner)
+            played.clear()
+            leadSuit = ""
+            turn = winner
+            if (hands.all { it.isEmpty() }) {
+                renderTable()
+                finishHand()
+                return@animatePlayedCard
+            }
             renderTable()
-            finishHand()
+            if (turn != 0) playCard(turn, chooseAiCard(turn))
+        }
+    }
+
+    private fun animatePlayedCard(player: Int, card: Card, onComplete: () -> Unit) {
+        val root = window.decorView as? ViewGroup
+        if (root == null || root.width == 0 || root.height == 0) {
+            onComplete()
             return
         }
-        renderTable()
-        if (turn != 0) playCard(turn, chooseAiCard(turn))
+        val flyingCard = TextView(this).apply {
+            text = card.toString()
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(if (card.suit == "♥" || card.suit == "♦") Color.RED else Color.BLACK)
+            setBackgroundColor(Color.WHITE)
+            setPadding(16, 20, 16, 20)
+            elevation = 24f
+        }
+        root.addView(flyingCard, ViewGroup.LayoutParams(-2, -2))
+        flyingCard.post {
+            val centerX = root.width / 2f
+            val centerY = root.height / 2f
+            val startX = when (player) {
+                1 -> root.width * 0.34f
+                3 -> -root.width * 0.34f
+                else -> 0f
+            }
+            val startY = when (player) {
+                0 -> root.height * 0.30f
+                2 -> -root.height * 0.30f
+                else -> 0f
+            }
+            flyingCard.translationX = startX
+            flyingCard.translationY = startY
+            flyingCard.scaleX = 0.82f
+            flyingCard.scaleY = 0.82f
+            flyingCard.animate()
+                .translationX(0f)
+                .translationY(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .rotation(if (player % 2 == 0) -5f else 5f)
+                .setDuration(190L)
+                .withEndAction {
+                    root.removeView(flyingCard)
+                    onComplete()
+                }
+                .start()
+        }
     }
 
     private fun chooseAiCard(player: Int): Card {
