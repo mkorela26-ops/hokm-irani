@@ -21,9 +21,9 @@ class ConfiguredAIProvider:
     """Calls an OpenAI-compatible chat-completions endpoint using server secrets only."""
 
     def __init__(self) -> None:
-        self.base_url = os.getenv("AI_BASE_URL", "https://openrouter.ai/api/v1").strip().rstrip("/")
+        self.base_url = os.getenv("AI_BASE_URL", "https://api.groq.com/openai/v1").strip().rstrip("/")
         self.api_key = os.getenv("AI_API_KEY", "").strip()
-        self.model = os.getenv("AI_MODEL", "openrouter/free").strip()
+        self.model = os.getenv("AI_MODEL", "openai/gpt-oss-20b").strip()
         self.connected = False
 
     @property
