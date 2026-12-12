@@ -599,7 +599,8 @@ class MainActivity : Activity() {
     }
 
     private fun playerName(player: Int): String = when (player) {
-        0 -> "شما"
+        0 -> getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+            .getString("player_name", "شما")?.takeIf { it.isNotBlank() } ?: "شما"
         1 -> "حریف راست"
         2 -> "هم‌تیمی"
         else -> "حریف چپ"
