@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from .providers import SafeFallbackProvider
 
@@ -17,7 +17,7 @@ class AssistantRequest(BaseModel):
 
 
 class LegalCard(BaseModel):
-    code: str = Field(min_length=2, max_length=4)
+    code: str = Field(pattern=r"^(10|[2-9JQKA])[♠♥♦♣]$")
     suit: str = Field(pattern="^[♠♥♦♣]$")
     power: int = Field(ge=0, le=12)
 
@@ -25,6 +25,13 @@ class LegalCard(BaseModel):
 class StrategyRequest(BaseModel):
     legal_cards: list[LegalCard] = Field(min_length=1, max_length=13)
     trump: str = Field(pattern="^[♠♥♦♣]$")
+
+    @model_validator(mode="after")
+    def reject_duplicate_cards(self):
+        codes = [card.code for card in self.legal_cards]
+        if len(codes) != len(set(codes)):
+            raise ValueError("legal_cards must not contain duplicate cards")
+        return self
 
 
 @app.get("/health")
