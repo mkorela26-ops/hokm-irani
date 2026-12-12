@@ -374,7 +374,7 @@ class MainActivity : Activity() {
                     .rotation(if (recipient % 2 == 0) 8f else -8f)
                     .scaleX(0.72f).scaleY(0.72f)
                     .setDuration(animationDuration(820L))
-                    .setStartDelay(index * 240L)
+                    .setStartDelay(index * animationDuration(240L))
                     .withEndAction {
                         finished++
                         if (finished == cardCount) {
