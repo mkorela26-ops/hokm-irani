@@ -767,6 +767,18 @@ class MainActivity : Activity() {
             c.drawCircle(cx-cw*.045f, cy-ch*.035f, cw*.012f, p)
             c.drawCircle(cx+cw*.045f, cy-ch*.035f, cw*.012f, p)
             c.drawLine(cx, cy-ch*.02f, cx-cw*.012f, cy+ch*.025f, p)
+            // Clearer facial expression and traditional embroidered clothing details.
+            p.color = Color.argb(alpha, 116, 61, 48)
+            c.drawLine(cx-cw*.035f, cy+ch*.055f, cx+cw*.035f, cy+ch*.055f, p)
+            if (card.rank == "K") {
+                p.color = Color.argb(alpha, 65, 38, 28)
+                c.drawArc(RectF(cx-cw*.10f, cy+ch*.005f, cx+cw*.10f, cy+ch*.13f), 5f, 170f, false, p)
+            }
+            p.color = Color.argb(alpha, 218, 164, 54)
+            p.strokeWidth = maxOf(1f, cw*.018f)
+            c.drawLine(cx-cw*.20f, cy+ch*.19f, cx+cw*.20f, cy+ch*.19f, p)
+            c.drawLine(cx-cw*.12f, cy+ch*.24f, cx-cw*.07f, cy+ch*.29f, p)
+            c.drawLine(cx+cw*.12f, cy+ch*.24f, cx+cw*.07f, cy+ch*.29f, p)
             if (card.rank == "K") {
                 // Crown for the king.
                 p.color = Color.argb(alpha, 218, 164, 54)
