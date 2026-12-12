@@ -21,17 +21,20 @@ class ThreeDimensionalRoomActivity : Activity() {
         super.onCreate(savedInstanceState)
         val renderer = IranianRoomRenderer()
         var previousX = 0f
+        var previousY = 0f
         val gl = GLSurfaceView(this).apply {
             setEGLContextClientVersion(2)
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             setOnTouchListener { _, event ->
                 when (event.action) {
-                    MotionEvent.ACTION_DOWN -> { previousX = event.x; true }
+                    MotionEvent.ACTION_DOWN -> { previousX = event.x; previousY = event.y; true }
                     MotionEvent.ACTION_MOVE -> {
-                        val delta = event.x - previousX
+                        val deltaX = event.x - previousX
+                        val deltaY = event.y - previousY
                         previousX = event.x
-                        queueEvent { renderer.rotateCamera(delta) }
+                        previousY = event.y
+                        queueEvent { renderer.rotateCamera(deltaX, deltaY) }
                         true
                     }
                     else -> true
@@ -75,9 +78,11 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     private var cameraPositionHandle = 0
     private val projection = FloatArray(16)
     @Volatile private var cameraAngle = 0f
+    @Volatile private var cameraElevation = 0.18f
 
-    fun rotateCamera(deltaPixels: Float) {
-        cameraAngle += deltaPixels * 0.006f
+    fun rotateCamera(deltaX: Float, deltaY: Float) {
+        cameraAngle += deltaX * 0.006f
+        cameraElevation = (cameraElevation - deltaY * 0.0035f).coerceIn(-0.12f, 0.72f)
     }
     private val view = FloatArray(16)
     private val model = FloatArray(16)
@@ -165,10 +170,12 @@ private class IranianRoomRenderer : GLSurfaceView.Renderer {
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         GLES20.glUseProgram(program)
-        val eyeX = kotlin.math.sin(cameraAngle) * 7.6f
-        val eyeZ = kotlin.math.cos(cameraAngle) * 7.6f
-        Matrix.setLookAtM(view, 0, eyeX, 3.25f, eyeZ, 0f, 1.05f, 0f, 0f, 1f, 0f)
-        GLES20.glUniform3f(cameraPositionHandle, eyeX, 3.25f, eyeZ)
+        val horizontalRadius = kotlin.math.cos(cameraElevation) * 7.6f
+        val eyeX = kotlin.math.sin(cameraAngle) * horizontalRadius
+        val eyeZ = kotlin.math.cos(cameraAngle) * horizontalRadius
+        val eyeY = 1.05f + kotlin.math.sin(cameraElevation) * 7.6f
+        Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 1.05f, 0f, 0f, 1f, 0f)
+        GLES20.glUniform3f(cameraPositionHandle, eyeX, eyeY, eyeZ)
         draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, 0.48f, 0.19f, 0.12f, 1f, 1f) // polished timber floor
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, 0.49f, 0.27f, 0.16f, 1f) // rear wall
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, 0.57f, 0.36f, 0.23f, 1f)
