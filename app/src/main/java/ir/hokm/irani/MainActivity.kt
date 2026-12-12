@@ -213,8 +213,8 @@ class MainActivity : Activity() {
                     .translationX(dx).translationY(dy)
                     .rotation(if (recipient % 2 == 0) 8f else -8f)
                     .scaleX(0.72f).scaleY(0.72f)
-                    .setDuration(300)
-                    .setStartDelay(index * 42L)
+                    .setDuration(650)
+                    .setStartDelay(index * 180L)
                     .withEndAction {
                         finished++
                         if (finished == cardCount) {
