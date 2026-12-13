@@ -10,7 +10,7 @@ BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual") + "-atte
 
 ALLOWED = ("app/src/main/java/ir/hokm/irani/", "README.md")
 MAX_FILE = 14000
-MAX_CONTEXT = 9000
+MAX_CONTEXT = 16000
 
 def run(*args, check=True):
     result = subprocess.run(args, cwd=ROOT, check=False, text=True, capture_output=True)
@@ -42,7 +42,7 @@ for name in tracked:
             files[name] = content
 context_items = {}
 remaining = MAX_CONTEXT
-for name, source in files.items():
+for name, source in sorted(files.items()):
     if remaining <= 0:
         break
     excerpt = source[:min(3500, remaining)]
@@ -54,8 +54,8 @@ instructions = """You are a cautious senior Android/Kotlin engineer maintaining 
 Inspect the supplied tracked source and propose at most ONE tiny, high-confidence bug fix.
 IMPORTANT: Return a SMALL SEARCH/REPLACE PATCH, never a complete file. This keeps the response short.
 Return ONLY valid JSON with this exact shape:
-{"summary":"short description","files":[{"path":"existing/repo/file.kt","old":"exact existing snippet (1-8 lines)","new":"replacement snippet (1-8 lines)"}]}
-If no safe improvement is obvious, return {"summary":"No safe change identified","files":[]}.
+{"summary":"short description","findings":[{"path":"existing/repo/file.kt","issue":"specific observed issue","evidence":"short exact code evidence","severity":"low|medium"}],"files":[{"path":"existing/repo/file.kt","old":"exact existing snippet (1-8 lines)","new":"replacement snippet (1-8 lines)"}]}
+The findings array may contain up to 3 concrete, evidence-backed observations from the supplied source. Do not guess about runtime behavior or report generic best practices as bugs. If no safe patch is justified, still report any concrete findings, or use an empty findings array. If no safe improvement is obvious, return {"summary":"No safe change identified","findings":[],"files":[]}.
 Rules: at most one file and one patch; old must be copied exactly from supplied source and occur exactly once; new must be concise; no new files, no tests, no dependencies, no credentials, no network calls, no telemetry, no workflows/build files, no generated/binary assets. Never edit BackendApi.kt, TrickRules.kt, Card.kt, CardModel.kt, GameEngine.kt, GameState.kt, GameRules.kt, DealRules.kt, networking, serialization, card rules, scoring, or server integration. Restrict proposals to low-risk presentation-only UI changes. Do not alter gameplay behavior or card legality. Prefer a tiny local UI correction only when its surrounding code proves the fix. Preserve existing behavior and Persian UI. Do not invent APIs or game rules. If a safe local patch cannot be made confidently, return an empty files array. JSON only, no markdown fences."""
 payload = {
     "model": MODEL,
@@ -111,6 +111,25 @@ except json.JSONDecodeError as error:
 if not isinstance(proposal, dict):
     raise SystemExit("Model response must be a JSON object")
 summary = str(proposal.get("summary", "Automated maintenance proposal"))[:180]
+findings = proposal.get("findings", [])
+if not isinstance(findings, list):
+    findings = []
+findings = [x for x in findings[:3] if isinstance(x, dict)]
+report_lines = ["## Autonomous maintenance review", "", summary, ""]
+if findings:
+    report_lines.append("### Evidence-backed observations")
+    for finding in findings:
+        path = str(finding.get("path", "Unknown path"))[:180]
+        issue = str(finding.get("issue", ""))[:400]
+        evidence = str(finding.get("evidence", ""))[:500].replace("\\n", " ")
+        severity = str(finding.get("severity", "unrated"))[:20]
+        report_lines.extend([f"- **{severity} — {path}:** {issue}", f"  - Evidence: {evidence}"])
+else:
+    report_lines.append("No concrete source-level issue was identified in the inspected context.")
+summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+if summary_path:
+    with open(summary_path, "a", encoding="utf-8") as report:
+        report.write("\\n".join(report_lines) + "\\n")
 changes = proposal.get("files", [])
 if not isinstance(changes, list):
     raise SystemExit("Rejected: files must be a JSON array")
