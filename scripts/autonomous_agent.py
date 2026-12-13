@@ -44,7 +44,11 @@ payload = {
 req = urllib.request.Request(
     "https://api.groq.com/openai/v1/chat/completions",
     data=json.dumps(payload).encode(),
-    headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"},
+    headers={
+        "Authorization": "Bearer " + API_KEY,
+        "Content-Type": "application/json",
+        "User-Agent": "HokmIraniMaintenanceAgent/1.0 (+https://github.com/mkorela26-ops/hokm-irani)",
+    },
     method="POST"
 )
 try:
