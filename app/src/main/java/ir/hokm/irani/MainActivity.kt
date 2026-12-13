@@ -834,10 +834,10 @@ class MainActivity : Activity() {
             // Use a compact 2x2 landing grid instead of stacking four cards
             // almost on the same pixel. The slots remain centered on the table.
             val offsets = arrayOf(
-                -dp(29).toFloat() to -dp(39).toFloat(),
-                dp(29).toFloat() to -dp(39).toFloat(),
-                -dp(29).toFloat() to dp(39).toFloat(),
-                dp(29).toFloat() to dp(39).toFloat()
+                -dp(37).toFloat() to -dp(51).toFloat(),
+                dp(37).toFloat() to -dp(51).toFloat(),
+                -dp(37).toFloat() to dp(51).toFloat(),
+                dp(37).toFloat() to dp(51).toFloat()
             )
             val target = offsets[position.coerceIn(0, 3)]
             cardView.translationX = startX
