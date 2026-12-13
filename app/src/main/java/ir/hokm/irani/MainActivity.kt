@@ -936,7 +936,7 @@ class MainActivity : Activity() {
         }
         // If our partner is already winning, keep their card in control whenever possible.
         if (partnerAlreadyWinning) {
-            val safeKeepers = ranked.filter { it.first.second }
+            val safeKeepers = ranked.filter { it.second }
             if (safeKeepers.isNotEmpty()) {
                 return safeKeepers.minByOrNull { it.first.third }!!.first.first
             }
