@@ -44,7 +44,7 @@ private class RoomPreviewView(
             setColor(Color.rgb(28, 27, 24))
             cornerRadius = 12f * density
             setStroke(
-                (if (selected) 4f else 1.5f) * density,
+                ((if (selected) 4f else 1.5f) * density).toInt(),
                 if (selected) Color.rgb(255, 215, 95) else Color.argb(190, 225, 215, 190)
             )
         }
@@ -1543,4 +1543,23 @@ class MainActivity : Activity() {
         }
     }
 
+}
+
+/** Decodes the small royal portrait atlas once and reuses it for every face card. */
+private object RoyalFaceAtlas {
+    @Volatile private var cached: android.graphics.Bitmap? = null
+
+    fun get(context: android.content.Context): android.graphics.Bitmap? {
+        cached?.let { return it }
+        return synchronized(this) {
+            cached ?: try {
+                android.graphics.BitmapFactory.decodeResource(
+                    context.applicationContext.resources,
+                    R.drawable.royal_faces
+                )?.also { cached = it }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
 }
