@@ -18,6 +18,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 
@@ -31,89 +32,26 @@ private class RoomPreviewView(
     private val style: Int,
     private val selected: Boolean,
     onSelect: () -> Unit
-) : View(context) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+) : android.widget.ImageView(context) {
     init {
         isClickable = true
         isFocusable = true
-        contentDescription = if (style == 0) "پیش‌نمایش تصویری خانه سنتی ایرانی اول" else "پیش‌نمایش تصویری خانه سنتی ایرانی دوم"
+        contentDescription = if (style == 0) "پیش‌نمایش حیاط ایرانی" else "پیش‌نمایش پذیرایی سنتی قاجاری"
+        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        setImageResource(if (style == 0) R.drawable.room_yard else R.drawable.room_qajar)
+        val density = resources.displayMetrics.density
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(28, 27, 24))
+            cornerRadius = 12f * density
+            setStroke(
+                (if (selected) 4f else 1.5f) * density,
+                if (selected) Color.rgb(255, 215, 95) else Color.argb(190, 225, 215, 190)
+            )
+        }
+        setPadding((4f * density).toInt(), (4f * density).toInt(),
+            (4f * density).toInt(), (4f * density).toInt())
+        clipToOutline = true
         setOnClickListener { onSelect() }
-    }
-    private fun fill(c: Canvas, color: Int) { p.style = Paint.Style.FILL; p.color = color }
-    override fun onDraw(c: Canvas) {
-        super.onDraw(c)
-        val w = width.toFloat(); val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
-        val darkWood = if (style == 0) Color.rgb(91, 52, 35) else Color.rgb(65, 43, 36)
-        val wall = if (style == 0) Color.rgb(220, 190, 145) else Color.rgb(190, 164, 128)
-        val arch = if (style == 0) Color.rgb(151, 91, 53) else Color.rgb(105, 70, 52)
-        val rug = if (style == 0) Color.rgb(139, 34, 48) else Color.rgb(28, 83, 73)
-        fill(c, Color.rgb(246, 235, 211)); c.drawRoundRect(RectF(0f,0f,w,h), w*.045f,w*.045f,p)
-        fill(c, wall); c.drawRect(0f,0f,w,h*.69f,p)
-        // Traditional plaster panels and ceiling beams.
-        fill(c, Color.argb(65,255,248,224))
-        for (i in 0..3) c.drawRect(w*(.08f+i*.23f),h*.08f,w*(.10f+i*.23f),h*.64f,p)
-        fill(c, darkWood); c.drawRect(0f,h*.65f,w,h*.70f,p)
-        // Central Persian arch / alcove.
-        val alcove = RectF(w*.31f,h*.13f,w*.69f,h*.62f)
-        fill(c, arch); c.drawRoundRect(alcove,w*.19f,w*.19f,p)
-        fill(c, if(style==0) Color.rgb(239,211,164) else Color.rgb(223,197,158))
-        c.drawRoundRect(RectF(w*.35f,h*.19f,w*.65f,h*.60f),w*.15f,w*.15f,p)
-        // Small stained-glass window.
-        fill(c, if(style==0) Color.rgb(44,91,105) else Color.rgb(83,49,81))
-        c.drawRoundRect(RectF(w*.405f,h*.25f,w*.595f,h*.43f),w*.045f,w*.045f,p)
-        p.style=Paint.Style.STROKE; p.strokeWidth=maxOf(1f,w*.008f); p.color=Color.rgb(218,174,88)
-        c.drawLine(w*.50f,h*.25f,w*.50f,h*.43f,p); c.drawLine(w*.405f,h*.34f,w*.595f,h*.34f,p)
-        p.style=Paint.Style.FILL
-        // Floor and Persian carpet.
-        fill(c, if(style==0) Color.rgb(116,73,48) else Color.rgb(91,65,49)); c.drawRect(0f,h*.70f,w,h,p)
-        fill(c, rug); c.drawRoundRect(RectF(w*.08f,h*.70f,w*.92f,h*.96f),w*.035f,w*.035f,p)
-        p.style=Paint.Style.STROKE; p.strokeWidth=maxOf(1f,w*.012f); p.color=Color.rgb(226,184,102)
-        c.drawRoundRect(RectF(w*.12f,h*.73f,w*.88f,h*.93f),w*.025f,w*.025f,p)
-        c.drawOval(RectF(w*.34f,h*.75f,w*.66f,h*.91f),p)
-        p.style=Paint.Style.FILL
-        // Oval wooden table with gold rim and four cushions.
-        fill(c, Color.argb(100,0,0,0)); c.drawOval(RectF(w*.23f,h*.77f,w*.77f,h*.91f),p)
-        fill(c, darkWood); c.drawOval(RectF(w*.22f,h*.73f,w*.78f,h*.87f),p)
-        p.style=Paint.Style.STROKE; p.strokeWidth=maxOf(1f,w*.018f); p.color=Color.rgb(224,179,83)
-        c.drawOval(RectF(w*.24f,h*.745f,w*.76f,h*.855f),p); p.style=Paint.Style.FILL
-        for (i in 0..3) {
-            val x = if(i%2==0) w*.18f else w*.82f
-            val y = if(i<2) h*.78f else h*.88f
-            fill(c, if(style==0) Color.rgb(116,39,48) else Color.rgb(44,79,67))
-            c.drawRoundRect(RectF(x-w*.045f,y-h*.025f,x+w*.045f,y+h*.025f),w*.025f,w*.025f,p)
-        }
-        // Warm hanging lamps.
-        fill(c, Color.rgb(220,174,78)); c.drawLine(w*.5f,0f,w*.5f,h*.12f,p)
-        c.drawOval(RectF(w*.455f,h*.09f,w*.545f,h*.16f),p)
-        fill(c, Color.argb(45,255,208,112)); c.drawCircle(w*.5f,h*.15f,w*.14f,p)
-        // Image caption strip.
-        fill(c, Color.argb(210,24,24,23)); c.drawRoundRect(RectF(w*.04f,h*.89f,w*.96f,h*.985f),w*.025f,w*.025f,p)
-        p.color=Color.WHITE; p.textAlign=Paint.Align.CENTER; p.typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
-        p.textSize=w*.075f; c.drawText(if(style==0) "خانه ایرانی • طرح اول" else "خانه ایرانی • طرح دوم",w*.5f,h*.955f,p)
-        // Selection border.
-        p.style=Paint.Style.STROKE; p.strokeWidth=if(selected) maxOf(4f,w*.025f) else maxOf(1f,w*.008f)
-        p.color=if(selected) Color.rgb(255,215,95) else Color.argb(150,255,255,255)
-        c.drawRoundRect(RectF(2f,2f,w-2f,h-2f),w*.045f,w*.045f,p)
-        p.style=Paint.Style.FILL
-        if(selected) {
-            fill(c,Color.rgb(255,215,95)); c.drawCircle(w*.88f,h*.10f,w*.045f,p)
-            p.color=Color.rgb(40,40,35); p.textSize=w*.055f; p.textAlign=Paint.Align.CENTER
-            c.drawText("✓",w*.88f,h*.12f,p)
-        }
-    }
-}
-
-private object RoyalFaceAtlas {
-    @Volatile private var cached: android.graphics.Bitmap? = null
-
-    fun get(context: android.content.Context): android.graphics.Bitmap? {
-        cached?.let { return it }
-        return synchronized(this) {
-            cached ?: android.graphics.BitmapFactory.decodeResource(
-                context.resources, R.drawable.royal_faces
-            )?.also { cached = it }
-        }
     }
 }
 
