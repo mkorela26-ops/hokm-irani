@@ -58,8 +58,7 @@ payload = {
         {"role": "system", "content": instructions},
         {"role": "user", "content": "Review this repository snapshot and suggest one safe improvement.\n\n" + context}
     ],
-    "max_tokens": 1200,
-    "response_format": {"type": "json_object"}
+    "max_tokens": 1600
 }
 req = urllib.request.Request(
     "https://api.groq.com/openai/v1/chat/completions",
@@ -92,6 +91,12 @@ if not isinstance(text_out, str) or not text_out.strip():
 text_out = text_out.strip()
 if text_out.startswith("```"):
     text_out = text_out.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+# Some reasoning models wrap the requested object in brief explanatory text.
+# Extract the outermost JSON object without relying on provider JSON-mode validation.
+if not text_out.startswith("{"):
+    start, end = text_out.find("{"), text_out.rfind("}")
+    if start >= 0 and end > start:
+        text_out = text_out[start:end + 1]
 try:
     proposal = json.loads(text_out)
 except json.JSONDecodeError as error:
