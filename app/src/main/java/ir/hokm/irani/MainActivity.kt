@@ -819,8 +819,10 @@ class MainActivity : Activity() {
         val cardView = MotionCardView(this, card)
         root.addView(cardView, FrameLayout.LayoutParams(dp(64), dp(92), Gravity.CENTER))
         playedCardViews.add(cardView)
+        // Capture the slot synchronously. Reading the list size inside post{}
+        // lets several queued callbacks observe the same final size and overlap.
+        val position = playedCardViews.lastIndex
         cardView.post {
-            val position = playedCardViews.size - 1
             // Player 0 is seated at the bottom; player 2 is opposite at the top.
             val startX = when (player) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
             val startY = when (player) { 0 -> root.height*.28f; 2 -> -root.height*.28f; else -> 0f }
