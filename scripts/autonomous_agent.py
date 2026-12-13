@@ -3,8 +3,8 @@
 import json, os, pathlib, subprocess, sys, urllib.request
 
 ROOT = pathlib.Path.cwd()
-API_KEY = os.environ["OPENROUTER_API_KEY"]
-MODEL = os.environ.get("OPENROUTER_MODEL", "openrouter/free")
+API_KEY = os.environ["GROQ_API_KEY"]
+MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 GITHUB_REPOSITORY = os.environ["GITHUB_REPOSITORY"]
 BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual")
 
@@ -42,9 +42,9 @@ payload = {
     "max_tokens": 7000
 }
 req = urllib.request.Request(
-    "https://openrouter.ai/api/v1/chat/completions",
+    "https://api.groq.com/openai/v1/chat/completions",
     data=json.dumps(payload).encode(),
-    headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json", "HTTP-Referer": "https://github.com/" + GITHUB_REPOSITORY, "X-Title": "Hokm Irani Maintenance Agent"},
+    headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"},
     method="POST"
 )
 with urllib.request.urlopen(req, timeout=180) as response:
