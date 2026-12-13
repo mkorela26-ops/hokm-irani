@@ -1208,9 +1208,10 @@ class MainActivity : Activity() {
                     3 -> w*.375f
                     else -> w*.50f
                 }
+                // Canvas Y grows downward: player 0 is at the bottom, player 2 at the top.
                 val cy = when(player) {
-                    0 -> h*.415f
-                    2 -> h*.625f
+                    0 -> h*.625f
+                    2 -> h*.415f
                     else -> h*.52f
                 }
                 drawCard(c,played[i].second,cx,cy,w*.105f,h*.105f,1f)
