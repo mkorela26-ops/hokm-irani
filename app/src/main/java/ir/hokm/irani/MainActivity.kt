@@ -789,6 +789,10 @@ class MainActivity : Activity() {
         played.add(player to card)
         aiMemory.observe(card)
         turn = (turn + 1) % 4
+        // Refresh the table immediately so the removed card disappears from the
+        // player's hand before its flight animation begins. This also updates the
+        // active-turn indicator while opponents are taking their turns.
+        window.decorView.invalidate()
         animatePlayedCard(player, card) {
             if (played.size < 4) {
                 if (turn != 0) {
