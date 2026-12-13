@@ -409,22 +409,187 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
-        val page = base()
-        page.addView(title("حکم ایرانی", 34f))
-        page.addView(title("بازی ایرانی، دورهمی دوستانه", 18f))
-        page.addView(button("پروفایل بازیکن") { showPlayerProfile() })
-        page.addView(title("بازیکن: ${currentPlayerName()}", 14f))
-        page.addView(button("شروع بازی حکم") { showSetup() })
-        page.addView(button("پیش‌نمایش سه‌بعدی خانه ایرانی") { startActivity(android.content.Intent(this, ThreeDimensionalRoomActivity::class.java)) })
-        page.addView(button("تنظیمات بازی") { showGameSettings() })
-        page.addView(button("انتخاب طرح پاسور") { showDeckStylePicker() })
-        page.addView(title("سرعت کارت‌ها: ${animationSpeedLabel()}", 13f))
-        page.addView(button("بررسی وضعیت هوش مصنوعی") { checkBackend() })
-        page.addView(button("راهنمای بازی") { showHelp() })
-        page.addView(title(playerStatsSummary(), 15f))
-        page.addView(title("آمار مسابقه‌ها روی همین دستگاه ذخیره می‌شود.", 12f))
-        page.addView(title("نسخه آزمایشی قابل بازی", 14f))
-        setContentView(page)
+        window.statusBarColor = Color.rgb(13, 39, 31)
+        window.navigationBarColor = Color.rgb(13, 39, 31)
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            window.decorView.systemUiVisibility = 0
+        }
+
+        val density = resources.displayMetrics.density
+        fun panelBackground(top: Int, bottom: Int, stroke: Int = Color.TRANSPARENT) =
+            android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(top, bottom)
+            ).apply {
+                cornerRadius = 22f * density
+                if (stroke != Color.TRANSPARENT) setStroke((1.2f * density).toInt(), stroke)
+            }
+
+        fun sectionLabel(value: String): TextView = TextView(this).apply {
+            text = value
+            textSize = 14f
+            setTextColor(Color.rgb(226, 205, 157))
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dp(4), dp(12), dp(4), dp(7))
+        }
+
+        fun menuTile(symbol: String, heading: String, detail: String, action: () -> Unit): LinearLayout {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = panelBackground(Color.rgb(34, 76, 57), Color.rgb(23, 55, 42), Color.argb(95, 220, 183, 112))
+                isClickable = true
+                isFocusable = true
+                elevation = dp(2).toFloat()
+                setOnClickListener { action() }
+                layoutParams = LinearLayout.LayoutParams(-1, dp(76)).apply {
+                    setMargins(0, dp(5), 0, dp(5))
+                }
+            }
+            val icon = TextView(this).apply {
+                text = symbol
+                textSize = 27f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(239, 204, 129))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Color.argb(35, 235, 194, 112))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            }
+            val labels = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
+            labels.addView(TextView(this).apply {
+                text = heading
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            })
+            labels.addView(TextView(this).apply {
+                text = detail
+                textSize = 11f
+                setTextColor(Color.rgb(194, 211, 198))
+                setPadding(0, dp(3), 0, 0)
+            })
+            tile.addView(icon)
+            tile.addView(labels)
+            tile.addView(TextView(this).apply {
+                text = "‹"
+                textSize = 25f
+                setTextColor(Color.rgb(220, 183, 112))
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(dp(24), -1))
+            return tile
+        }
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(18), dp(18), dp(18), dp(28))
+            layoutParams = android.widget.ScrollView.LayoutParams(-1, -2)
+        }
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(22), dp(20), dp(22))
+            background = panelBackground(Color.rgb(48, 91, 67), Color.rgb(20, 48, 37), Color.rgb(198, 157, 83))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+        }
+        hero.addView(TextView(this).apply {
+            text = "♠     ♥     ♣     ♦"
+            textSize = 25f
+            setTextColor(Color.rgb(239, 203, 125))
+            gravity = Gravity.CENTER
+            letterSpacing = 0.08f
+        })
+        hero.addView(TextView(this).apply {
+            text = "حُکم ایرانی"
+            textSize = 34f
+            setTextColor(Color.rgb(255, 239, 204))
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("serif", Typeface.BOLD)
+            setShadowLayer(5f, 0f, 2f, Color.BLACK)
+            setPadding(0, dp(5), 0, dp(2))
+        })
+        hero.addView(TextView(this).apply {
+            text = "یک دورهمی اصیل، پای یک میز ایرانی"
+            textSize = 13f
+            setTextColor(Color.rgb(224, 213, 185))
+            gravity = Gravity.CENTER
+        })
+        hero.addView(TextView(this).apply {
+            text = "خوش آمدی، ${currentPlayerName()}"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(13), 0, 0)
+        })
+        content.addView(hero)
+
+        val start = Button(this).apply {
+            text = "شروع بازی"
+            textSize = 19f
+            isAllCaps = false
+            setTextColor(Color.rgb(35, 43, 30))
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(246, 216, 151), Color.rgb(190, 137, 55))
+            ).apply { cornerRadius = 16f * density }
+            elevation = dp(4).toFloat()
+            setOnClickListener { showSetup() }
+            layoutParams = LinearLayout.LayoutParams(-1, dp(58)).apply {
+                setMargins(0, 0, 0, dp(12))
+            }
+        }
+        content.addView(start)
+
+        content.addView(sectionLabel("بازی و محیط"))
+        content.addView(menuTile("⌂", "انتخاب خانه و میز بازی", "حیاط ایرانی و پذیرایی سنتی",) {
+            startActivity(android.content.Intent(this, ThreeDimensionalRoomActivity::class.java))
+        })
+        content.addView(sectionLabel("شخصی‌سازی"))
+        content.addView(menuTile("♙", "پروفایل بازیکن", "نام و آمار مسابقه‌ها") { showPlayerProfile() })
+        content.addView(menuTile("▧", "طرح کارت‌های پاسور", "انتخاب یکی از سه دسته کارت") { showDeckStylePicker() })
+        content.addView(menuTile("⚙", "تنظیمات بازی", "سرعت پخش کارت و گزینه‌ها") { showGameSettings() })
+        content.addView(sectionLabel("راهنما و اتصال"))
+        content.addView(menuTile("؟", "راهنمای بازی", "قوانین و روش انجام حکم") { showHelp() })
+        content.addView(menuTile("◎", "وضعیت هوش مصنوعی", "بررسی ارتباط با سرویس بازی") { checkBackend() })
+
+        val stats = TextView(this).apply {
+            text = playerStatsSummary()
+            textSize = 13f
+            setTextColor(Color.rgb(237, 224, 194))
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = panelBackground(Color.rgb(28, 62, 47), Color.rgb(19, 45, 35), Color.argb(100, 197, 158, 91))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins(0, dp(15), 0, dp(8))
+            }
+        }
+        content.addView(stats)
+        content.addView(TextView(this).apply {
+            text = "حکم ایرانی  •  نسخه آزمایشی"
+            textSize = 11f
+            setTextColor(Color.rgb(156, 179, 161))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
+        })
+
+        val scroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setBackgroundColor(Color.rgb(13, 39, 31))
+            addView(content)
+        }
+        setContentView(scroll)
     }
 
     private fun showGameSettings() {
