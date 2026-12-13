@@ -144,6 +144,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
     private lateinit var lanternCap: Mesh
     private lateinit var lanternChain: Mesh
     private lateinit var lanternRib: Mesh
+    private lateinit var lanternFinial: Mesh
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.10f, 0.075f, 0.055f, 1f)
@@ -271,6 +272,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         lanternCap = makeCylinder(0.34f, 0.045f, 8)
         lanternChain = makeCylinder(0.035f, 0.22f, 16)
         lanternRib = makeCylinder(0.075f, 0.035f, 24)
+        lanternFinial = makeCylinder(0.10f, 0.11f, 8)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -432,7 +434,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
             draw(cube, px, 3.18f, pz, 0.025f, 0.34f, 0.025f,
                 0.91f, 0.72f, 0.39f, 1f, 1f)
         }
-        draw(lanternBody, x, 2.67f, z, 1f, 1f, 1f,
+        draw(lanternFinial, x, 2.67f, z, 1f, 1f, 1f,
             0.78f, 0.55f, 0.24f, 1f, 1f)
     }
 
