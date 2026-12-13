@@ -60,7 +60,7 @@ object BackendApi {
             } catch (_: Exception) {
                 null
             }
-            callback(selected)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { callback(selected) }
         }.start()
     }
 
