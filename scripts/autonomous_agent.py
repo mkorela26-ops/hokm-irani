@@ -49,7 +49,8 @@ payload = {
         {"role": "system", "content": instructions},
         {"role": "user", "content": "Review this repository snapshot and suggest one safe improvement.\n\n" + context}
     ],
-    "max_tokens": 1800
+    "max_tokens": 2200,
+    "response_format": {"type": "json_object"}
 }
 req = urllib.request.Request(
     "https://api.groq.com/openai/v1/chat/completions",
@@ -82,7 +83,14 @@ if not isinstance(text_out, str) or not text_out.strip():
 text_out = text_out.strip()
 if text_out.startswith("```"):
     text_out = text_out.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-proposal = json.loads(text_out)
+try:
+    proposal = json.loads(text_out)
+except json.JSONDecodeError as error:
+    print("Model returned invalid or truncated JSON:", error, file=sys.stderr)
+    print("Raw model response (up to 6000 chars):", text_out[:6000], file=sys.stderr)
+    raise SystemExit(1)
+if not isinstance(proposal, dict):
+    raise SystemExit("Model response must be a JSON object")
 summary = str(proposal.get("summary", "Automated maintenance proposal"))[:180]
 changes = proposal.get("files", [])
 if not isinstance(changes, list) or len(changes) > 3:
