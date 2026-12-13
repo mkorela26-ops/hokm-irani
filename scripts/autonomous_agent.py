@@ -10,7 +10,7 @@ BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual")
 
 ALLOWED = ("app/src/main/java/ir/hokm/irani/", "app/src/test/", "README.md")
 MAX_FILE = 14000
-MAX_CONTEXT = 65000
+MAX_CONTEXT = 30000
 
 def run(*args, check=True):
     return subprocess.run(args, cwd=ROOT, check=check, text=True, capture_output=True)
@@ -39,7 +39,7 @@ payload = {
         {"role": "system", "content": instructions},
         {"role": "user", "content": "Review this repository snapshot and suggest one safe improvement.\n\n" + context}
     ],
-    "max_tokens": 7000
+    "max_tokens": 3500
 }
 req = urllib.request.Request(
     "https://api.groq.com/openai/v1/chat/completions",
