@@ -525,7 +525,7 @@ class MainActivity : Activity() {
             page.addView(tile, LinearLayout.LayoutParams(-1, dp(82)).apply { setMargins(dp(10), dp(10), dp(10), dp(10)) })
         }
         gameTile("♛  VS", "بازی آنلاین", "رقابت با بازیکنان دیگر") { showSetup() }
-        gameTile("♙  ♠", "بازی تک‌نفره", "بازی با هوش مصنوعی") { showSetup() }
+        gameTile("♙  ♠", "بازی تک‌نفره", "بازی با هوش مصنوعی") { showSinglePlayerLobby() }
         page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
 
         val bottom = LinearLayout(this).apply {
@@ -541,6 +541,120 @@ class MainActivity : Activity() {
         nav("♠\nخانه") { showHome() }
         nav("♟♟\nبازی دوستانه") { showSetup() }
         page.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)))
+        root.addView(page, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+    }
+
+
+    private fun showSinglePlayerLobby() {
+        window.statusBarColor = Color.rgb(14, 5, 25)
+        window.navigationBarColor = Color.rgb(14, 5, 25)
+        val root = FrameLayout(this)
+        root.addView(loungeBackground(), FrameLayout.LayoutParams(-1, -1))
+        root.addView(View(this).apply { setBackgroundColor(Color.argb(105, 12, 3, 25)) },
+            FrameLayout.LayoutParams(-1, -1))
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+        }
+        fun panel(top: Int, bottom: Int, stroke: Int = Color.rgb(226, 183, 91)) =
+            android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(top, bottom)
+            ).apply { cornerRadius = dp(18).toFloat(); setStroke(dp(1), stroke) }
+        fun text(value: String, size: Float, color: Int = Color.WHITE) =
+            TextView(this).apply {
+                this.text = value
+                textSize = size
+                gravity = Gravity.CENTER
+                setTextColor(color)
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = panel(Color.rgb(59, 27, 77), Color.rgb(24, 9, 39))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+        }
+        header.addView(text("‹", 34f, Color.rgb(75, 38, 17)).apply {
+            background = panel(Color.rgb(255, 231, 163), Color.rgb(188, 117, 34))
+            setOnClickListener { showHome() }
+        }, LinearLayout.LayoutParams(dp(48), dp(46)))
+        header.addView(text("♠  ۰ / ۵۰۰", 15f, Color.rgb(255, 231, 174)),
+            LinearLayout.LayoutParams(0, dp(44), 1f))
+        header.addView(text("🪙  ۲۰۰", 15f, Color.rgb(255, 220, 130)),
+            LinearLayout.LayoutParams(0, dp(44), 1f))
+        page.addView(header, LinearLayout.LayoutParams(-1, dp(58)))
+
+        val profile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = panel(Color.rgb(105, 43, 126), Color.rgb(45, 17, 66))
+            setPadding(dp(9), dp(7), dp(9), dp(7))
+        }
+        profile.addView(text("♔", 27f, Color.rgb(255, 220, 133)).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.rgb(55, 27, 70))
+                setStroke(dp(2), Color.rgb(221, 170, 82))
+            }
+        }, LinearLayout.LayoutParams(dp(58), dp(58)))
+        val profileInfo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        profileInfo.addView(text(currentPlayerName(), 14f))
+        profileInfo.addView(text("⭐  سطح ۱     •     🏆  ۵۰", 11f, Color.rgb(255, 222, 158)))
+        profile.addView(profileInfo, LinearLayout.LayoutParams(0, -1, 1f))
+        page.addView(profile, LinearLayout.LayoutParams(-1, dp(76)).apply {
+            topMargin = dp(18); bottomMargin = dp(14)
+        })
+
+        val rewardCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = panel(Color.rgb(39, 18, 68), Color.rgb(19, 8, 39), Color.rgb(166, 91, 205))
+            setPadding(dp(16), dp(18), dp(16), dp(16))
+            elevation = dp(7).toFloat()
+        }
+        rewardCard.addView(text("میز تک‌نفره", 27f, Color.rgb(255, 220, 143)),
+            LinearLayout.LayoutParams(-1, dp(48)))
+        rewardCard.addView(text("شرط برد: ۷", 18f, Color.rgb(244, 202, 255)).apply {
+            background = panel(Color.rgb(117, 52, 144), Color.rgb(61, 26, 88), Color.rgb(195, 120, 222))
+            setPadding(dp(18), dp(5), dp(18), dp(5))
+        }, LinearLayout.LayoutParams(dp(190), dp(42)).apply { topMargin = dp(8) })
+        rewardCard.addView(text("♠       🂠       ♥\n\n🪙  🪙  🪙", 42f, Color.rgb(255, 218, 145)),
+            LinearLayout.LayoutParams(-1, 0, 1f))
+        rewardCard.addView(text("جوایز", 17f, Color.rgb(255, 226, 170)))
+        rewardCard.addView(text("⭐  +۲۰", 25f, Color.rgb(255, 211, 64)).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.argb(90, 92, 48, 113))
+                cornerRadius = dp(9).toFloat()
+                setStroke(dp(1), Color.rgb(171, 105, 199))
+            }
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+        }, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(8) })
+        page.addView(rewardCard, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            topMargin = dp(12); bottomMargin = dp(14)
+        })
+
+        page.addView(text("در بازی تک‌نفره می‌توانید ادامه بازی را در زمان دلخواه انجام دهید؛ حریفان شما هوش مصنوعی هستند.",
+            13f, Color.rgb(247, 230, 255)).apply {
+            background = panel(Color.rgb(40, 19, 65), Color.rgb(24, 10, 43), Color.rgb(129, 79, 163))
+            setPadding(dp(12), dp(13), dp(12), dp(13))
+        }, LinearLayout.LayoutParams(-1, dp(76)))
+        page.addView(text("شروع با ۵۰ 🪙", 21f, Color.rgb(73, 36, 12)).apply {
+            background = panel(Color.rgb(255, 230, 151), Color.rgb(195, 119, 35))
+            setOnClickListener { showRoomSetup() }
+        }, LinearLayout.LayoutParams(dp(270), dp(62)).apply {
+            topMargin = dp(14); bottomMargin = dp(10)
+        })
+        page.addView(text("بازگشت به خانه", 13f, Color.rgb(255, 220, 157)).apply {
+            setOnClickListener { showHome() }
+        }, LinearLayout.LayoutParams(-1, dp(38)))
         root.addView(page, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
@@ -1914,16 +2028,97 @@ class MainActivity : Activity() {
     }
 
     private fun renderTable() {
+        val root = FrameLayout(this)
         if (roomStyle in 0..1) {
-            val root = FrameLayout(this)
             val room = createIranianRoomSurface(this, roomStyle)
-            root.addView(room, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            val gameOverlay = TraditionalRoomTable(use3dRoom = true)
-            root.addView(gameOverlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            setContentView(root)
+            root.addView(room, FrameLayout.LayoutParams(-1, -1))
+            root.addView(TraditionalRoomTable(use3dRoom = true), FrameLayout.LayoutParams(-1, -1))
         } else {
-            setContentView(TraditionalRoomTable())
+            root.addView(TraditionalRoomTable(), FrameLayout.LayoutParams(-1, -1))
         }
+
+        // Match-side controls: each action is live and remains separate from card hit-testing.
+        val side = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(83, 27, 105), Color.rgb(34, 10, 54))
+            ).apply { cornerRadius = dp(10).toFloat(); setStroke(dp(2), Color.rgb(225, 180, 91)) }
+            elevation = dp(8).toFloat()
+        }
+        val prefs = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
+        fun sideAction(symbol: String, description: String, action: () -> Unit) {
+            side.addView(TextView(this).apply {
+                text = symbol
+                textSize = 25f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(255, 232, 196))
+                contentDescription = description
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(dp(48), dp(54)))
+        }
+        sideAction(if (prefs.getBoolean("match_sound_enabled", true)) "🔊" else "🔇", "روشن یا خاموش کردن صدای بازی") {
+            val enabled = !prefs.getBoolean("match_sound_enabled", true)
+            prefs.edit().putBoolean("match_sound_enabled", enabled).apply()
+            Toast.makeText(this, if (enabled) "صدای بازی روشن شد" else "صدای بازی خاموش شد", Toast.LENGTH_SHORT).show()
+            renderTable()
+        }
+        sideAction("☏", "گفتگوی اتاق") {
+            val input = EditText(this).apply { hint = "پیام خود را بنویسید" }
+            android.app.AlertDialog.Builder(this)
+                .setTitle("گفتگوی اتاق")
+                .setView(input)
+                .setPositiveButton("ارسال") { _, _ ->
+                    val message = input.text.toString().trim()
+                    if (message.isNotEmpty()) Toast.makeText(this, "پیام محلی: $message", Toast.LENGTH_LONG).show()
+                }
+                .setNegativeButton("بستن", null)
+                .show()
+        }
+        sideAction("↩", "خروج از مسابقه") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("خروج از مسابقه")
+                .setMessage("آیا می‌خواهید مسابقه فعلی را ترک کنید؟")
+                .setPositiveButton("خروج") { _, _ -> showHome() }
+                .setNegativeButton("ادامه بازی", null)
+                .show()
+        }
+        root.addView(side, FrameLayout.LayoutParams(dp(52), dp(164), Gravity.LEFT or Gravity.CENTER_VERTICAL).apply {
+            leftMargin = dp(5)
+        })
+
+        val bubbleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+        }
+        val bubbleMessages = listOf("نوبت بازی نزدیک است!", "از الان تسلیم؟", "این بازی جای اعتراض دارد!")
+        bubbleMessages.forEach { message ->
+            bubbleRow.addView(TextView(this).apply {
+                text = message
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(69, 43, 27))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.rgb(255, 247, 232))
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), Color.rgb(198, 164, 119))
+                }
+                setPadding(dp(4), dp(7), dp(4), dp(7))
+                setOnClickListener {
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                }
+            }, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
+                setMargins(dp(2), 0, dp(2), 0)
+            })
+        }
+        root.addView(bubbleRow, FrameLayout.LayoutParams(-1, dp(64), Gravity.BOTTOM).apply {
+            bottomMargin = dp(104)
+            leftMargin = dp(54)
+            rightMargin = dp(5)
+        })
+        setContentView(root)
     }
 
 }
