@@ -1236,24 +1236,28 @@ class MainActivity : Activity() {
                     2 -> h*.415f
                     else -> h*.52f
                 }
-                drawCard(c,played[i].second,cx,cy,w*.105f,h*.105f,1f)
+                drawCard(c,played[i].second,cx,cy,w*.085f,w*.13f,1f)
             }
 
             // User cards arranged as a fan.
             bounds.clear()
             val hand=hands[0]
-            val cw=w*.105f; val ch=h*.145f
-            val step=if(hand.size>1) minOf(cw*.68f,(w*.91f-cw)/(hand.size-1)) else cw
+            // Keep the full 13-card hand visible with a real playing-card aspect ratio.
+            // The previous height based on the entire screen made cards unusually tall
+            // and the wide fan hid most of each card behind its neighbours.
+            val cw=w*.105f
+            val ch=cw*1.52f
+            val step=if(hand.size>1) minOf(cw*.78f,(w*.93f-cw)/(hand.size-1)) else cw
             val left=(w-((hand.size-1)*step+cw))/2f
             for(i in hand.indices) {
                 val card=hand[i]
                 val x=left+i*step
                 val isSelected=selectedCard==card
-                val y=h*.965f-kotlin.math.abs(i-(hand.size-1)/2f)*h*.004f-
-                    if(isSelected) h*.075f else 0f
+                val y=h*.965f-kotlin.math.abs(i-(hand.size-1)/2f)*h*.0022f-
+                    if(isSelected) h*.055f else 0f
                 bounds.add(RectF(x,y-ch,x+cw,y) to card)
                 c.save()
-                c.rotate((i-(hand.size-1)/2f)*1.8f,x+cw/2f,y-ch/2f)
+                c.rotate((i-(hand.size-1)/2f)*.55f,x+cw/2f,y-ch/2f)
                 val playable = card in legalCards(0) && turn==0
                 if(playable) {
                     p.style=Paint.Style.STROKE
