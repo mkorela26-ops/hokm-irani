@@ -85,25 +85,34 @@ internal fun createIranianRoomSurface(context: Context, roomStyle: Int): GLSurfa
 /** Prefer a 4x MSAA framebuffer, then gracefully fall back on devices without it. */
 private class MultisampleConfigChooser : GLSurfaceView.EGLConfigChooser {
     override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
-        val candidates = intArrayOf(4, 2, 0)
-        for (samples in candidates) {
-            val attributes = intArrayOf(
-                EGL10.EGL_RED_SIZE, 8,
-                EGL10.EGL_GREEN_SIZE, 8,
-                EGL10.EGL_BLUE_SIZE, 8,
-                EGL10.EGL_ALPHA_SIZE, 8,
-                EGL10.EGL_DEPTH_SIZE, 24,
-                EGL10.EGL_STENCIL_SIZE, 8,
-                EGL10.EGL_SAMPLE_BUFFERS, if (samples > 0) 1 else 0,
-                EGL10.EGL_SAMPLES, samples,
-                EGL10.EGL_RENDERABLE_TYPE, 4,
-                EGL10.EGL_NONE
-            )
-            val count = IntArray(1)
-            if (!egl.eglChooseConfig(display, attributes, null, 0, count) || count[0] <= 0) continue
-            val configs = arrayOfNulls<EGLConfig>(count[0])
-            if (egl.eglChooseConfig(display, attributes, configs, configs.size, count)) {
-                configs.firstOrNull { it != null }?.let { return it }
+        // Prefer antialiasing and a stencil buffer, but progressively relax optional
+        // framebuffer requirements for devices with more limited EGL drivers.
+        val sampleCandidates = intArrayOf(4, 2, 0)
+        val depthStencilCandidates = arrayOf(
+            intArrayOf(24, 8),
+            intArrayOf(24, 0),
+            intArrayOf(16, 0)
+        )
+        for (samples in sampleCandidates) {
+            for (depthStencil in depthStencilCandidates) {
+                val attributes = intArrayOf(
+                    EGL10.EGL_RED_SIZE, 8,
+                    EGL10.EGL_GREEN_SIZE, 8,
+                    EGL10.EGL_BLUE_SIZE, 8,
+                    EGL10.EGL_ALPHA_SIZE, 8,
+                    EGL10.EGL_DEPTH_SIZE, depthStencil[0],
+                    EGL10.EGL_STENCIL_SIZE, depthStencil[1],
+                    EGL10.EGL_SAMPLE_BUFFERS, if (samples > 0) 1 else 0,
+                    EGL10.EGL_SAMPLES, samples,
+                    EGL10.EGL_RENDERABLE_TYPE, 4,
+                    EGL10.EGL_NONE
+                )
+                val count = IntArray(1)
+                if (!egl.eglChooseConfig(display, attributes, null, 0, count) || count[0] <= 0) continue
+                val configs = arrayOfNulls<EGLConfig>(count[0])
+                if (egl.eglChooseConfig(display, attributes, configs, configs.size, count)) {
+                    configs.firstOrNull { it != null }?.let { return it }
+                }
             }
         }
         throw IllegalArgumentException("No suitable OpenGL ES 2 framebuffer configuration")
