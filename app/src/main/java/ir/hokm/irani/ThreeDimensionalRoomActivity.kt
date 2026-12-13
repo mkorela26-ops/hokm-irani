@@ -111,20 +111,20 @@ private class MultisampleConfigChooser : GLSurfaceView.EGLConfigChooser {
 
 private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Renderer {
     companion object {
-        private val PAIR_TABLE_X = floatArrayOf(0.92f, 0.92f)
-        private val PAIR_TABLE_Z = floatArrayOf(0.72f, 0.72f)
-        private val PAIR_COLUMN_X = floatArrayOf(2.05f, 2.05f)
-        private val PAIR_JEWEL_X = floatArrayOf(0.55f, 0.55f)
-        private val PAIR_PILASTER_X = floatArrayOf(1.88f, 1.88f)
-        private val FIVE_BEAM_X = floatArrayOf(3.2f, -1.6f, 0f, 1.6f, 3.2f)
-        private val PAIR_WINDOW_X = floatArrayOf(2.75f, 2.75f)
-        private val THREE_LATTICE_X = floatArrayOf(0.31f, 0f, 0.31f)
-        private val THREE_LATTICE_Y = floatArrayOf(.05f, 2.55f, 3.05f)
-        private val PAIR_WALL_X = floatArrayOf(3.65f, 3.65f)
-        private val PAIR_IWAN_X = floatArrayOf(2.2f, 2.2f)
-        private val PAIR_SIGNS = floatArrayOf(1f, 1f)
-        private val SIX_PANEL_X = floatArrayOf(3.25f, -2.35f, -1.45f, 1.45f, 2.35f, 3.25f)
-        private val FIVE_JOIST_Z = floatArrayOf(2.8f, -1.4f, 0f, 1.4f, 2.8f)
+        private val PAIR_TABLE_X = floatArrayOf(-0.92f, 0.92f)
+        private val PAIR_TABLE_Z = floatArrayOf(-0.72f, 0.72f)
+        private val PAIR_COLUMN_X = floatArrayOf(-2.05f, 2.05f)
+        private val PAIR_JEWEL_X = floatArrayOf(-0.55f, 0.55f)
+        private val PAIR_PILASTER_X = floatArrayOf(-1.88f, 1.88f)
+        private val FIVE_BEAM_X = floatArrayOf(-3.2f, -1.6f, 0f, 1.6f, 3.2f)
+        private val PAIR_WINDOW_X = floatArrayOf(-2.75f, 2.75f)
+        private val THREE_LATTICE_X = floatArrayOf(-0.31f, 0f, 0.31f)
+        private val THREE_LATTICE_Y = floatArrayOf(2.05f, 2.55f, 3.05f)
+        private val PAIR_WALL_X = floatArrayOf(-3.65f, 3.65f)
+        private val PAIR_IWAN_X = floatArrayOf(-2.2f, 2.2f)
+        private val PAIR_SIGNS = floatArrayOf(-1f, 1f)
+        private val SIX_PANEL_X = floatArrayOf(-3.25f, -2.35f, -1.45f, 1.45f, 2.35f, 3.25f)
+        private val FIVE_JOIST_Z = floatArrayOf(-2.8f, -1.4f, 0f, 1.4f, 2.8f)
     }
 
     private var program = 0
