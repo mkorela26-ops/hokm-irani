@@ -137,6 +137,9 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
     private lateinit var cube: Mesh
     private lateinit var tableTop: Mesh
     private lateinit var tableRim: Mesh
+    private lateinit var archBand: Mesh
+    private lateinit var column: Mesh
+    private lateinit var goldRing: Mesh
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.10f, 0.075f, 0.055f, 1f)
@@ -256,7 +259,10 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         lightColorsHandle = GLES20.glGetUniformLocation(program, "uLightColors[0]")
         cube = makeCube()
         tableTop = makeCylinder(1f, 0.12f, 64)
-        tableRim = makeCylinder(1.035f, 0.075f, 64)
+        tableRim = makeCylinder(1.035f, 0.075f, 96)
+        archBand = makeArchBand(1.0f, 0.82f, 0.12f, 48)
+        column = makeCylinder(0.16f, 1.0f, 32)
+        goldRing = makeCylinder(1.0f, 0.018f, 96)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -310,6 +316,27 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         drawChair(-2.65f, 0f, 0f, -1f)
         // Gold inlay rings on the tabletop.
         draw(makeCylinder(0.98f, 0.012f, 64), 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
+        // A true curved 3D iwan frame: extruded arch mesh, not a flat painted arch.
+        draw(archBand, 0f, 2.45f, -3.48f, 1.78f, 1.42f, 1f,
+            if (timberHouse) 0.43f else 0.035f,
+            if (timberHouse) 0.20f else 0.34f,
+            if (timberHouse) 0.10f else 0.31f, 1f, 1f)
+        // Turned architectural columns with layered bases and capitals.
+        for (x in listOf(-2.05f, 2.05f)) {
+            draw(column, x, 2.12f, -3.42f, 1f, 1.05f, 1f,
+                if (timberHouse) 0.30f else 0.08f,
+                if (timberHouse) 0.13f else 0.34f,
+                if (timberHouse) 0.065f else 0.30f, 1f, 1f)
+            draw(tableRim, x, 1.12f, -3.42f, 0.24f, 1f, 0.24f, 0.72f, 0.49f, 0.22f, 1f)
+            draw(tableRim, x, 3.14f, -3.42f, 0.27f, 1f, 0.27f, 0.78f, 0.57f, 0.27f, 1f)
+            draw(tableRim, x, 3.31f, -3.42f, 0.20f, 1f, 0.20f, 0.40f, 0.19f, 0.09f, 1f)
+        }
+        // Raised concentric gold inlay on the table and carved furniture details.
+        draw(goldRing, 0f, 1.285f, 0f, 1.57f, 1f, 1.08f, 0.86f, 0.66f, 0.34f, 1f)
+        for (x in listOf(-0.55f, 0.55f)) {
+            draw(makeCylinder(0.035f, 0.012f, 24), x, 1.30f, 0f, 1f, 1f, 1f, 0.95f, 0.77f, 0.43f, 1f)
+        }
+
         // Traditional arched niche and colored stained-glass panels.
         draw(cube, 0f, 2.0f, -3.68f, 1.65f, 1.55f, 0.06f, if (timberHouse) 0.28f else 0.10f, if (timberHouse) 0.12f else 0.25f, if (timberHouse) 0.09f else 0.22f, 1f)
         // Carved timber pilasters framing the alcove, with stepped bases and gilded capitals.
@@ -444,6 +471,40 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
             GLES20.glGetProgramiv(it, GLES20.GL_LINK_STATUS, status, 0)
             check(status[0] == 1) { GLES20.glGetProgramInfoLog(it) }
         }
+    }
+
+    private fun makeArchBand(outerRadius: Float, innerRadius: Float, halfDepth: Float, segments: Int): Mesh {
+        val positions = ArrayList<Float>()
+        val normals = ArrayList<Float>()
+        fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float) {
+            positions.add(x); positions.add(y); positions.add(z)
+            normals.add(nx); normals.add(ny); normals.add(nz)
+        }
+        // Curved crown: front and rear surfaces, plus the outer and inner curved walls.
+        for (i in 0 until segments) {
+            val a0 = Math.PI * i / segments
+            val a1 = Math.PI * (i + 1) / segments
+            val o0x = (kotlin.math.cos(a0) * outerRadius).toFloat()
+            val o0y = (kotlin.math.sin(a0) * outerRadius).toFloat()
+            val o1x = (kotlin.math.cos(a1) * outerRadius).toFloat()
+            val o1y = (kotlin.math.sin(a1) * outerRadius).toFloat()
+            val i0x = (kotlin.math.cos(a0) * innerRadius).toFloat()
+            val i0y = (kotlin.math.sin(a0) * innerRadius).toFloat()
+            val i1x = (kotlin.math.cos(a1) * innerRadius).toFloat()
+            val i1y = (kotlin.math.sin(a1) * innerRadius).toFloat()
+            // Front face.
+            vertex(o0x,o0y,halfDepth,0f,0f,1f); vertex(i0x,i0y,halfDepth,0f,0f,1f); vertex(i1x,i1y,halfDepth,0f,0f,1f)
+            vertex(o0x,o0y,halfDepth,0f,0f,1f); vertex(i1x,i1y,halfDepth,0f,0f,1f); vertex(o1x,o1y,halfDepth,0f,0f,1f)
+            // Back face.
+            vertex(o0x,o0y,-halfDepth,0f,0f,-1f); vertex(i1x,i1y,-halfDepth,0f,0f,-1f); vertex(i0x,i0y,-halfDepth,0f,0f,-1f)
+            vertex(o0x,o0y,-halfDepth,0f,0f,-1f); vertex(o1x,o1y,-halfDepth,0f,0f,-1f); vertex(i1x,i1y,-halfDepth,0f,0f,-1f)
+            // Extruded outer curved wall.
+            val nx0 = kotlin.math.cos(a0).toFloat(); val ny0 = kotlin.math.sin(a0).toFloat()
+            val nx1 = kotlin.math.cos(a1).toFloat(); val ny1 = kotlin.math.sin(a1).toFloat()
+            vertex(o0x,o0y,-halfDepth,nx0,ny0,0f); vertex(o1x,o1y,-halfDepth,nx1,ny1,0f); vertex(o1x,o1y,halfDepth,nx1,ny1,0f)
+            vertex(o0x,o0y,-halfDepth,nx0,ny0,0f); vertex(o1x,o1y,halfDepth,nx1,ny1,0f); vertex(o0x,o0y,halfDepth,nx0,ny0,0f)
+        }
+        return mesh(positions, normals)
     }
 
     private fun makeCube(): Mesh {
