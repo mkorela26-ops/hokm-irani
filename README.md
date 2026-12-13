@@ -42,3 +42,16 @@ AI capability status: `/api/v1/ai/status`
 ## Latest gameplay update
 - The complete 13-card hand remains visible throughout a trick.
 - Cards that cannot legally follow the led suit are dimmed and cannot be selected.
+
+
+## Guarded autonomous maintenance agent
+
+A scheduled GitHub Actions agent can review a bounded set of Kotlin/game source files every six hours, propose at most one small improvement, run unit tests, and open a pull request. It never merges or publishes changes automatically.
+
+To enable AI proposals, configure these repository settings:
+
+1. **Settings → Secrets and variables → Actions → New repository secret**: add `OPENAI_API_KEY`.
+2. **Settings → Secrets and variables → Actions → Variables → New repository variable**: add `OPENAI_MODEL` with a model name enabled for your OpenAI API account.
+3. Open **Actions → Autonomous Maintenance Agent → Run workflow** for the first manual run.
+
+The agent is intentionally restricted to selected source/test/documentation paths. Review every proposed diff and test result before merging. API usage may incur charges under the API account; ChatGPT subscriptions do not include API credits.
