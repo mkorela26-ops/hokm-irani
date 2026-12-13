@@ -810,9 +810,20 @@ class MainActivity : Activity() {
             // Player 0 is seated at the bottom; player 2 is opposite at the top.
             val startX = when (player) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
             val startY = when (player) { 0 -> root.height*.28f; 2 -> -root.height*.28f; else -> 0f }
-            val offsets = listOf(-dp(15).toFloat() to -dp(5).toFloat(), dp(15).toFloat() to -dp(5).toFloat(), -dp(8).toFloat() to dp(8).toFloat(), dp(8).toFloat() to dp(8).toFloat())
-            val target = offsets[position.coerceIn(0,3)]
-            cardView.translationX=startX; cardView.translationY=startY; cardView.scaleX=.82f; cardView.scaleY=.82f
+            // Use a compact 2x2 landing grid instead of stacking four cards
+            // almost on the same pixel. The slots remain centered on the table.
+            val offsets = arrayOf(
+                -dp(29).toFloat() to -dp(39).toFloat(),
+                dp(29).toFloat() to -dp(39).toFloat(),
+                -dp(29).toFloat() to dp(39).toFloat(),
+                dp(29).toFloat() to dp(39).toFloat()
+            )
+            val target = offsets[position.coerceIn(0, 3)]
+            cardView.translationX = startX
+            cardView.translationY = startY
+            cardView.scaleX = .78f
+            cardView.scaleY = .78f
+            cardView.elevation = dp(12 + position).toFloat()
             val startRotation = if (player % 2 == 0) 3f else -3f
             cardView.rotation = startRotation
             android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
@@ -823,8 +834,8 @@ class MainActivity : Activity() {
                     val arc = -kotlin.math.sin(Math.PI * t).toFloat() * dp(24)
                     cardView.translationX = startX + (target.first - startX) * t
                     cardView.translationY = startY + (target.second - startY) * t + arc
-                    cardView.scaleX = .82f + .18f * t
-                    cardView.scaleY = .82f + .18f * t
+                    cardView.scaleX = .78f + .22f * t
+                    cardView.scaleY = .78f + .22f * t
                     cardView.rotation = startRotation * (1f - t) + (if (player % 2 == 0) -3f else 3f) * t
                 }
                 addListener(object : android.animation.AnimatorListenerAdapter() {
