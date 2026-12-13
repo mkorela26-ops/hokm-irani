@@ -676,20 +676,27 @@ class MainActivity : Activity() {
                     scaleY = 0.82f
                 }
                 frame.addView(cardBack, FrameLayout.LayoutParams(dp(52), dp(76), Gravity.CENTER))
-                // Spread dealt cards far enough apart to remain individually
-                // recognizable on both horizontal and vertical seats.
-                // The old 9dp step left 52x76dp card backs almost completely stacked.
-                val fanOffset = (seatCardIndex - 3.5f) * dp(22).toFloat()
+                // Center each hand using its actual size: the opening deal has five
+                // cards per seat, while the second animation has eight. A fixed
+                // 3.5-card origin shifted the five-card fan to one side.
+                val cardsPerSeat = (cardCount + 3) / 4
+                val centeredIndex = seatCardIndex - (cardsPerSeat - 1) / 2f
+                // Horizontal seats use nearly card-width spacing; side seats use a
+                // tighter vertical fan so all cards stay inside the visible table.
+                val horizontalStep = minOf(dp(40).toFloat(), width / (cardsPerSeat + 1).toFloat())
+                val verticalStep = minOf(dp(32).toFloat(), height / (cardsPerSeat + 1).toFloat())
+                val horizontalFan = centeredIndex * horizontalStep
+                val verticalFan = centeredIndex * verticalStep
                 val dx = when (recipient) {
                     1 -> width * 0.30f
                     3 -> -width * 0.30f
-                    else -> fanOffset
+                    else -> horizontalFan
                 }
                 val dy = when (recipient) {
                     0 -> -height * 0.27f
                     2 -> height * 0.27f
-                    1 -> fanOffset * 0.90f
-                    else -> -fanOffset * 0.90f
+                    1 -> verticalFan
+                    else -> -verticalFan
                 }
                 cardBack.animate()
                     .translationX(dx).translationY(dy)
