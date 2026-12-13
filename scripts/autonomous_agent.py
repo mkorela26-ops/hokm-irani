@@ -6,7 +6,7 @@ ROOT = pathlib.Path.cwd()
 API_KEY = os.environ["GROQ_API_KEY"]
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 GITHUB_REPOSITORY = os.environ["GITHUB_REPOSITORY"]
-BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual")
+BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual") + "-attempt-" + os.environ.get("GITHUB_RUN_ATTEMPT", "1")
 
 ALLOWED = ("app/src/main/java/ir/hokm/irani/", "README.md")
 MAX_FILE = 14000
