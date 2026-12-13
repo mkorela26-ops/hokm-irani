@@ -676,9 +676,10 @@ class MainActivity : Activity() {
                     scaleY = 0.82f
                 }
                 frame.addView(cardBack, FrameLayout.LayoutParams(dp(52), dp(76), Gravity.CENTER))
-                // Fan each seat's incoming cards apart so the deal never
-                // leaves every card hidden in one identical landing position.
-                val fanOffset = (seatCardIndex - 3.5f) * dp(9).toFloat()
+                // Spread dealt cards far enough apart to remain individually
+                // recognizable on both horizontal and vertical seats.
+                // The old 9dp step left 52x76dp card backs almost completely stacked.
+                val fanOffset = (seatCardIndex - 3.5f) * dp(22).toFloat()
                 val dx = when (recipient) {
                     1 -> width * 0.30f
                     3 -> -width * 0.30f
@@ -687,8 +688,8 @@ class MainActivity : Activity() {
                 val dy = when (recipient) {
                     0 -> -height * 0.27f
                     2 -> height * 0.27f
-                    1 -> fanOffset * 0.55f
-                    else -> -fanOffset * 0.55f
+                    1 -> fanOffset * 0.90f
+                    else -> -fanOffset * 0.90f
                 }
                 cardBack.animate()
                     .translationX(dx).translationY(dy)
