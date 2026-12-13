@@ -5,8 +5,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.graphics.Color
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -108,7 +106,6 @@ private class RoomPreviewView(
 
 private class MotionCardView(context: android.content.Context, private val card: Card) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val royalFaces: Bitmap? by lazy(LazyThreadSafetyMode.NONE) { BitmapFactory.decodeResource(context.resources, R.drawable.royal_faces) }
     private val deckStyle = context.getSharedPreferences("hokm_game_settings", android.content.Context.MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
 
     private fun fill(canvas: Canvas, color: Int) { paint.style = Paint.Style.FILL; paint.color = color }
@@ -1474,21 +1471,7 @@ class MainActivity : Activity() {
             c.drawRoundRect(frame, cw*.10f, cw*.10f, p)
             p.style = Paint.Style.FILL
 
-            // Use the original Persian royal portraits supplied for this game.
-            // The sprite sheet contains King, Queen and Jack in three equal vertical panels.
-            val royalSheet = royalFaces
-            if (royalSheet != null && (card.rank == "K" || card.rank == "Q" || card.rank == "J")) {
-                val panel = when (card.rank) { "K" -> 0; "Q" -> 1; else -> 2 }
-                val source = android.graphics.Rect(panel * royalSheet.width / 3, 0, (panel + 1) * royalSheet.width / 3, royalSheet.height)
-                val target = RectF(cx-cw*.30f, cy-ch*.30f, cx+cw*.30f, cy+ch*.30f)
-                p.alpha = alpha
-                p.isFilterBitmap = true
-                c.drawBitmap(royalSheet, source, target, p)
-                p.alpha = 255
-                return
-            }
-
-            // Fallback portrait is retained for devices/resources where the artwork cannot load.
+            // Illustrated Persian court portrait: shoulders, face, hair and royal headwear.
             p.color = Color.argb(alpha, Color.red(robe), Color.green(robe), Color.blue(robe))
             val shoulders = RectF(cx-cw*.25f, cy+ch*.10f, cx+cw*.25f, cy+ch*.30f)
             c.drawRoundRect(shoulders, cw*.12f, cw*.12f, p)
