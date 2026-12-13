@@ -314,6 +314,10 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         drawChair(0f, -2.65f, -1f, 0f)
         drawChair(2.65f, 0f, 0f, 1f)
         drawChair(-2.65f, 0f, 0f, -1f)
+        // Three suspended Iranian lanterns: brass frames, colored glass panels and warm cores.
+        drawLantern(-2.45f, -1.35f, 0.95f)
+        drawLantern(0f, -1.65f, 1.0f)
+        drawLantern(2.45f, -1.35f, 0.90f)
         // Gold inlay rings on the tabletop.
         draw(makeCylinder(0.98f, 0.012f, 64), 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
         // A true curved 3D iwan frame: extruded arch mesh, not a flat painted arch.
@@ -397,6 +401,31 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
                 draw(cube, x, 4.32f, -3.10f, 0.07f, 0.12f, 0.32f, 0.84f, 0.72f, 0.51f, 1f)
             }
         }
+    }
+
+    private fun drawLantern(x: Float, z: Float, glow: Float) {
+        // Ceiling hook and chain.
+        draw(makeCylinder(0.035f, 0.22f, 16), x, 3.86f, z, 1f, 1f, 1f,
+            0.72f, 0.51f, 0.22f, 1f, 1f)
+        draw(makeCylinder(0.075f, 0.035f, 24), x, 3.58f, z, 1f, 1f, 1f,
+            0.83f, 0.65f, 0.32f, 1f, 1f)
+        // Faceted lantern body with a turquoise/amber glass core.
+        draw(makeCylinder(0.30f, 0.36f, 8), x, 3.18f, z, 1f, 1f, 1f,
+            0.055f * glow, 0.31f * glow, 0.28f * glow, 1f)
+        draw(makeCylinder(0.34f, 0.045f, 8), x, 3.55f, z, 1f, 1f, 1f,
+            0.78f, 0.57f, 0.25f, 1f, 1f)
+        draw(makeCylinder(0.34f, 0.045f, 8), x, 2.81f, z, 1f, 1f, 1f,
+            0.78f, 0.57f, 0.25f, 1f, 1f)
+        // Fine brass ribs around the eight-sided glass.
+        for (i in 0 until 8) {
+            val a = (2.0 * Math.PI * i / 8.0).toFloat()
+            val px = x + kotlin.math.cos(a) * 0.285f
+            val pz = z + kotlin.math.sin(a) * 0.285f
+            draw(cube, px, 3.18f, pz, 0.025f, 0.34f, 0.025f,
+                0.91f, 0.72f, 0.39f, 1f, 1f)
+        }
+        draw(makeCylinder(0.10f, 0.11f, 8), x, 2.67f, z, 1f, 1f, 1f,
+            0.78f, 0.55f, 0.24f, 1f, 1f)
     }
 
     private fun drawChair(x: Float, z: Float, faceZ: Float, faceX: Float) {
