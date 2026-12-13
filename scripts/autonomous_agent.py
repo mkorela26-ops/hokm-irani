@@ -8,7 +8,7 @@ MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 GITHUB_REPOSITORY = os.environ["GITHUB_REPOSITORY"]
 BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual")
 
-ALLOWED = ("app/src/main/java/ir/hokm/irani/", "app/src/test/", "README.md")
+ALLOWED = ("app/src/main/java/ir/hokm/irani/", "README.md")
 MAX_FILE = 14000
 MAX_CONTEXT = 9000
 
@@ -109,6 +109,8 @@ if not changes:
     sys.exit(0)
 
 item = changes[0]
+if not isinstance(item, dict):
+    raise SystemExit("Rejected: patch entry must be an object")
 path = item.get("path", "")
 old = item.get("old")
 new = item.get("new")
