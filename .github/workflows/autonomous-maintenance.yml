@@ -2,6 +2,11 @@ name: Autonomous Maintenance Agent
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/autonomous_agent.py'
+      - '.github/workflows/autonomous-maintenance.yml'
   schedule:
     - cron: '17 */6 * * *'
 
