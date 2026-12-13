@@ -646,6 +646,7 @@ class MainActivity : Activity() {
             val width = frame.width.toFloat()
             val height = frame.height.toFloat()
             var nextCard = 0
+            val dealtPerSeat = IntArray(4)
             var completed = false
 
             // Deal strictly one card at a time. Never start a second animation while
@@ -667,6 +668,7 @@ class MainActivity : Activity() {
 
                 val index = nextCard++
                 val recipient = (hakim + index) % 4
+                val seatCardIndex = dealtPerSeat[recipient]++
                 val cardBack = MotionCardBackView(this).apply {
                     elevation = dp(8).toFloat()
                     alpha = 0.96f
@@ -674,15 +676,19 @@ class MainActivity : Activity() {
                     scaleY = 0.82f
                 }
                 frame.addView(cardBack, FrameLayout.LayoutParams(dp(52), dp(76), Gravity.CENTER))
+                // Fan each seat's incoming cards apart so the deal never
+                // leaves every card hidden in one identical landing position.
+                val fanOffset = (seatCardIndex - 3.5f) * dp(9).toFloat()
                 val dx = when (recipient) {
                     1 -> width * 0.30f
                     3 -> -width * 0.30f
-                    else -> 0f
+                    else -> fanOffset
                 }
                 val dy = when (recipient) {
                     0 -> -height * 0.27f
                     2 -> height * 0.27f
-                    else -> 0f
+                    1 -> fanOffset * 0.55f
+                    else -> -fanOffset * 0.55f
                 }
                 cardBack.animate()
                     .translationX(dx).translationY(dy)
