@@ -738,7 +738,14 @@ class MainActivity : Activity() {
             topMargin = dp(15); bottomMargin = dp(8)
         })
 
-        val carousel = HorizontalScrollView(this).apply {
+        var stageButton: TextView? = null
+        val carousel = object : HorizontalScrollView(this) {
+            var stageChange: ((Int) -> Unit)? = null
+            override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
+                super.onScrollChanged(l, t, oldl, oldt)
+                stageChange?.invoke(if (l > cardWidth / 2) 1 else 0)
+            }
+        }.apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -807,7 +814,7 @@ class MainActivity : Activity() {
         }
         for (index in 0..1) {
             val card = stageCard(index)
-            val lp = LinearLayout.LayoutParams(cardWidth, dp(540))
+            val lp = LinearLayout.LayoutParams(cardWidth, dp(430))
             lp.setMargins(dp(7), 0, dp(7), 0)
             track.addView(card, lp)
         }
@@ -841,6 +848,19 @@ class MainActivity : Activity() {
             setOnClickListener {
                 if (selectedStage == 0) showRoomSetup()
                 else Toast.makeText(this, "برای باز کردن این مرحله به سطح ۳ نیاز دارید.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        stageButton = startButton
+        carousel.stageChange = { index ->
+            if (selectedStage != index) {
+                selectedStage = index
+                stageButton?.apply {
+                    text = if (index == 0) "شروع مسابقه" else "🔒  نیازمند رسیدن به سطح ۳"
+                    setTextColor(if (index == 0) Color.rgb(75, 39, 15) else Color.DKGRAY)
+                    background = if (index == 0)
+                        panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
+                    else panelBackground(Color.rgb(194, 194, 194), Color.rgb(103, 103, 108), Color.GRAY)
+                }
             }
         }
         page.addView(startButton, LinearLayout.LayoutParams(dp(280), dp(62)).apply {
