@@ -537,7 +537,7 @@ class MainActivity : Activity() {
                 setPadding(dp(4), dp(8), dp(4), dp(8)); setOnClickListener { action() }
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
         }
-        nav("🛒\nفروشگاه") { Toast.makeText(this, "فروشگاه به‌زودی فعال می‌شود.", Toast.LENGTH_SHORT).show() }
+        nav("🛒\nفروشگاه") { Toast.makeText(this@MainActivity, "فروشگاه به‌زودی فعال می‌شود.", Toast.LENGTH_SHORT).show() }
         nav("♠\nخانه") { showHome() }
         nav("♟♟\nبازی دوستانه") { showSetup() }
         page.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)))
@@ -749,7 +749,6 @@ class MainActivity : Activity() {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            fillViewport = false
         }
         val track = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -847,7 +846,7 @@ class MainActivity : Activity() {
             else panelBackground(Color.rgb(194, 194, 194), Color.rgb(103, 103, 108), Color.GRAY)
             setOnClickListener {
                 if (selectedStage == 0) showRoomSetup()
-                else Toast.makeText(this, "برای باز کردن این مرحله به سطح ۳ نیاز دارید.", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(this@MainActivity, "برای باز کردن این مرحله به سطح ۳ نیاز دارید.", Toast.LENGTH_SHORT).show()
             }
         }
         stageButton = startButton
