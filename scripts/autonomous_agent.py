@@ -3,8 +3,8 @@
 import json, os, pathlib, subprocess, sys, urllib.request
 
 ROOT = pathlib.Path.cwd()
-API_KEY = os.environ["OPENAI_API_KEY"]
-MODEL = os.environ["OPENAI_MODEL"]
+API_KEY = os.environ["OPENROUTER_API_KEY"]
+MODEL = os.environ.get("OPENROUTER_MODEL", "openrouter/free")
 GITHUB_REPOSITORY = os.environ["GITHUB_REPOSITORY"]
 BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual")
 
@@ -35,28 +35,31 @@ If no safe improvement is justified, return {"summary":"No safe change identifie
 Allowed paths are app/src/main/java/ir/hokm/irani/, app/src/test/, and README.md. Each file must be a complete replacement, not a patch. Maximum 3 files. Do not include markdown fences."""
 payload = {
     "model": MODEL,
-    "input": [
+    "messages": [
         {"role": "system", "content": instructions},
         {"role": "user", "content": "Review this repository snapshot and suggest one safe improvement.\n\n" + context}
     ],
-    "max_output_tokens": 7000
+    "max_tokens": 7000
 }
 req = urllib.request.Request(
-    "https://api.openai.com/v1/responses",
+    "https://openrouter.ai/api/v1/chat/completions",
     data=json.dumps(payload).encode(),
-    headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"},
+    headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json", "HTTP-Referer": "https://github.com/" + GITHUB_REPOSITORY, "X-Title": "Hokm Irani Maintenance Agent"},
     method="POST"
 )
 with urllib.request.urlopen(req, timeout=180) as response:
     result = json.loads(response.read())
-text_out = result.get("output_text")
-if not text_out:
-    chunks = []
-    for item in result.get("output", []):
-        for part in item.get("content", []):
-            if part.get("type") == "output_text":
-                chunks.append(part.get("text", ""))
-    text_out = "\n".join(chunks)
+choices = result.get("choices", [])
+if not choices:
+    raise SystemExit("Provider returned no completion choices")
+text_out = choices[0].get("message", {}).get("content", "")
+if isinstance(text_out, list):
+    text_out = "".join(part.get("text", "") for part in text_out if isinstance(part, dict))
+if not isinstance(text_out, str) or not text_out.strip():
+    raise SystemExit("Provider returned an empty completion")
+text_out = text_out.strip()
+if text_out.startswith("```"):
+    text_out = text_out.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
 proposal = json.loads(text_out)
 summary = str(proposal.get("summary", "Automated maintenance proposal"))[:180]
 changes = proposal.get("files", [])
