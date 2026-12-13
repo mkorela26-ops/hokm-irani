@@ -829,8 +829,25 @@ class MainActivity : Activity() {
             val offsets = listOf(-dp(15).toFloat() to -dp(5).toFloat(), dp(15).toFloat() to -dp(5).toFloat(), -dp(8).toFloat() to dp(8).toFloat(), dp(8).toFloat() to dp(8).toFloat())
             val target = offsets[position.coerceIn(0,3)]
             cardView.translationX=startX; cardView.translationY=startY; cardView.scaleX=.82f; cardView.scaleY=.82f
-            cardView.animate().translationX(target.first).translationY(target.second).scaleX(1f).scaleY(1f)
-                .rotation(if(player%2==0) -3f else 3f).setDuration(animationDuration(760L)).withEndAction { onComplete() }.start()
+            val startRotation = if (player % 2 == 0) 3f else -3f
+            cardView.rotation = startRotation
+            android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = animationDuration(760L)
+                interpolator = android.view.animation.LinearInterpolator()
+                addUpdateListener { animator ->
+                    val t = animator.animatedValue as Float
+                    val arc = -kotlin.math.sin(Math.PI * t).toFloat() * dp(24)
+                    cardView.translationX = startX + (target.first - startX) * t
+                    cardView.translationY = startY + (target.second - startY) * t + arc
+                    cardView.scaleX = .82f + .18f * t
+                    cardView.scaleY = .82f + .18f * t
+                    cardView.rotation = startRotation * (1f - t) + (if (player % 2 == 0) -3f else 3f) * t
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) { onComplete() }
+                })
+                start()
+            }
         }
     }
 
@@ -840,13 +857,40 @@ class MainActivity : Activity() {
         val targetX = when(winner) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
         // Collect the trick toward the actual winner's seat.
         val targetY = when(winner) { 0 -> root.height*.28f; 2 -> -root.height*.28f; else -> 0f }
-        var finished=0
-        playedCardViews.toList().forEachIndexed { index, view ->
-            view.animate().translationX(targetX).translationY(targetY).scaleX(.55f).scaleY(.55f).alpha(0f)
-                .setDuration(animationDuration(650L)).setStartDelay(index*animationDuration(35L)).withEndAction {
-                    root.removeView(view); finished++
-                    if(finished==4) { playedCardViews.clear(); onComplete() }
-                }.start()
+        val cards = playedCardViews.toList()
+        if (cards.isEmpty()) { onComplete(); return }
+        var finished = 0
+        cards.forEachIndexed { index, view ->
+            val startX = view.translationX
+            val startY = view.translationY
+            val startRotation = view.rotation
+            android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = animationDuration(650L)
+                startDelay = index * animationDuration(35L)
+                interpolator = android.view.animation.LinearInterpolator()
+                addUpdateListener { animator ->
+                    val t = animator.animatedValue as Float
+                    val arc = -kotlin.math.sin(Math.PI * t).toFloat() * dp(34)
+                    view.translationX = startX + (targetX - startX) * t
+                    view.translationY = startY + (targetY - startY) * t + arc
+                    view.rotation = startRotation * (1f - t) + (if (winner % 2 == 0) -8f else 8f) * t
+                    val scale = 1f - .45f * t
+                    view.scaleX = scale
+                    view.scaleY = scale
+                    view.alpha = 1f - t
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        root.removeView(view)
+                        finished++
+                        if (finished == cards.size) {
+                            playedCardViews.clear()
+                            onComplete()
+                        }
+                    }
+                })
+                start()
+            }
         }
     }
 
