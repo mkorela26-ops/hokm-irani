@@ -55,7 +55,7 @@ class HokmHandSimulationTest {
         assertEquals(52, observed.size)
         assertTrue(hands.all { it.isEmpty() })
         assertEquals(13, tricks.sum())
-        assertEquals(13, observed.size)
+        assertEquals(52, observed.size)
     }
 
     @Test fun completedHandScoreMustContainExactlyThirteenTricks() {
