@@ -104,6 +104,19 @@ private class RoomPreviewView(
     }
 }
 
+private object RoyalFaceAtlas {
+    @Volatile private var cached: android.graphics.Bitmap? = null
+
+    fun get(context: android.content.Context): android.graphics.Bitmap? {
+        cached?.let { return it }
+        return synchronized(this) {
+            cached ?: android.graphics.BitmapFactory.decodeResource(
+                context.resources, R.drawable.royal_faces
+            )?.also { cached = it }
+        }
+    }
+}
+
 private class MotionCardView(context: android.content.Context, private val card: Card) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val deckStyle = context.getSharedPreferences("hokm_game_settings", android.content.Context.MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
@@ -124,6 +137,22 @@ private class MotionCardView(context: android.content.Context, private val card:
     private fun portrait(canvas: Canvas, box: RectF, rank: String, ink: Int) {
         val w = box.width(); val h = box.height()
         val cx = box.centerX()
+        val atlas = RoyalFaceAtlas.get(context)
+        if (atlas != null) {
+            val faceIndex = when (rank) { "K" -> 0; "Q" -> 1; else -> 2 }
+            val source = android.graphics.Rect(
+                faceIndex * atlas.width / 3, 0,
+                (faceIndex + 1) * atlas.width / 3, atlas.height
+            )
+            fill(canvas, Color.WHITE)
+            canvas.drawBitmap(atlas, source, box, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = maxOf(1f, w * .012f)
+            paint.color = Color.rgb(190, 145, 67)
+            canvas.drawRoundRect(box, w * .025f, w * .025f, paint)
+            paint.style = Paint.Style.FILL
+            return
+        }
         val skin = Color.rgb(218, 164, 119)
         val shadowSkin = Color.rgb(153, 94, 67)
         val hair = if (rank == "Q") Color.rgb(39, 27, 31) else Color.rgb(48, 30, 24)
