@@ -48,13 +48,13 @@ AI capability status: `/api/v1/ai/status`
 
 A scheduled GitHub Actions agent can review a bounded set of Kotlin/game source files every six hours, propose at most one small improvement, run unit tests, and open a pull request. It never merges or publishes changes automatically.
 
-To use the free OpenRouter model router:
+To use OpenAI's open-weight GPT-OSS-120B model through Groq's free developer tier:
 
-1. Create a free account at https://openrouter.ai/ and create an API key at https://openrouter.ai/keys.
-2. In GitHub **Settings → Secrets and variables → Actions → New repository secret**, add `OPENROUTER_API_KEY` with that key.
-3. In **Settings → Secrets and variables → Actions → Variables → New repository variable**, add `OPENROUTER_MODEL` with the value `openrouter/free`.
+1. Create an account at https://console.groq.com/ and create an API key.
+2. In GitHub **Settings → Secrets and variables → Actions → New repository secret**, add `GROQ_API_KEY` with that key.
+3. In **Settings → Secrets and variables → Actions → Variables → New repository variable**, add `GROQ_MODEL` with the exact value `openai/gpt-oss-120b`.
 4. Open **Actions → Autonomous Maintenance Agent → Run workflow** for the first manual run.
 
-The `openrouter/free` router selects an available free model automatically. Free model usage is rate-limited (currently 20 requests/minute and 50 requests/day for free variants); availability and model quality can vary. Do not add credits or enable paid usage for this setup. The agent uses OpenRouter's OpenAI-compatible Chat Completions API.
+The agent calls Groq's OpenAI-compatible Chat Completions endpoint and defaults to `openai/gpt-oss-120b`. Free-tier rate limits and model availability are controlled by Groq and can change. Do not enable paid usage if you want to keep this setup free.
 
 The agent is intentionally restricted to selected source/test/documentation paths. Review every proposed diff and test result before merging. ChatGPT subscriptions and OpenRouter API usage are separate.
