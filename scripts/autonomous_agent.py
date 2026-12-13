@@ -13,7 +13,17 @@ MAX_FILE = 14000
 MAX_CONTEXT = 10000
 
 def run(*args, check=True):
-    return subprocess.run(args, cwd=ROOT, check=check, text=True, capture_output=True)
+    result = subprocess.run(args, cwd=ROOT, check=False, text=True, capture_output=True)
+    if check and result.returncode != 0:
+        print("COMMAND FAILED:", " ".join(args), file=sys.stderr)
+        if result.stdout.strip():
+            print("\n--- stdout ---\n" + result.stdout[-12000:], file=sys.stderr)
+        if result.stderr.strip():
+            print("\n--- stderr ---\n" + result.stderr[-12000:], file=sys.stderr)
+        raise subprocess.CalledProcessError(
+            result.returncode, args, output=result.stdout, stderr=result.stderr
+        )
+    return result
 
 tracked = run("git", "ls-files").stdout.splitlines()
 files = {}
