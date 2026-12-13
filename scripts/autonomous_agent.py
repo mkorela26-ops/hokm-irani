@@ -107,8 +107,11 @@ if not isinstance(proposal, dict):
     raise SystemExit("Model response must be a JSON object")
 summary = str(proposal.get("summary", "Automated maintenance proposal"))[:180]
 changes = proposal.get("files", [])
-if not isinstance(changes, list) or len(changes) > 1:
-    raise SystemExit("Rejected: only one small patch is allowed")
+if not isinstance(changes, list):
+    raise SystemExit("Rejected: files must be a JSON array")
+if len(changes) > 1:
+    print(f"Model proposed {len(changes)} patches; safely considering only the first.")
+    changes = changes[:1]
 if not changes:
     print(summary)
     sys.exit(0)
