@@ -377,7 +377,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         roomStyle = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 1)
-        showHome()
+        showSplash()
     }
 
     private fun base(): LinearLayout = LinearLayout(this).apply {
@@ -408,188 +408,141 @@ class MainActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 5, 0, 5) }
     }
 
+    private fun loungeBackground(): ImageView = ImageView(this).apply {
+        setImageResource(R.drawable.hokm_lounge)
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        contentDescription = "فضای سالن بازی با نور بنفش"
+    }
+
+    private fun showSplash() {
+        val root = FrameLayout(this)
+        root.addView(loungeBackground(), FrameLayout.LayoutParams(-1, -1))
+        root.addView(View(this).apply { setBackgroundColor(Color.argb(105, 13, 3, 25)) }, FrameLayout.LayoutParams(-1, -1))
+        val center = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        center.addView(TextView(this).apply {
+            text = "♠"; textSize = 58f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 91, 220)); setShadowLayer(22f, 0f, 0f, Color.rgb(255, 0, 190))
+        })
+        center.addView(TextView(this).apply {
+            text = "حُکم ایرانی"; textSize = 46f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); typeface = Typeface.create("serif", Typeface.BOLD)
+            setShadowLayer(18f, 0f, 0f, Color.rgb(245, 35, 205))
+        })
+        center.addView(TextView(this).apply {
+            text = "بازی اصیل، رقابت بی‌پایان"; textSize = 15f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(238, 210, 248)); setPadding(0, dp(12), 0, 0)
+        })
+        root.addView(center, FrameLayout.LayoutParams(-1, -1))
+        root.addView(TextView(this).apply {
+            text = "در حال ورود به دنیای حکم..."; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); setShadowLayer(8f, 0f, 0f, Color.MAGENTA)
+        }, FrameLayout.LayoutParams(-1, dp(64), Gravity.BOTTOM))
+        window.statusBarColor = Color.rgb(10, 4, 17)
+        window.navigationBarColor = Color.rgb(10, 4, 17)
+        setContentView(root)
+        animationHandler.postDelayed({ if (!isFinishing) showHome() }, 1500L)
+    }
+
     private fun showHome() {
-        window.statusBarColor = Color.rgb(13, 39, 31)
-        window.navigationBarColor = Color.rgb(13, 39, 31)
-        if (android.os.Build.VERSION.SDK_INT >= 23) {
-            window.decorView.systemUiVisibility = 0
+        window.statusBarColor = Color.rgb(14, 5, 25)
+        window.navigationBarColor = Color.rgb(14, 5, 25)
+        val root = FrameLayout(this)
+        root.addView(loungeBackground(), FrameLayout.LayoutParams(-1, -1))
+        root.addView(View(this).apply { setBackgroundColor(Color.argb(125, 13, 3, 25)) }, FrameLayout.LayoutParams(-1, -1))
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(8))
         }
-
-        val density = resources.displayMetrics.density
-        fun panelBackground(top: Int, bottom: Int, stroke: Int = Color.TRANSPARENT) =
-            android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(top, bottom)
-            ).apply {
-                cornerRadius = 22f * density
-                if (stroke != Color.TRANSPARENT) setStroke((1.2f * density).toInt(), stroke)
+        fun goldPanel() = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.rgb(65, 27, 83), Color.rgb(28, 12, 43))
+        ).apply { cornerRadius = dp(15).toFloat(); setStroke(dp(1), Color.rgb(221, 177, 91)) }
+        fun label(value: String, size: Float, color: Int = Color.WHITE) = TextView(this).apply {
+            text = value; textSize = size; setTextColor(color); gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = goldPanel(); setPadding(dp(10), dp(8), dp(10), dp(8))
+        }
+        top.addView(TextView(this).apply {
+            text = "☰"; textSize = 25f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 218, 132))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(111, 70, 28)); cornerRadius = dp(9).toFloat()
+                setStroke(dp(1), Color.rgb(255, 220, 137))
             }
-
-        fun sectionLabel(value: String): TextView = TextView(this).apply {
-            text = value
-            textSize = 14f
-            setTextColor(Color.rgb(226, 205, 157))
-            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setPadding(dp(4), dp(12), dp(4), dp(7))
+            setOnClickListener { showGameSettings() }
+        }, LinearLayout.LayoutParams(dp(48), dp(44)))
+        val topInfo = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
+        topInfo.addView(label("♠  امتیاز  " + getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getInt("matches_won", 0), 13f, Color.rgb(255, 224, 159)), LinearLayout.LayoutParams(0, dp(40), 1f))
+        topInfo.addView(label("🪙  سکه", 13f, Color.rgb(255, 224, 159)), LinearLayout.LayoutParams(0, dp(40), 1f))
+        top.addView(topInfo)
+        page.addView(top, LinearLayout.LayoutParams(-1, dp(62)))
 
-        fun menuTile(symbol: String, heading: String, detail: String, action: () -> Unit): LinearLayout {
+        val profile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = goldPanel(); setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(18); bottomMargin = dp(12) }
+        }
+        profile.addView(TextView(this).apply {
+            text = "♔"; textSize = 29f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 218, 130))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.rgb(73, 35, 75)); setStroke(dp(2), Color.rgb(216, 167, 83))
+            }
+        }, LinearLayout.LayoutParams(dp(54), dp(54)))
+        val identity = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, 0, 0); layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+        }
+        identity.addView(label(currentPlayerName(), 16f))
+        identity.addView(label(playerStatsSummary(), 10f, Color.rgb(235, 206, 164)))
+        profile.addView(identity)
+        profile.addView(label("★", 27f, Color.rgb(255, 202, 52)))
+        page.addView(profile)
+
+        page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        fun gameTile(symbol: String, heading: String, sub: String, action: () -> Unit) {
             val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                background = panelBackground(Color.rgb(34, 76, 57), Color.rgb(23, 55, 42), Color.argb(95, 220, 183, 112))
-                isClickable = true
-                isFocusable = true
-                elevation = dp(2).toFloat()
-                setOnClickListener { action() }
-                layoutParams = LinearLayout.LayoutParams(-1, dp(76)).apply {
-                    setMargins(0, dp(5), 0, dp(5))
-                }
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.rgb(93, 25, 117), Color.rgb(43, 13, 63))
+                ).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(2), Color.rgb(190, 83, 221)) }
+                elevation = dp(5).toFloat(); setPadding(dp(15), dp(10), dp(15), dp(10))
+                isClickable = true; isFocusable = true; setOnClickListener { action() }
             }
-            val icon = TextView(this).apply {
-                text = symbol
-                textSize = 27f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(239, 204, 129))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(Color.argb(35, 235, 194, 112))
-                }
-                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
-            }
-            val labels = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            }
-            labels.addView(TextView(this).apply {
-                text = heading
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            })
-            labels.addView(TextView(this).apply {
-                text = detail
-                textSize = 11f
-                setTextColor(Color.rgb(194, 211, 198))
-                setPadding(0, dp(3), 0, 0)
-            })
-            tile.addView(icon)
-            tile.addView(labels)
-            tile.addView(TextView(this).apply {
-                text = "‹"
-                textSize = 25f
-                setTextColor(Color.rgb(220, 183, 112))
-                gravity = Gravity.CENTER
-            }, LinearLayout.LayoutParams(dp(24), -1))
-            return tile
+            tile.addView(label(symbol, 30f, Color.rgb(255, 221, 153)), LinearLayout.LayoutParams(dp(66), dp(60)))
+            val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), 0, 0, 0) }
+            words.addView(label(heading, 19f, Color.rgb(255, 220, 155)))
+            words.addView(label(sub, 11f, Color.rgb(231, 207, 240)))
+            tile.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+            page.addView(tile, LinearLayout.LayoutParams(-1, dp(82)).apply { setMargins(dp(10), dp(10), dp(10), dp(10)) })
         }
+        gameTile("♛  VS", "بازی آنلاین", "رقابت با بازیکنان دیگر") { showSetup() }
+        gameTile("♙  ♠", "بازی تک‌نفره", "بازی با هوش مصنوعی") { showSetup() }
+        page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
 
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(18), dp(18), dp(18), dp(28))
-            layoutParams = android.widget.ScrollView.LayoutParams(-1, -2)
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = goldPanel(); setPadding(dp(4), dp(7), dp(4), dp(7))
         }
-
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(20), dp(22), dp(20), dp(22))
-            background = panelBackground(Color.rgb(48, 91, 67), Color.rgb(20, 48, 37), Color.rgb(198, 157, 83))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
+        fun nav(text: String, action: () -> Unit) {
+            bottom.addView(label(text, 12f, Color.rgb(244, 211, 151)).apply {
+                setPadding(dp(4), dp(8), dp(4), dp(8)); setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, dp(48), 1f))
         }
-        hero.addView(TextView(this).apply {
-            text = "♠     ♥     ♣     ♦"
-            textSize = 25f
-            setTextColor(Color.rgb(239, 203, 125))
-            gravity = Gravity.CENTER
-            letterSpacing = 0.08f
-        })
-        hero.addView(TextView(this).apply {
-            text = "حُکم ایرانی"
-            textSize = 34f
-            setTextColor(Color.rgb(255, 239, 204))
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("serif", Typeface.BOLD)
-            setShadowLayer(5f, 0f, 2f, Color.BLACK)
-            setPadding(0, dp(5), 0, dp(2))
-        })
-        hero.addView(TextView(this).apply {
-            text = "یک دورهمی اصیل، پای یک میز ایرانی"
-            textSize = 13f
-            setTextColor(Color.rgb(224, 213, 185))
-            gravity = Gravity.CENTER
-        })
-        hero.addView(TextView(this).apply {
-            text = "خوش آمدی، ${currentPlayerName()}"
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(13), 0, 0)
-        })
-        content.addView(hero)
-
-        val start = Button(this).apply {
-            text = "شروع بازی"
-            textSize = 19f
-            isAllCaps = false
-            setTextColor(Color.rgb(35, 43, 30))
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(246, 216, 151), Color.rgb(190, 137, 55))
-            ).apply { cornerRadius = 16f * density }
-            elevation = dp(4).toFloat()
-            setOnClickListener { showSetup() }
-            layoutParams = LinearLayout.LayoutParams(-1, dp(58)).apply {
-                setMargins(0, 0, 0, dp(12))
-            }
-        }
-        content.addView(start)
-
-        content.addView(sectionLabel("بازی و محیط"))
-        content.addView(menuTile("⌂", "انتخاب خانه و میز بازی", "حیاط ایرانی و پذیرایی سنتی",) {
-            startActivity(android.content.Intent(this, ThreeDimensionalRoomActivity::class.java))
-        })
-        content.addView(sectionLabel("شخصی‌سازی"))
-        content.addView(menuTile("♙", "پروفایل بازیکن", "نام و آمار مسابقه‌ها") { showPlayerProfile() })
-        content.addView(menuTile("▧", "طرح کارت‌های پاسور", "انتخاب یکی از سه دسته کارت") { showDeckStylePicker() })
-        content.addView(menuTile("⚙", "تنظیمات بازی", "سرعت پخش کارت و گزینه‌ها") { showGameSettings() })
-        content.addView(sectionLabel("راهنما و اتصال"))
-        content.addView(menuTile("؟", "راهنمای بازی", "قوانین و روش انجام حکم") { showHelp() })
-        content.addView(menuTile("◎", "وضعیت هوش مصنوعی", "بررسی ارتباط با سرویس بازی") { checkBackend() })
-
-        val stats = TextView(this).apply {
-            text = playerStatsSummary()
-            textSize = 13f
-            setTextColor(Color.rgb(237, 224, 194))
-            gravity = Gravity.CENTER
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = panelBackground(Color.rgb(28, 62, 47), Color.rgb(19, 45, 35), Color.argb(100, 197, 158, 91))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins(0, dp(15), 0, dp(8))
-            }
-        }
-        content.addView(stats)
-        content.addView(TextView(this).apply {
-            text = "حکم ایرانی  •  نسخه آزمایشی"
-            textSize = 11f
-            setTextColor(Color.rgb(156, 179, 161))
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, 0)
-        })
-
-        val scroll = android.widget.ScrollView(this).apply {
-            isFillViewport = true
-            clipToPadding = false
-            setBackgroundColor(Color.rgb(13, 39, 31))
-            addView(content)
-        }
-        setContentView(scroll)
+        nav("🛒\nفروشگاه") { Toast.makeText(this, "فروشگاه به‌زودی فعال می‌شود.", Toast.LENGTH_SHORT).show() }
+        nav("♠\nخانه") { showHome() }
+        nav("♟♟\nبازی دوستانه") { showSetup() }
+        page.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)))
+        root.addView(page, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
     }
 
     private fun showGameSettings() {
