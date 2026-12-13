@@ -493,11 +493,11 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
             val i1x = (kotlin.math.cos(a1) * innerRadius).toFloat()
             val i1y = (kotlin.math.sin(a1) * innerRadius).toFloat()
             // Front face.
-            vertex(o0x,o0y,halfDepth,0f,0f,1f); vertex(i0x,i0y,halfDepth,0f,0f,1f); vertex(i1x,i1y,halfDepth,0f,0f,1f)
-            vertex(o0x,o0y,halfDepth,0f,0f,1f); vertex(i1x,i1y,halfDepth,0f,0f,1f); vertex(o1x,o1y,halfDepth,0f,0f,1f)
+            vertex(o0x,o0y,halfDepth,0f,0f,1f); vertex(i1x,i1y,halfDepth,0f,0f,1f); vertex(i0x,i0y,halfDepth,0f,0f,1f)
+            vertex(o0x,o0y,halfDepth,0f,0f,1f); vertex(o1x,o1y,halfDepth,0f,0f,1f); vertex(i1x,i1y,halfDepth,0f,0f,1f)
             // Back face.
-            vertex(o0x,o0y,-halfDepth,0f,0f,-1f); vertex(i1x,i1y,-halfDepth,0f,0f,-1f); vertex(i0x,i0y,-halfDepth,0f,0f,-1f)
-            vertex(o0x,o0y,-halfDepth,0f,0f,-1f); vertex(o1x,o1y,-halfDepth,0f,0f,-1f); vertex(i1x,i1y,-halfDepth,0f,0f,-1f)
+            vertex(o0x,o0y,-halfDepth,0f,0f,-1f); vertex(i0x,i0y,-halfDepth,0f,0f,-1f); vertex(i1x,i1y,-halfDepth,0f,0f,-1f)
+            vertex(o0x,o0y,-halfDepth,0f,0f,-1f); vertex(i1x,i1y,-halfDepth,0f,0f,-1f); vertex(o1x,o1y,-halfDepth,0f,0f,-1f)
             // Extruded outer curved wall.
             val nx0 = kotlin.math.cos(a0).toFloat(); val ny0 = kotlin.math.sin(a0).toFloat()
             val nx1 = kotlin.math.cos(a1).toFloat(); val ny1 = kotlin.math.sin(a1).toFloat()
