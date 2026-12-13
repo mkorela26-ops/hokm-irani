@@ -37,15 +37,15 @@ jobs:
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
       - name: Verify agent credentials
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
         run: |
-          test -n "$OPENAI_API_KEY" || { echo "::error::Add OPENAI_API_KEY in repository Actions secrets."; exit 1; }
-          test -n "$OPENAI_MODEL" || { echo "::error::Set OPENAI_MODEL in repository Actions variables to a model available to your API account."; exit 1; }
+          test -n "$OPENROUTER_API_KEY" || { echo "::error::Add OPENROUTER_API_KEY in repository Actions secrets."; exit 1; }
+          test -n "$OPENROUTER_MODEL" || { echo "::error::Set OPENROUTER_MODEL in repository Actions variables to a model available on OpenRouter, e.g. openrouter/free."; exit 1; }
       - name: Run guarded maintenance agent
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
