@@ -8,7 +8,8 @@ on:
       - 'scripts/autonomous_agent.py'
       - '.github/workflows/autonomous-maintenance.yml'
   schedule:
-    - cron: '17 */6 * * *'
+    # Run the guarded coding agent every hour, around the clock (UTC).
+    - cron: '17 * * * *'
 
 permissions:
   contents: write
