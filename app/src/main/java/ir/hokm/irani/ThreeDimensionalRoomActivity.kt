@@ -140,6 +140,10 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
     private lateinit var archBand: Mesh
     private lateinit var column: Mesh
     private lateinit var goldRing: Mesh
+    private lateinit var lanternBody: Mesh
+    private lateinit var lanternCap: Mesh
+    private lateinit var lanternChain: Mesh
+    private lateinit var lanternRib: Mesh
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.10f, 0.075f, 0.055f, 1f)
@@ -263,6 +267,10 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         archBand = makeArchBand(1.0f, 0.82f, 0.12f, 48)
         column = makeCylinder(0.16f, 1.0f, 32)
         goldRing = makeCylinder(1.0f, 0.018f, 96)
+        lanternBody = makeCylinder(0.30f, 0.36f, 8)
+        lanternCap = makeCylinder(0.34f, 0.045f, 8)
+        lanternChain = makeCylinder(0.035f, 0.22f, 16)
+        lanternRib = makeCylinder(0.075f, 0.035f, 24)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -405,16 +413,16 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
 
     private fun drawLantern(x: Float, z: Float, glow: Float) {
         // Ceiling hook and chain.
-        draw(makeCylinder(0.035f, 0.22f, 16), x, 3.86f, z, 1f, 1f, 1f,
+        draw(lanternChain, x, 3.86f, z, 1f, 1f, 1f,
             0.72f, 0.51f, 0.22f, 1f, 1f)
-        draw(makeCylinder(0.075f, 0.035f, 24), x, 3.58f, z, 1f, 1f, 1f,
+        draw(lanternRib, x, 3.58f, z, 1f, 1f, 1f,
             0.83f, 0.65f, 0.32f, 1f, 1f)
         // Faceted lantern body with a turquoise/amber glass core.
-        draw(makeCylinder(0.30f, 0.36f, 8), x, 3.18f, z, 1f, 1f, 1f,
+        draw(lanternBody, x, 3.18f, z, 1f, 1f, 1f,
             0.055f * glow, 0.31f * glow, 0.28f * glow, 1f)
-        draw(makeCylinder(0.34f, 0.045f, 8), x, 3.55f, z, 1f, 1f, 1f,
+        draw(lanternCap, x, 3.55f, z, 1f, 1f, 1f,
             0.78f, 0.57f, 0.25f, 1f, 1f)
-        draw(makeCylinder(0.34f, 0.045f, 8), x, 2.81f, z, 1f, 1f, 1f,
+        draw(lanternCap, x, 2.81f, z, 1f, 1f, 1f,
             0.78f, 0.57f, 0.25f, 1f, 1f)
         // Fine brass ribs around the eight-sided glass.
         for (i in 0 until 8) {
@@ -424,7 +432,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
             draw(cube, px, 3.18f, pz, 0.025f, 0.34f, 0.025f,
                 0.91f, 0.72f, 0.39f, 1f, 1f)
         }
-        draw(makeCylinder(0.10f, 0.11f, 8), x, 2.67f, z, 1f, 1f, 1f,
+        draw(lanternBody, x, 2.67f, z, 1f, 1f, 1f,
             0.78f, 0.55f, 0.24f, 1f, 1f)
     }
 
