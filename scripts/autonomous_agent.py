@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Guarded scheduled coding agent. It can propose changes, never merge them."""
-import json, os, pathlib, subprocess, sys, urllib.request
+import json, os, pathlib, subprocess, sys, urllib.request, urllib.error
 
 ROOT = pathlib.Path.cwd()
 API_KEY = os.environ["GROQ_API_KEY"]
@@ -47,8 +47,16 @@ req = urllib.request.Request(
     headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"},
     method="POST"
 )
-with urllib.request.urlopen(req, timeout=180) as response:
-    result = json.loads(response.read())
+try:
+    with urllib.request.urlopen(req, timeout=180) as response:
+        result = json.loads(response.read())
+except urllib.error.HTTPError as error:
+    # Print the provider's structured error so permission/model issues are diagnosable.
+    details = error.read().decode("utf-8", errors="replace")[:4000]
+    print(f"Groq API returned HTTP {error.code} {error.reason}")
+    if details:
+        print("Provider response:", details)
+    raise SystemExit(1)
 choices = result.get("choices", [])
 if not choices:
     raise SystemExit("Provider returned no completion choices")
