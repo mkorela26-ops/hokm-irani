@@ -28,7 +28,7 @@ def run(*args, check=True):
 tracked = run("git", "ls-files").stdout.splitlines()
 files = {}
 for name in tracked:
-    if name.startswith(ALLOWED) and pathlib.Path(name).is_file():
+    if name.startswith(ALLOWED) and pathlib.Path(name).name != "BackendApi.kt" and pathlib.Path(name).is_file():
         try:
             content = pathlib.Path(name).read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
@@ -51,7 +51,7 @@ IMPORTANT: Return a SMALL SEARCH/REPLACE PATCH, never a complete file. This keep
 Return ONLY valid JSON with this exact shape:
 {"summary":"short description","files":[{"path":"existing/repo/file.kt","old":"exact existing snippet (1-8 lines)","new":"replacement snippet (1-8 lines)"}]}
 If no safe improvement is obvious, return {"summary":"No safe change identified","files":[]}.
-Rules: at most one file and one patch; old must be copied exactly from supplied source and occur exactly once; new must be concise; no new files, no tests, no dependencies, no credentials, no network calls, no telemetry, no workflows/build files, no generated/binary assets. Preserve existing behavior and Persian UI. Do not invent APIs or game rules. If a safe local patch cannot be made confidently, return an empty files array. JSON only, no markdown fences."""
+Rules: at most one file and one patch; old must be copied exactly from supplied source and occur exactly once; new must be concise; no new files, no tests, no dependencies, no credentials, no network calls, no telemetry, no workflows/build files, no generated/binary assets. Never edit BackendApi.kt, networking, serialization, or server integration. Prefer a tiny local UI or state-safety correction only when its surrounding code proves the fix. Preserve existing behavior and Persian UI. Do not invent APIs or game rules. If a safe local patch cannot be made confidently, return an empty files array. JSON only, no markdown fences."""
 payload = {
     "model": MODEL,
     "messages": [
