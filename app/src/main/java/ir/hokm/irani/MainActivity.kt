@@ -215,9 +215,30 @@ private class MotionCardView(context: android.content.Context, private val card:
         val ink=when(deckStyle) { 1 -> Color.rgb(226,190,112); 2 -> if(red) Color.rgb(137,42,45) else Color.rgb(42,91,65); else -> if(red) Color.rgb(184,35,43) else Color.rgb(28,48,72) }
         val paper=when(deckStyle) { 1 -> Color.rgb(20,22,26); 2 -> Color.rgb(232,237,221); else -> Color.rgb(255,252,242) }
         val frame=if(deckStyle==2) Color.rgb(57,105,76) else Color.rgb(194,139,53)
-        fill(canvas,paper); canvas.drawRoundRect(rect,w*.055f,w*.055f,paint)
-        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.018f; paint.color=frame
-        canvas.drawRoundRect(rect,w*.055f,w*.055f,paint)
+        // Layered stock edge, warm paper highlight and engraved double frame.
+        fill(canvas, Color.argb(45, 0, 0, 0))
+        canvas.drawRoundRect(RectF(rect.left + w*.008f, rect.top + h*.006f,
+            rect.right + w*.008f, rect.bottom + h*.006f), w*.06f, w*.06f, paint)
+        fill(canvas, paper)
+        canvas.drawRoundRect(rect, w*.055f, w*.055f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = maxOf(1f, w*.018f)
+        paint.color = frame
+        canvas.drawRoundRect(rect, w*.055f, w*.055f, paint)
+        paint.strokeWidth = maxOf(1f, w*.004f)
+        paint.color = if (deckStyle == 1) Color.rgb(104, 82, 48) else Color.rgb(235, 211, 159)
+        canvas.drawRoundRect(RectF(w*.055f,h*.035f,w*.945f,h*.965f),w*.045f,w*.045f,paint)
+        // Four small corner ornaments make the face feel like a printed deck,
+        // without obscuring rank, suit or pips at compact phone sizes.
+        paint.strokeWidth = maxOf(1f, w*.006f)
+        paint.color = frame
+        for (corner in 0..3) {
+            val x = if (corner % 2 == 0) w*.105f else w*.895f
+            val y = if (corner < 2) h*.075f else h*.925f
+            canvas.drawCircle(x, y, w*.022f, paint)
+            canvas.drawCircle(x, y, w*.010f, paint)
+        }
+        paint.style = Paint.Style.FILL
         if(deckStyle==2) {
             // Fine engraved banknote-style guilloche lines and oval medallion.
             paint.strokeWidth=maxOf(1f,w*.0025f); paint.color=Color.argb(75,45,91,65)
