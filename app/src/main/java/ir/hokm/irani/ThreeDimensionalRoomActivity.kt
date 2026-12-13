@@ -421,10 +421,27 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
             for (x in PAIR_WALL_X) {
                 draw(cube, x, 2.35f, -3.47f, 0.16f, 2.0f, 0.16f, 0.30f, 0.14f, 0.07f, 1f)
             }
+            // Deep stepped timber skirting and ceiling cornice give the old
+            // house a more convincing architectural frame.
+            draw(cube, 0f, 0.18f, -3.48f, 3.92f, 0.10f, 0.09f, 0.24f, 0.105f, 0.052f, 1f, 1f)
+            draw(cube, -3.98f, 0.18f, 0f, 0.09f, 0.10f, 3.42f, 0.24f, 0.105f, 0.052f, 1f, 1f)
+            draw(cube, 3.98f, 0.18f, 0f, 0.09f, 0.10f, 3.42f, 0.24f, 0.105f, 0.052f, 1f, 1f)
+            draw(cube, 0f, 4.12f, -3.50f, 3.95f, 0.09f, 0.12f, 0.68f, 0.43f, 0.19f, 1f, 1f)
+            for (x in PAIR_WALL_X) {
+                draw(cube, x, 4.10f, 0f, 0.09f, 0.09f, 3.40f, 0.68f, 0.43f, 0.19f, 1f, 1f)
+            }
         } else {
             // Qajar-inspired tiled reception room: turquoise tile dado, repeated
             // framed panels, a broad ceremonial iwan and a ribbed plaster ceiling.
             draw(cube, 0f, 0.78f, -3.57f, 4.0f, 0.72f, 0.055f, 0.035f, 0.30f, 0.28f, 1f)
+            // Fine grout lines make the turquoise dado read as individual
+            // hand-set tiles instead of a single flat color panel.
+            for (x in floatArrayOf(-3.5f, -2.8f, -2.1f, -1.4f, -0.7f, 0f, 0.7f, 1.4f, 2.1f, 2.8f, 3.5f)) {
+                draw(cube, x, 0.78f, -3.505f, 0.012f, 0.69f, 0.012f, 0.12f, 0.43f, 0.39f, 1f)
+            }
+            for (y in floatArrayOf(0.20f, 0.55f, 0.90f, 1.25f)) {
+                draw(cube, 0f, y, -3.505f, 3.94f, 0.012f, 0.012f, 0.12f, 0.43f, 0.39f, 1f)
+            }
             for (x in SIX_PANEL_X) {
                 draw(cube, x, 2.25f, -3.54f, 0.34f, 0.82f, 0.045f, 0.045f, 0.38f, 0.34f, 1f)
                 draw(cube, x, 2.25f, -3.48f, 0.27f, 0.68f, 0.018f, 0.11f, 0.49f, 0.43f, 1f)
