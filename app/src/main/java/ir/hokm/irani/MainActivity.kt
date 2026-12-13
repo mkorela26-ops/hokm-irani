@@ -922,7 +922,7 @@ class MainActivity : Activity() {
             val nonTrump = choices.filter { it.suit != trump }
             val candidates = nonTrump.ifEmpty { choices }
             val preferredSuit = candidates.groupBy { it.suit }
-                .maxByOrNull { (suit, _) -> aiMemory.leadScore(suit, choices) }
+                .maxByOrNull { (suit, _) -> aiMemory.leadScore(suit, candidates) }
                 ?.key
             return candidates.filter { it.suit == preferredSuit }.minByOrNull { it.power }!!
         }
@@ -936,7 +936,7 @@ class MainActivity : Activity() {
         }
         // If our partner is already winning, keep their card in control whenever possible.
         if (partnerAlreadyWinning) {
-            val safeKeepers = ranked.filter { it.second }
+            val safeKeepers = ranked.filter { it.first.second }
             if (safeKeepers.isNotEmpty()) {
                 return safeKeepers.minByOrNull { it.first.third }!!.first.first
             }
