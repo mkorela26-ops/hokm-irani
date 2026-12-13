@@ -42,7 +42,7 @@ instructions = """You are a cautious senior Android/Kotlin engineer maintaining 
 Inspect the supplied tracked source and propose at most ONE small, high-confidence improvement that fixes a demonstrable bug, adds a meaningful regression test, or improves reliability. Do not invent missing files or APIs. Preserve existing behavior and Persian UI. Never change game rules unless a bug is unambiguous. Never add dependencies, credentials, network calls, telemetry, ads, or modify workflows/build configuration. Do not touch generated/binary assets.
 Return ONLY valid JSON: {"summary":"short description","files":[{"path":"repo/relative/path","content":"COMPLETE new file content"}]}.
 If no safe improvement is justified, return {"summary":"No safe change identified","files":[]}.
-Allowed paths are app/src/main/java/ir/hokm/irani/, app/src/test/, and README.md. Each file must be a complete replacement, not a patch. Maximum 3 files. Do not include markdown fences."""
+Allowed paths are app/src/main/java/ir/hokm/irani/ and README.md. Do not create new files, including tests. Only modify paths that already exist in the supplied tracked snapshot. Each file must be a complete replacement, not a patch. Maximum 2 files. Do not include markdown fences."""
 payload = {
     "model": MODEL,
     "messages": [
@@ -96,6 +96,8 @@ for item in changes:
     content = item.get("content")
     if not isinstance(path, str) or not path.startswith(ALLOWED) or ".." in pathlib.PurePosixPath(path).parts:
         raise SystemExit("Rejected unsafe path: " + repr(path))
+    if path not in files:
+        raise SystemExit("Rejected new or untracked file: " + repr(path))
     if not isinstance(content, str) or len(content) > 30000:
         raise SystemExit("Rejected invalid file content")
     target = ROOT / path
