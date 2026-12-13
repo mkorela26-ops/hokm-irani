@@ -140,6 +140,8 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
     private lateinit var archBand: Mesh
     private lateinit var column: Mesh
     private lateinit var goldRing: Mesh
+    private lateinit var accentRing: Mesh
+    private lateinit var tableJewel: Mesh
     private lateinit var lanternBody: Mesh
     private lateinit var lanternCap: Mesh
     private lateinit var lanternChain: Mesh
@@ -268,6 +270,8 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         archBand = makeArchBand(1.0f, 0.82f, 0.12f, 48)
         column = makeCylinder(0.16f, 1.0f, 32)
         goldRing = makeCylinder(1.0f, 0.018f, 96)
+        accentRing = makeCylinder(0.98f, 0.012f, 64)
+        tableJewel = makeCylinder(0.035f, 0.012f, 24)
         lanternBody = makeCylinder(0.30f, 0.36f, 8)
         lanternCap = makeCylinder(0.34f, 0.045f, 8)
         lanternChain = makeCylinder(0.035f, 0.22f, 16)
@@ -329,7 +333,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         drawLantern(0f, -1.65f, 1.0f)
         drawLantern(2.45f, -1.35f, 0.90f)
         // Gold inlay rings on the tabletop.
-        draw(makeCylinder(0.98f, 0.012f, 64), 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
+        draw(accentRing, 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
         // A true curved 3D iwan frame: extruded arch mesh, not a flat painted arch.
         draw(archBand, 0f, 2.45f, -3.48f, 1.78f, 1.42f, 1f,
             if (timberHouse) 0.43f else 0.035f,
@@ -348,7 +352,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         // Raised concentric gold inlay on the table and carved furniture details.
         draw(goldRing, 0f, 1.285f, 0f, 1.57f, 1f, 1.08f, 0.86f, 0.66f, 0.34f, 1f)
         for (x in listOf(-0.55f, 0.55f)) {
-            draw(makeCylinder(0.035f, 0.012f, 24), x, 1.30f, 0f, 1f, 1f, 1f, 0.95f, 0.77f, 0.43f, 1f)
+            draw(tableJewel, x, 1.30f, 0f, 1f, 1f, 1f, 0.95f, 0.77f, 0.43f, 1f)
         }
 
         // Traditional arched niche and colored stained-glass panels.
