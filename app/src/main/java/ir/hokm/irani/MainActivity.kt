@@ -364,6 +364,7 @@ private class MotionCardBackView(context: android.content.Context) : View(contex
 }
 
 class MainActivity : Activity() {
+    private val aiMemory = HokmAiMemory()
     private val green = Color.rgb(18, 59, 43)
     private val gold = Color.rgb(194, 139, 53)
     private val suits = listOf("♠", "♥", "♦", "♣")
@@ -732,6 +733,7 @@ class MainActivity : Activity() {
     }
 
     private fun prepareDeal() {
+        aiMemory.reset()
         hands.forEach { it.clear() }
         val deck = DeckRules.createDeck(suits, ranks).shuffled()
         val openingDeal = DealRules.distribute(deck.take(20), hakim)
@@ -783,6 +785,7 @@ class MainActivity : Activity() {
         hands[player].remove(card)
         if (played.isEmpty()) leadSuit = card.suit
         played.add(player to card)
+        aiMemory.observe(card)
         turn = (turn + 1) % 4
         animatePlayedCard(player, card) {
             if (played.size < 4) {
@@ -919,7 +922,7 @@ class MainActivity : Activity() {
             val nonTrump = choices.filter { it.suit != trump }
             val candidates = nonTrump.ifEmpty { choices }
             val preferredSuit = candidates.groupBy { it.suit }
-                .maxWithOrNull(compareBy<Map.Entry<String, List<Card>>>({ it.value.size }, { it.value.maxOf { card -> card.power } }))
+                .maxByOrNull { (suit, _) -> aiMemory.leadScore(suit, choices) }
                 ?.key
             return candidates.filter { it.suit == preferredSuit }.minByOrNull { it.power }!!
         }
