@@ -63,7 +63,8 @@ internal fun createIranianRoomSurface(context: Context, roomStyle: Int): GLSurfa
         setEGLConfigChooser(MultisampleConfigChooser())
         preserveEGLContextOnPause = true
         setRenderer(renderer)
-        renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        // The room is static between gestures; avoid burning CPU on identical frames.
+        renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
         setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> { previousX = event.x; previousY = event.y; true }
@@ -72,7 +73,7 @@ internal fun createIranianRoomSurface(context: Context, roomStyle: Int): GLSurfa
                     val dy = event.y - previousY
                     previousX = event.x
                     previousY = event.y
-                    queueEvent { renderer.rotateCamera(dx, dy) }
+                    queueEvent { renderer.rotateCamera(dx, dy); requestRender() }
                     true
                 }
                 else -> true
