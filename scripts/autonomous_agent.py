@@ -10,7 +10,7 @@ BRANCH = "bot/maintenance-" + os.environ.get("GITHUB_RUN_ID", "manual")
 
 ALLOWED = ("app/src/main/java/ir/hokm/irani/", "app/src/test/", "README.md")
 MAX_FILE = 14000
-MAX_CONTEXT = 10000
+MAX_CONTEXT = 9000
 
 def run(*args, check=True):
     result = subprocess.run(args, cwd=ROOT, check=False, text=True, capture_output=True)
@@ -35,21 +35,30 @@ for name in tracked:
             continue
         if len(content) <= MAX_FILE:
             files[name] = content
-context = json.dumps(files, ensure_ascii=False)
-context = context[:MAX_CONTEXT]
+context_items = {}
+remaining = MAX_CONTEXT
+for name, source in files.items():
+    if remaining <= 0:
+        break
+    excerpt = source[:min(3500, remaining)]
+    context_items[name] = excerpt
+    remaining -= len(excerpt)
+context = json.dumps(context_items, ensure_ascii=False)
 
 instructions = """You are a cautious senior Android/Kotlin engineer maintaining the Hokm Irani card game.
-Inspect the supplied tracked source and propose at most ONE small, high-confidence improvement that fixes a demonstrable bug, adds a meaningful regression test, or improves reliability. Do not invent missing files or APIs. Preserve existing behavior and Persian UI. Never change game rules unless a bug is unambiguous. Never add dependencies, credentials, network calls, telemetry, ads, or modify workflows/build configuration. Do not touch generated/binary assets.
-Return ONLY valid JSON: {"summary":"short description","files":[{"path":"repo/relative/path","content":"COMPLETE new file content"}]}.
-If no safe improvement is justified, return {"summary":"No safe change identified","files":[]}.
-Allowed paths are app/src/main/java/ir/hokm/irani/ and README.md. Do not create new files, including tests. Only modify paths that already exist in the supplied tracked snapshot. Each file must be a complete replacement, not a patch. Maximum 2 files. Do not include markdown fences."""
+Inspect the supplied tracked source and propose at most ONE tiny, high-confidence bug fix.
+IMPORTANT: Return a SMALL SEARCH/REPLACE PATCH, never a complete file. This keeps the response short.
+Return ONLY valid JSON with this exact shape:
+{"summary":"short description","files":[{"path":"existing/repo/file.kt","old":"exact existing snippet (1-8 lines)","new":"replacement snippet (1-8 lines)"}]}
+If no safe improvement is obvious, return {"summary":"No safe change identified","files":[]}.
+Rules: at most one file and one patch; old must be copied exactly from supplied source and occur exactly once; new must be concise; no new files, no tests, no dependencies, no credentials, no network calls, no telemetry, no workflows/build files, no generated/binary assets. Preserve existing behavior and Persian UI. Do not invent APIs or game rules. If a safe local patch cannot be made confidently, return an empty files array. JSON only, no markdown fences."""
 payload = {
     "model": MODEL,
     "messages": [
         {"role": "system", "content": instructions},
         {"role": "user", "content": "Review this repository snapshot and suggest one safe improvement.\n\n" + context}
     ],
-    "max_tokens": 2200,
+    "max_tokens": 1200,
     "response_format": {"type": "json_object"}
 }
 req = urllib.request.Request(
@@ -93,24 +102,28 @@ if not isinstance(proposal, dict):
     raise SystemExit("Model response must be a JSON object")
 summary = str(proposal.get("summary", "Automated maintenance proposal"))[:180]
 changes = proposal.get("files", [])
-if not isinstance(changes, list) or len(changes) > 3:
-    raise SystemExit("Rejected: invalid proposal size")
+if not isinstance(changes, list) or len(changes) > 1:
+    raise SystemExit("Rejected: only one small patch is allowed")
 if not changes:
     print(summary)
     sys.exit(0)
 
-for item in changes:
-    path = item.get("path", "")
-    content = item.get("content")
-    if not isinstance(path, str) or not path.startswith(ALLOWED) or ".." in pathlib.PurePosixPath(path).parts:
-        raise SystemExit("Rejected unsafe path: " + repr(path))
-    if path not in files:
-        raise SystemExit("Rejected new or untracked file: " + repr(path))
-    if not isinstance(content, str) or len(content) > 30000:
-        raise SystemExit("Rejected invalid file content")
-    target = ROOT / path
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
+item = changes[0]
+path = item.get("path", "")
+old = item.get("old")
+new = item.get("new")
+if not isinstance(path, str) or not path.startswith(ALLOWED) or ".." in pathlib.PurePosixPath(path).parts:
+    raise SystemExit("Rejected unsafe path: " + repr(path))
+if path not in files:
+    raise SystemExit("Rejected new or untracked file: " + repr(path))
+if not isinstance(old, str) or not old.strip() or not isinstance(new, str) or len(old) > 1800 or len(new) > 1800:
+    raise SystemExit("Rejected invalid or oversized patch")
+original = files[path]
+if original.count(old) != 1:
+    raise SystemExit("Rejected patch: old snippet must match exactly once in " + path)
+updated = original.replace(old, new, 1)
+target = ROOT / path
+target.write_text(updated, encoding="utf-8")
 
 run("git", "config", "user.name", "hokm-maintenance-bot")
 run("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
