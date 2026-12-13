@@ -41,7 +41,7 @@ jobs:
           GROQ_MODEL: ${{ vars.GROQ_MODEL }}
         run: |
           test -n "$GROQ_API_KEY" || { echo "::error::Add GROQ_API_KEY in repository Actions secrets."; exit 1; }
-          test -n "$GROQ_MODEL" || { echo "::error::Set GROQ_MODEL in repository Actions variables to a model available on OpenRouter, openai/gpt-oss-120b."; exit 1; }
+          test -n "$GROQ_MODEL" || { echo "::error::Set GROQ_MODEL in repository Actions variables to a model available to your Groq project, for example openai/gpt-oss-120b."; exit 1; }
       - name: Run guarded maintenance agent
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
