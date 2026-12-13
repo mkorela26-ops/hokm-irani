@@ -673,7 +673,199 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private var selectedStage = 0
+
     private fun showSetup() {
+        window.statusBarColor = Color.rgb(14, 5, 25)
+        window.navigationBarColor = Color.rgb(14, 5, 25)
+        val density = resources.displayMetrics.density
+        val screenWidth = resources.displayMetrics.widthPixels
+        val cardWidth = (screenWidth * .70f).toInt()
+        val root = FrameLayout(this)
+        root.addView(loungeBackground(), FrameLayout.LayoutParams(-1, -1))
+        root.addView(View(this).apply {
+            setBackgroundColor(Color.argb(135, 10, 3, 24))
+        }, FrameLayout.LayoutParams(-1, -1))
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(8))
+        }
+        fun panelBackground(top: Int, bottom: Int, stroke: Int = Color.rgb(224, 179, 91)) =
+            android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(top, bottom)
+            ).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(1), stroke) }
+        fun txt(value: String, size: Float, color: Int = Color.WHITE) = TextView(this).apply {
+            text = value; textSize = size; gravity = Gravity.CENTER; setTextColor(color)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = panelBackground(Color.rgb(59, 27, 73), Color.rgb(25, 10, 38))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+        }
+        header.addView(txt("‹", 38f, Color.rgb(255, 220, 140)).apply {
+            background = panelBackground(Color.rgb(255, 226, 151), Color.rgb(189, 119, 36))
+            setTextColor(Color.rgb(75, 38, 17))
+            setOnClickListener { showHome() }
+        }, LinearLayout.LayoutParams(dp(48), dp(46)))
+        header.addView(txt("♠  ۰ / ۵۰۰", 16f, Color.rgb(255, 237, 199)),
+            LinearLayout.LayoutParams(0, dp(42), 1f))
+        header.addView(txt("🪙  ۲۰۰", 16f, Color.rgb(255, 224, 145)),
+            LinearLayout.LayoutParams(0, dp(42), 1f))
+        page.addView(header, LinearLayout.LayoutParams(-1, dp(58)))
+
+        val profile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = panelBackground(Color.rgb(104, 39, 121), Color.rgb(52, 17, 72))
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+        }
+        profile.addView(txt("♔", 27f, Color.rgb(255, 218, 132)).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.rgb(68, 34, 79)); setStroke(dp(2), Color.rgb(213, 160, 76))
+            }
+        }, LinearLayout.LayoutParams(dp(58), dp(58)))
+        val profileText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        profileText.addView(txt(currentPlayerName(), 15f))
+        profileText.addView(txt("★  سطح ۱     •     🏆  ۵۰", 11f, Color.rgb(255, 225, 160)))
+        profile.addView(profileText, LinearLayout.LayoutParams(0, -1, 1f))
+        page.addView(profile, LinearLayout.LayoutParams(-1, dp(76)).apply {
+            topMargin = dp(15); bottomMargin = dp(8)
+        })
+
+        val carousel = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            fillViewport = false
+        }
+        val track = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((screenWidth * .15f).toInt(), dp(12), (screenWidth * .15f).toInt(), dp(12))
+        }
+        fun stageCard(index: Int): LinearLayout {
+            val unlocked = index == 0
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(14), dp(14), dp(14), dp(12))
+                background = if (unlocked)
+                    panelBackground(Color.rgb(49, 18, 75), Color.rgb(22, 8, 39), Color.rgb(175, 83, 207))
+                else panelBackground(Color.rgb(38, 37, 43), Color.rgb(13, 14, 18), Color.rgb(100, 96, 106))
+                elevation = dp(8).toFloat()
+                isClickable = true
+                setOnClickListener {
+                    selectedStage = index
+                    showSetup()
+                }
+            }
+            card.addView(txt(if (unlocked) "تازه‌کار" else "مبتدی", 25f,
+                if (unlocked) Color.rgb(255, 216, 139) else Color.LTGRAY),
+                LinearLayout.LayoutParams(-1, dp(44)))
+            card.addView(txt(if (unlocked) "شرط برد: ۳" else "شرط برد: ۵", 17f,
+                if (unlocked) Color.rgb(244, 202, 255) else Color.LTGRAY).apply {
+                background = panelBackground(
+                    if (unlocked) Color.rgb(126, 53, 147) else Color.rgb(77, 74, 81),
+                    if (unlocked) Color.rgb(65, 29, 90) else Color.rgb(39, 39, 43),
+                    if (unlocked) Color.rgb(196, 120, 222) else Color.GRAY)
+            }, LinearLayout.LayoutParams(dp(190), dp(42)).apply { topMargin = dp(4) })
+
+            val art = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            }
+            val cards = txt(if (unlocked) "🂠  🂠  🂠" else "🂠  🂠  🂠", 48f,
+                if (unlocked) Color.rgb(255, 231, 183) else Color.GRAY)
+            art.addView(cards, FrameLayout.LayoutParams(-1, dp(105), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+            art.addView(txt(if (unlocked) "🏆" else "🔒", 76f,
+                if (unlocked) Color.rgb(230, 171, 83) else Color.LTGRAY),
+                FrameLayout.LayoutParams(-1, dp(125), Gravity.CENTER))
+            if (!unlocked) {
+                art.addView(txt("⭐  سطح لازم: ۳", 16f, Color.rgb(255, 222, 150)).apply {
+                    background = panelBackground(Color.rgb(76, 43, 87), Color.rgb(37, 24, 48), Color.GRAY)
+                }, FrameLayout.LayoutParams(-1, dp(44), Gravity.BOTTOM))
+            }
+            card.addView(art)
+            card.addView(txt("جوایز", 17f, Color.rgb(255, 222, 163)))
+            val rewards = if (unlocked) "🪙 +۱۵۰       ⭐ +۵۰\n♠ +۱۰۰"
+                else "🏆 +۱۰        🪙 +۴۰۰\n⭐ +۷۰        ♠ +۱۵۰"
+            card.addView(txt(rewards, 19f,
+                if (unlocked) Color.rgb(255, 230, 174) else Color.LTGRAY).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (unlocked) Color.argb(110, 75, 34, 91) else Color.argb(100, 50, 50, 55))
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), if (unlocked) Color.rgb(177, 111, 201) else Color.GRAY)
+                }
+                setPadding(dp(5), dp(8), dp(5), dp(8))
+            }, LinearLayout.LayoutParams(-1, dp(86)).apply { topMargin = dp(10) })
+            return card
+        }
+        for (index in 0..1) {
+            val card = stageCard(index)
+            val lp = LinearLayout.LayoutParams(cardWidth, dp(540))
+            lp.setMargins(dp(7), 0, dp(7), 0)
+            track.addView(card, lp)
+        }
+        carousel.addView(track)
+        page.addView(carousel, LinearLayout.LayoutParams(-1, 0, 1f))
+        carousel.post {
+            val offset = if (selectedStage == 0) 0 else cardWidth + dp(14)
+            carousel.smoothScrollTo(offset, 0)
+        }
+
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+        }
+        controls.addView(txt("❮", 30f, Color.rgb(255, 224, 143)).apply {
+            setOnClickListener { carousel.smoothScrollBy(-cardWidth, 0) }
+        }, LinearLayout.LayoutParams(dp(55), dp(52)))
+        controls.addView(txt(if (selectedStage == 0) "مرحله آزاد" else "مرحله قفل‌شده", 14f,
+            Color.rgb(245, 220, 255)), LinearLayout.LayoutParams(0, dp(52), 1f))
+        controls.addView(txt("❯", 30f, Color.rgb(255, 224, 143)).apply {
+            setOnClickListener { carousel.smoothScrollBy(cardWidth, 0) }
+        }, LinearLayout.LayoutParams(dp(55), dp(52)))
+        page.addView(controls)
+
+        val startButton = TextView(this).apply {
+            text = if (selectedStage == 0) "شروع مسابقه" else "🔒  نیازمند رسیدن به سطح ۳"
+            textSize = 19f; gravity = Gravity.CENTER
+            setTextColor(if (selectedStage == 0) Color.rgb(75, 39, 15) else Color.DKGRAY)
+            background = if (selectedStage == 0)
+                panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
+            else panelBackground(Color.rgb(194, 194, 194), Color.rgb(103, 103, 108), Color.GRAY)
+            setOnClickListener {
+                if (selectedStage == 0) showRoomSetup()
+                else Toast.makeText(this, "برای باز کردن این مرحله به سطح ۳ نیاز دارید.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        page.addView(startButton, LinearLayout.LayoutParams(dp(280), dp(62)).apply {
+            gravity = Gravity.CENTER; topMargin = dp(8); bottomMargin = dp(8)
+        })
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = panelBackground(Color.rgb(57, 25, 73), Color.rgb(24, 10, 38))
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
+        fun nav(text: String, action: () -> Unit) {
+            bottom.addView(txt(text, 12f, Color.rgb(238, 207, 151)).apply {
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }
+        nav("🛒\nفروشگاه") { Toast.makeText(this, "فروشگاه به‌زودی فعال می‌شود.", Toast.LENGTH_SHORT).show() }
+        nav("♠\nخانه") { showHome() }
+        nav("♟♟\nبازی دوستانه") { showRoomSetup() }
+        page.addView(bottom, LinearLayout.LayoutParams(-1, dp(66)))
+        root.addView(page, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+    }
+
+    private fun showRoomSetup() {
         val page = base()
         page.addView(title("انتخاب فضای بازی", 23f))
         val roomChoices = LinearLayout(this).apply {
@@ -684,7 +876,7 @@ class MainActivity : Activity() {
             val preview = RoomPreviewView(this, style, roomStyle == style) {
                 roomStyle = style
                 getSharedPreferences("hokm_game_settings", MODE_PRIVATE).edit().putInt("room_style", style).apply()
-                showSetup()
+                showRoomSetup()
             }
             val lp = LinearLayout.LayoutParams(0, dp(210), 1f)
             lp.setMargins(dp(5), dp(8), dp(5), dp(12))
@@ -695,11 +887,11 @@ class MainActivity : Activity() {
         val selectedDeck = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
         val deckNames = arrayOf("کلاسیک عاجی و طلایی", "مشکی و طلایی لوکس", "سبز حکاکی‌شده")
         page.addView(title("طرح کارت انتخاب‌شده: ${deckNames[selectedDeck]}", 15f))
-        page.addView(button("تغییر طرح کارت‌ها") { showDeckStylePicker(); showSetup() })
+        page.addView(button("تغییر طرح کارت‌ها") { showDeckStylePicker(); showRoomSetup() })
         page.addView(title("انتخاب مسابقه حکم", 27f))
         page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
-        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); chooseTrump() })
-        page.addView(button("بازگشت") { showHome() })
+        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
+        page.addView(button("بازگشت به مراحل") { showSetup() })
         setContentView(page)
     }
 
