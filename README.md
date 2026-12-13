@@ -48,10 +48,13 @@ AI capability status: `/api/v1/ai/status`
 
 A scheduled GitHub Actions agent can review a bounded set of Kotlin/game source files every six hours, propose at most one small improvement, run unit tests, and open a pull request. It never merges or publishes changes automatically.
 
-To enable AI proposals, configure these repository settings:
+To use the free OpenRouter model router:
 
-1. **Settings → Secrets and variables → Actions → New repository secret**: add `OPENAI_API_KEY`.
-2. **Settings → Secrets and variables → Actions → Variables → New repository variable**: add `OPENAI_MODEL` with a model name enabled for your OpenAI API account.
-3. Open **Actions → Autonomous Maintenance Agent → Run workflow** for the first manual run.
+1. Create a free account at https://openrouter.ai/ and create an API key at https://openrouter.ai/keys.
+2. In GitHub **Settings → Secrets and variables → Actions → New repository secret**, add `OPENROUTER_API_KEY` with that key.
+3. In **Settings → Secrets and variables → Actions → Variables → New repository variable**, add `OPENROUTER_MODEL` with the value `openrouter/free`.
+4. Open **Actions → Autonomous Maintenance Agent → Run workflow** for the first manual run.
 
-The agent is intentionally restricted to selected source/test/documentation paths. Review every proposed diff and test result before merging. API usage may incur charges under the API account; ChatGPT subscriptions do not include API credits.
+The `openrouter/free` router selects an available free model automatically. Free model usage is rate-limited (currently 20 requests/minute and 50 requests/day for free variants); availability and model quality can vary. Do not add credits or enable paid usage for this setup. The agent uses OpenRouter's OpenAI-compatible Chat Completions API.
+
+The agent is intentionally restricted to selected source/test/documentation paths. Review every proposed diff and test result before merging. ChatGPT subscriptions and OpenRouter API usage are separate.
