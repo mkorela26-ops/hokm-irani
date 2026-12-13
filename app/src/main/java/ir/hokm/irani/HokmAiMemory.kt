@@ -13,12 +13,31 @@ internal class HokmAiMemory {
         return (13 - known).coerceAtLeast(0)
     }
 
+    /**
+     * Counts higher cards of this suit that have not appeared publicly and are
+     * not in this AI's own hand. It never assumes anything about hidden hands.
+     */
+    fun unseenHigherCount(suit: String, power: Int, ownHand: List<Card>): Int {
+        val own = ownHand.asSequence()
+            .filter { it.suit == suit }
+            .map { it.power }
+            .toHashSet()
+        val publiclySeen = seen.asSequence()
+            .filter { it.suit == suit }
+            .map { it.power }
+            .toHashSet()
+        return (power + 1..12).count { it !in own && it !in publiclySeen }
+    }
+
     fun leadScore(suit: String, ownHand: List<Card>): Int {
         val suited = ownHand.filter { it.suit == suit }
         if (suited.isEmpty()) return Int.MIN_VALUE
         val topPower = suited.maxOf { it.power }
         val highCards = suited.count { it.power >= 10 }
-        return suited.size * 12 + highCards * 5 + topPower + unseenCount(suit, ownHand)
+        val higherUnseen = unseenHigherCount(suit, topPower, ownHand)
+        // Prefer long suits, honor cards, and a top card less likely to be beaten.
+        val controlBonus = (12 - higherUnseen).coerceAtLeast(0) * 2
+        return suited.size * 12 + highCards * 5 + topPower + controlBonus
     }
 
     fun seenCount(): Int = seen.size
