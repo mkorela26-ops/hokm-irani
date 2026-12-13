@@ -134,6 +134,15 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
     private val modelView = FloatArray(16)
     private val mvp = FloatArray(16)
     private val normalMatrix = FloatArray(16)
+    // Reused uniform buffers: never allocate lighting arrays in the render loop.
+    private val lightPositions = floatArrayOf(-2.8f, 3.2f, -1.8f, 2.6f, 3.0f, 1.4f, 0.0f, 2.8f, -3.0f)
+    private val lightColors = floatArrayOf(3.8f, 2.7f, 1.7f, 1.8f, 2.4f, 3.2f, 2.5f, 1.5f, 0.8f)
+    private val timberFloorColor = floatArrayOf(0.48f, 0.19f, 0.12f)
+    private val qajarFloorColor = floatArrayOf(0.29f, 0.34f, 0.29f)
+    private val timberRearWallColor = floatArrayOf(0.49f, 0.27f, 0.16f)
+    private val qajarRearWallColor = floatArrayOf(0.72f, 0.61f, 0.43f)
+    private val timberSideWallColor = floatArrayOf(0.57f, 0.36f, 0.23f)
+    private val qajarSideWallColor = floatArrayOf(0.48f, 0.39f, 0.29f)
     private lateinit var cube: Mesh
     private lateinit var tableTop: Mesh
     private lateinit var tableRim: Mesh
@@ -294,14 +303,12 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         val eyeY = 1.05f + kotlin.math.sin(cameraElevation) * 7.6f
         Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 1.05f, 0f, 0f, 1f, 0f)
         GLES20.glUniform3f(cameraPositionHandle, eyeX, eyeY, eyeZ)
-        val lightPositions = floatArrayOf(-2.8f, 3.2f, -1.8f, 2.6f, 3.0f, 1.4f, 0.0f, 2.8f, -3.0f)
-        val lightColors = floatArrayOf(3.8f, 2.7f, 1.7f, 1.8f, 2.4f, 3.2f, 2.5f, 1.5f, 0.8f)
         GLES20.glUniform3fv(lightPositionsHandle, 3, lightPositions, 0)
         GLES20.glUniform3fv(lightColorsHandle, 3, lightColors, 0)
         val timberHouse = roomStyle == 0
-        val floorColor = if (timberHouse) floatArrayOf(0.48f, 0.19f, 0.12f) else floatArrayOf(0.29f, 0.34f, 0.29f)
-        val rearWallColor = if (timberHouse) floatArrayOf(0.49f, 0.27f, 0.16f) else floatArrayOf(0.72f, 0.61f, 0.43f)
-        val sideWallColor = if (timberHouse) floatArrayOf(0.57f, 0.36f, 0.23f) else floatArrayOf(0.48f, 0.39f, 0.29f)
+        val floorColor = if (timberHouse) timberFloorColor else qajarFloorColor
+        val rearWallColor = if (timberHouse) timberRearWallColor else qajarRearWallColor
+        val sideWallColor = if (timberHouse) timberSideWallColor else qajarSideWallColor
         draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, floorColor[0], floorColor[1], floorColor[2], 1f, 1f)
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, rearWallColor[0], rearWallColor[1], rearWallColor[2], 1f)
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f)
