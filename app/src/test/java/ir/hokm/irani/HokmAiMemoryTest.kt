@@ -25,8 +25,8 @@ class HokmAiMemoryTest {
         memory.observe(Card("♣", "A", 12))
         val hand = listOf(Card("♣", "K", 11), Card("♣", "Q", 10))
         assertEquals(0, memory.unseenHigherCount("♣", 11, hand))
-        assertEquals(1, memory.unseenHigherCount("♣", 10, hand))
-        assertEquals(2, memory.unseenHigherCount("♣", 9, hand))
+        assertEquals(0, memory.unseenHigherCount("♣", 10, hand))
+        assertEquals(1, memory.unseenHigherCount("♣", 8, hand))
     }
 
     @Test fun resetStartsFreshHandMemory() {
