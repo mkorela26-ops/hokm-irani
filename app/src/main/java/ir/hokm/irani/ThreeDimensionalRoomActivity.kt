@@ -110,6 +110,23 @@ private class MultisampleConfigChooser : GLSurfaceView.EGLConfigChooser {
 }
 
 private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Renderer {
+    companion object {
+        private val PAIR_TABLE_X = floatArrayOf(0.92f, 0.92f)
+        private val PAIR_TABLE_Z = floatArrayOf(0.72f, 0.72f)
+        private val PAIR_COLUMN_X = floatArrayOf(2.05f, 2.05f)
+        private val PAIR_JEWEL_X = floatArrayOf(0.55f, 0.55f)
+        private val PAIR_PILASTER_X = floatArrayOf(1.88f, 1.88f)
+        private val FIVE_BEAM_X = floatArrayOf(3.2f, -1.6f, 0f, 1.6f, 3.2f)
+        private val PAIR_WINDOW_X = floatArrayOf(2.75f, 2.75f)
+        private val THREE_LATTICE_X = floatArrayOf(0.31f, 0f, 0.31f)
+        private val THREE_LATTICE_Y = floatArrayOf(.05f, 2.55f, 3.05f)
+        private val PAIR_WALL_X = floatArrayOf(3.65f, 3.65f)
+        private val PAIR_IWAN_X = floatArrayOf(2.2f, 2.2f)
+        private val PAIR_SIGNS = floatArrayOf(1f, 1f)
+        private val SIX_PANEL_X = floatArrayOf(3.25f, -2.35f, -1.45f, 1.45f, 2.35f, 3.25f)
+        private val FIVE_JOIST_Z = floatArrayOf(2.8f, -1.4f, 0f, 1.4f, 2.8f)
+    }
+
     private var program = 0
     private var positionHandle = 0
     private var normalHandle = 0
@@ -325,7 +342,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         draw(cube, 1.82f, 0.047f, 0f, 0.035f, 0.012f, 2.15f, 0.82f, 0.62f, 0.31f, 1f)
         // Carved table pedestal and four feet.
         draw(cube, 0f, 0.55f, 0f, 0.28f, 0.55f, 0.28f, 0.25f, 0.095f, 0.055f, 1f)
-        for (x in listOf(-0.92f, 0.92f)) for (z in listOf(-0.72f, 0.72f)) {
+        for (x in PAIR_TABLE_X) for (z in PAIR_TABLE_Z) {
             draw(cube, x, 0.34f, z, 0.13f, 0.34f, 0.13f, 0.22f, 0.075f, 0.04f, 1f)
         }
         draw(tableRim, 0f, 1.13f, 0f, 1.9f, 1f, 1.38f, 0.72f, 0.40f, 0.17f, 1f)
@@ -347,7 +364,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
             if (timberHouse) 0.20f else 0.34f,
             if (timberHouse) 0.10f else 0.31f, 1f, 1f)
         // Turned architectural columns with layered bases and capitals.
-        for (x in listOf(-2.05f, 2.05f)) {
+        for (x in PAIR_COLUMN_X) {
             draw(column, x, 2.12f, -3.42f, 1f, 1.05f, 1f,
                 if (timberHouse) 0.30f else 0.08f,
                 if (timberHouse) 0.13f else 0.34f,
@@ -358,14 +375,14 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         }
         // Raised concentric gold inlay on the table and carved furniture details.
         draw(goldRing, 0f, 1.285f, 0f, 1.57f, 1f, 1.08f, 0.86f, 0.66f, 0.34f, 1f)
-        for (x in listOf(-0.55f, 0.55f)) {
+        for (x in PAIR_JEWEL_X) {
             draw(tableJewel, x, 1.30f, 0f, 1f, 1f, 1f, 0.95f, 0.77f, 0.43f, 1f)
         }
 
         // Traditional arched niche and colored stained-glass panels.
         draw(cube, 0f, 2.0f, -3.68f, 1.65f, 1.55f, 0.06f, if (timberHouse) 0.28f else 0.10f, if (timberHouse) 0.12f else 0.25f, if (timberHouse) 0.09f else 0.22f, 1f)
         // Carved timber pilasters framing the alcove, with stepped bases and gilded capitals.
-        for (x in listOf(-1.88f, 1.88f)) {
+        for (x in PAIR_PILASTER_X) {
             draw(cube, x, 1.18f, -3.49f, 0.19f, 1.18f, 0.17f, 0.31f, 0.13f, 0.075f, 1f, 1f)
             draw(cube, x, 1.18f, -3.30f, 0.045f, 0.92f, 0.018f, 0.78f, 0.54f, 0.22f, 1f)
             draw(cube, x, 0.12f, -3.47f, 0.31f, 0.12f, 0.25f, 0.55f, 0.29f, 0.13f, 1f)
@@ -375,7 +392,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         // Layered cornice and warm timber ceiling beams add architectural depth.
         draw(cube, 0f, 4.35f, -3.56f, 4.0f, 0.10f, 0.22f, 0.35f, 0.17f, 0.09f, 1f, 1f)
         draw(cube, 0f, 4.18f, -3.55f, 3.85f, 0.035f, 0.24f, 0.76f, 0.51f, 0.22f, 1f)
-        for (x in listOf(-3.2f, -1.6f, 0f, 1.6f, 3.2f)) {
+        for (x in FIVE_BEAM_X) {
             draw(cube, x, 4.05f, -3.30f, 0.045f, 0.12f, 0.12f, 0.68f, 0.43f, 0.18f, 1f)
         }
         for (i in 0..3) {
@@ -386,39 +403,39 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         // Architecture differs by house, not just by its color palette.
         if (timberHouse) {
             // Old Iranian timber house: two tall wooden lattice windows.
-            for (x in listOf(-2.75f, 2.75f)) {
+            for (x in PAIR_WINDOW_X) {
                 draw(cube, x, 2.55f, -3.57f, 0.62f, 1.18f, 0.055f, 0.20f, 0.095f, 0.055f, 1f)
                 draw(cube, x, 2.55f, -3.49f, 0.49f, 1.04f, 0.025f, 0.12f, 0.31f, 0.35f, 1f)
-                for (offset in listOf(-0.31f, 0f, 0.31f)) {
+                for (offset in THREE_LATTICE_X) {
                     draw(cube, x + offset, 2.55f, -3.44f, 0.025f, 1.02f, 0.025f, 0.77f, 0.53f, 0.25f, 1f)
                 }
-                for (y in listOf(2.05f, 2.55f, 3.05f)) {
+                for (y in THREE_LATTICE_Y) {
                     draw(cube, x, y, -3.43f, 0.49f, 0.025f, 0.025f, 0.77f, 0.53f, 0.25f, 1f)
                 }
             }
             // Exposed timber ceiling joists and carved beam ends.
-            for (z in listOf(-2.8f, -1.4f, 0f, 1.4f, 2.8f)) {
+            for (z in FIVE_JOIST_Z) {
                 draw(cube, 0f, 4.35f, z, 4.0f, 0.075f, 0.11f, 0.31f, 0.15f, 0.075f, 1f)
             }
-            for (x in listOf(-3.65f, 3.65f)) {
+            for (x in PAIR_WALL_X) {
                 draw(cube, x, 2.35f, -3.47f, 0.16f, 2.0f, 0.16f, 0.30f, 0.14f, 0.07f, 1f)
             }
         } else {
             // Qajar-inspired tiled reception room: turquoise tile dado, repeated
             // framed panels, a broad ceremonial iwan and a ribbed plaster ceiling.
             draw(cube, 0f, 0.78f, -3.57f, 4.0f, 0.72f, 0.055f, 0.035f, 0.30f, 0.28f, 1f)
-            for (x in listOf(-3.25f, -2.35f, -1.45f, 1.45f, 2.35f, 3.25f)) {
+            for (x in SIX_PANEL_X) {
                 draw(cube, x, 2.25f, -3.54f, 0.34f, 0.82f, 0.045f, 0.045f, 0.38f, 0.34f, 1f)
                 draw(cube, x, 2.25f, -3.48f, 0.27f, 0.68f, 0.018f, 0.11f, 0.49f, 0.43f, 1f)
                 draw(cube, x, 2.25f, -3.45f, 0.035f, 0.62f, 0.018f, 0.84f, 0.70f, 0.43f, 1f)
             }
             // Wide raised iwan frame with layered turquoise and ivory bands.
-            for (x in listOf(-2.2f, 2.2f)) {
+            for (x in PAIR_IWAN_X) {
                 draw(cube, x, 2.30f, -3.43f, 0.14f, 1.55f, 0.16f, 0.05f, 0.31f, 0.29f, 1f)
                 draw(cube, x, 3.83f, -3.43f, 2.20f, 0.13f, 0.16f, 0.05f, 0.31f, 0.29f, 1f)
                 draw(cube, x, 3.66f, -3.39f, 0.11f, 0.045f, 0.12f, 0.82f, 0.69f, 0.46f, 1f)
             }
-            for (x in listOf(-3.2f, -1.6f, 0f, 1.6f, 3.2f)) {
+            for (x in FIVE_BEAM_X) {
                 draw(cube, x, 4.32f, -3.10f, 0.07f, 0.12f, 0.32f, 0.84f, 0.72f, 0.51f, 1f)
             }
         }
@@ -455,7 +472,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         val seatZ = if (side) 0.66f else 0.78f
         draw(cube, x, 0.68f, z, seatX, 0.11f, seatZ, 0.24f, 0.075f, 0.045f, 1f)
         draw(cube, x, 0.80f, z, seatX * 0.91f, 0.055f, seatZ * 0.91f, 0.40f, 0.075f, 0.10f, 1f, 3f)
-        for (sx in listOf(-1f, 1f)) for (sz in listOf(-1f, 1f)) {
+        for (sx in PAIR_SIGNS) for (sz in PAIR_SIGNS) {
             draw(cube, x + sx * (seatX * 0.78f), 0.34f, z + sz * (seatZ * 0.78f),
                 0.075f, 0.34f, 0.075f, 0.19f, 0.06f, 0.035f, 1f)
         }
@@ -468,7 +485,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         draw(cube, backX, 1.27f, backZ - faceZ * 0.055f - faceX * 0.055f,
             if (side) 0.045f else seatX * 0.76f, 0.43f,
             if (side) seatZ * 0.76f else 0.045f, 0.48f, 0.085f, 0.11f, 1f)
-        for (edge in listOf(-1f, 1f)) {
+        for (edge in PAIR_SIGNS) {
             val postX = backX + if (side) 0f else edge * seatX * 0.88f
             val postZ = backZ + if (side) edge * seatZ * 0.88f else 0f
             draw(cube, postX, 1.30f, postZ, 0.075f, 0.72f, 0.075f,
