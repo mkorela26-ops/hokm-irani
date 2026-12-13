@@ -20,6 +20,15 @@ class HokmAiMemoryTest {
         assertEquals(11, memory.unseenCount("♥", hand))
     }
 
+    @Test fun unseenHigherCountUsesOnlyPublicAndOwnInformation() {
+        val memory = HokmAiMemory()
+        memory.observe(Card("♣", "A", 12))
+        val hand = listOf(Card("♣", "K", 11), Card("♣", "Q", 10))
+        assertEquals(0, memory.unseenHigherCount("♣", 11, hand))
+        assertEquals(1, memory.unseenHigherCount("♣", 10, hand))
+        assertEquals(2, memory.unseenHigherCount("♣", 9, hand))
+    }
+
     @Test fun resetStartsFreshHandMemory() {
         val memory = HokmAiMemory()
         val card = Card("♦", "2", 0)
@@ -33,5 +42,12 @@ class HokmAiMemoryTest {
         val hand = listOf(Card("♠","A",12), Card("♠","K",11), Card("♠","5",3),
             Card("♥","Q",10), Card("♦","4",2))
         assertTrue(memory.leadScore("♠", hand) > memory.leadScore("♥", hand))
+    }
+
+    @Test fun knownAceMakesKingAControlledLead() {
+        val memory = HokmAiMemory()
+        memory.observe(Card("♠", "A", 12))
+        val hand = listOf(Card("♠", "K", 11), Card("♠", "4", 2))
+        assertEquals(0, memory.unseenHigherCount("♠", 11, hand))
     }
 }
