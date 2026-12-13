@@ -849,7 +849,7 @@ class MainActivity : Activity() {
             cardView.rotation = startRotation
             android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = animationDuration(760L)
-                interpolator = android.view.animation.LinearInterpolator()
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
                 addUpdateListener { animator ->
                     val t = animator.animatedValue as Float
                     val arc = -kotlin.math.sin(Math.PI * t).toFloat() * dp(24)
