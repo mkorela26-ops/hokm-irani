@@ -95,6 +95,7 @@ namespace HokmIrani.Core
 
             var playerSeen = new bool[PlayerCount];
             var cardIds = new HashSet<string>(StringComparer.Ordinal);
+            var cardFaces = new bool[4, 15];
             for (int i = 0; i < plays.Count; i++)
             {
                 var play = plays[i];
@@ -108,6 +109,9 @@ namespace HokmIrani.Core
                     throw new ArgumentException("Plays must follow clockwise turn order.", nameof(plays));
                 if (!cardIds.Add(play.Card.Id))
                     throw new ArgumentException("A card cannot be played twice in one trick.", nameof(plays));
+                if (cardFaces[(int)play.Card.Suit, play.Card.Rank])
+                    throw new ArgumentException("A card face cannot be played twice in one trick.", nameof(plays));
+                cardFaces[(int)play.Card.Suit, play.Card.Rank] = true;
             }
 
             CardSuit leadSuit = plays[0].Card.Suit;
