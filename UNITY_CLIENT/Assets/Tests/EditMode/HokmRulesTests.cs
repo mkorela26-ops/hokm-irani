@@ -1,0 +1,64 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using HokmIrani.Core;
+
+namespace HokmIrani.Tests
+{
+    public class HokmRulesTests
+    {
+        [Test]
+        public void StandardDeckContains52UniqueCards()
+        {
+            var deck = HokmRules.CreateStandardDeck();
+            Assert.AreEqual(52, deck.Count);
+            var ids = new HashSet<string>();
+            foreach (var card in deck) ids.Add(card.Id);
+            Assert.AreEqual(52, ids.Count);
+        }
+
+        [Test]
+        public void MustFollowLeadSuitWhenPossible()
+        {
+            var hand = new List<HokmCard>
+            {
+                new HokmCard("h-2", CardSuit.Hearts, 2),
+                new HokmCard("s-a", CardSuit.Spades, 14),
+                new HokmCard("c-8", CardSuit.Clubs, 8)
+            };
+            CollectionAssert.AreEqual(new[] { 0 }, HokmRules.GetLegalCardIndices(hand, CardSuit.Hearts));
+            Assert.IsFalse(HokmRules.CanPlayCard(hand, 1, CardSuit.Hearts));
+        }
+
+        [Test]
+        public void AnyCardIsLegalWhenPlayerCannotFollow()
+        {
+            var hand = new List<HokmCard>
+            {
+                new HokmCard("s-2", CardSuit.Spades, 2),
+                new HokmCard("c-a", CardSuit.Clubs, 14)
+            };
+            CollectionAssert.AreEqual(new[] { 0, 1 }, HokmRules.GetLegalCardIndices(hand, CardSuit.Hearts));
+        }
+
+        [Test]
+        public void TrumpBeatsHigherNonTrump()
+        {
+            var plays = new List<TrickPlay>
+            {
+                new TrickPlay(0, new HokmCard("h-a", CardSuit.Hearts, 14)),
+                new TrickPlay(1, new HokmCard("s-2", CardSuit.Spades, 2)),
+                new TrickPlay(2, new HokmCard("h-k", CardSuit.Hearts, 13)),
+                new TrickPlay(3, new HokmCard("c-a", CardSuit.Clubs, 14))
+            };
+            Assert.AreEqual(1, HokmRules.GetWinningPlayIndex(plays, CardSuit.Spades));
+        }
+
+        [Test]
+        public void MatchLengthMeansThreeOrSevenCompleteHands()
+        {
+            Assert.IsTrue(HokmRules.IsValidMatchLength(3));
+            Assert.IsTrue(HokmRules.IsValidMatchLength(7));
+            Assert.IsFalse(HokmRules.IsValidMatchLength(13));
+        }
+    }
+}
