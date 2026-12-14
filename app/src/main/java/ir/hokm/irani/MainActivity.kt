@@ -1,6 +1,8 @@
 package ir.hokm.irani
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -378,6 +380,7 @@ class MainActivity : Activity() {
     private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private var aiTurnPending = false
+    private val onlineLobby by lazy { OnlineLobbyClient(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -498,7 +501,7 @@ class MainActivity : Activity() {
             tile.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
             page.addView(tile, LinearLayout.LayoutParams(-1, dp(82)).apply { setMargins(dp(10), dp(10), dp(10), dp(10)) })
         }
-        gameTile("♛  VS", "بازی آنلاین", "رقابت با بازیکنان دیگر") { showSetup() }
+        gameTile("♛  VS", "بازی آنلاین", "ساخت اتاق خصوصی یا پیوستن با کد دعوت") { showOnlineMenu() }
         gameTile("♙  ♠", "بازی تک‌نفره", "بازی با هوش مصنوعی") { showSinglePlayerLobby() }
         page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
 
@@ -519,6 +522,193 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+
+
+    private fun onlineName(): String = currentPlayerName().trim().take(24).ifBlank { "بازیکن" }
+
+    private fun showOnlineMenu() {
+        if (!onlineLobby.hasSession()) {
+            showOnlineAuthDialog()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("بازی آنلاین")
+            .setItems(arrayOf("ساخت اتاق خصوصی", "ورود با کد دعوت", "خروج از حساب")) { _, which ->
+                when (which) {
+                    0 -> showCreateOnlineRoom()
+                    1 -> showJoinOnlineRoom()
+                    2 -> {
+                        onlineLobby.signOut()
+                        Toast.makeText(this, "از حساب خارج شدید", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("بستن", null)
+            .show()
+    }
+
+    private fun showOnlineAuthDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        val displayName = EditText(this).apply {
+            hint = "نام نمایشی"
+            setSingleLine(true)
+            setText(onlineName())
+        }
+        val email = EditText(this).apply {
+            hint = "ایمیل"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true)
+        }
+        val password = EditText(this).apply {
+            hint = "رمز عبور (حداقل ۶ نویسه)"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        form.addView(displayName)
+        form.addView(email)
+        form.addView(password)
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("ورود یا ساخت حساب")
+            .setMessage("برای ساخت اتاق و دعوت بازیکنان، ابتدا حساب کاربری بسازید یا وارد شوید.")
+            .setView(form)
+            .setPositiveButton("ورود", null)
+            .setNeutralButton("ثبت‌نام", null)
+            .setNegativeButton("انصراف", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val mail = email.text.toString().trim()
+                val pass = password.text.toString()
+                if (mail.isBlank() || pass.length < 6) {
+                    Toast.makeText(this, "ایمیل و رمز عبور معتبر وارد کنید", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                onlineLobby.signIn(mail, pass) { result ->
+                    runOnUiThread {
+                        result.onSuccess {
+                            dialog.dismiss()
+                            Toast.makeText(this, "ورود موفق بود", Toast.LENGTH_SHORT).show()
+                            showOnlineMenu()
+                        }.onFailure {
+                            Toast.makeText(this, it.message ?: "ورود ناموفق بود", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val mail = email.text.toString().trim()
+                val pass = password.text.toString()
+                val name = displayName.text.toString().trim().ifBlank { "بازیکن" }
+                if (mail.isBlank() || pass.length < 6) {
+                    Toast.makeText(this, "ایمیل و رمز عبور معتبر وارد کنید", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                onlineLobby.signUp(mail, pass, name) { result ->
+                    runOnUiThread {
+                        result.onSuccess { response ->
+                            if (response.optString("access_token").isNotBlank()) {
+                                dialog.dismiss()
+                                Toast.makeText(this, "حساب ساخته شد", Toast.LENGTH_SHORT).show()
+                                showOnlineMenu()
+                            } else {
+                                Toast.makeText(this, "حساب ساخته شد؛ ایمیل تأیید را بررسی کنید و سپس وارد شوید.", Toast.LENGTH_LONG).show()
+                            }
+                        }.onFailure {
+                            Toast.makeText(this, it.message ?: "ثبت‌نام ناموفق بود", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showCreateOnlineRoom() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("تعداد دست‌های مسابقه")
+            .setItems(arrayOf("سه‌دست", "هفت‌دست")) { _, which ->
+                val length = if (which == 0) 3 else 7
+                onlineLobby.createRoom(onlineName(), length) { result ->
+                    runOnUiThread {
+                        result.onSuccess { room -> showOnlineRoom(room.optString("room_code")) }
+                            .onFailure { Toast.makeText(this, it.message ?: "ساخت اتاق ناموفق بود", Toast.LENGTH_LONG).show() }
+                    }
+                }
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
+    }
+
+    private fun showJoinOnlineRoom() {
+        val codeInput = EditText(this).apply {
+            hint = "کد ۸ رقمی اتاق"
+            setSingleLine(true)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(8))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("پیوستن به اتاق")
+            .setView(codeInput)
+            .setPositiveButton("ورود") { _, _ ->
+                val code = codeInput.text.toString().trim().uppercase()
+                if (code.length != 8) {
+                    Toast.makeText(this, "کد اتاق باید ۸ کاراکتر باشد", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                onlineLobby.joinRoom(onlineName(), code) { result ->
+                    runOnUiThread {
+                        result.onSuccess { room -> showOnlineRoom(room.optString("room_code")) }
+                            .onFailure { Toast.makeText(this, it.message ?: "ورود به اتاق ناموفق بود", Toast.LENGTH_LONG).show() }
+                    }
+                }
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
+    }
+
+    private fun showOnlineRoom(roomCode: String) {
+        onlineLobby.lookupRoom(roomCode) { result ->
+            runOnUiThread {
+                result.onSuccess { room ->
+                    val players = room.optJSONArray("players")
+                    val occupied = mutableMapOf<Int, String>()
+                    if (players != null) {
+                        for (i in 0 until players.length()) {
+                            val player = players.optJSONObject(i) ?: continue
+                            occupied[player.optInt("seat")] = player.optString("display_name", "بازیکن")
+                        }
+                    }
+                    val seatLabels = (0..3).joinToString("\\n") { seat ->
+                        val direction = arrayOf("شما / صندلی اول", "صندلی دوم", "هم‌تیمی", "صندلی چهارم")[seat]
+                        val name = occupied[seat] ?: "در انتظار بازیکن"
+                        "$direction: $name"
+                    }
+                    val status = if (room.optString("status") == "active") {
+                        "هر چهار صندلی پر شده‌اند. اتصال نوبت‌ها و اجرای بازی آنلاین در مرحله بعد تکمیل می‌شود."
+                    } else {
+                        "در انتظار بازیکنان دیگر…"
+                    }
+                    val message = "کد دعوت: $roomCode\\nبازیکنان: ${room.optInt("player_count")}/4\\n\\n$seatLabels\\n\\n$status"
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("اتاق خصوصی حکم")
+                        .setMessage(message)
+                        .setPositiveButton("تازه‌سازی") { _, _ -> showOnlineRoom(roomCode) }
+                        .setNeutralButton("کپی کد") { _, _ ->
+                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("کد اتاق حکم", roomCode))
+                            Toast.makeText(this, "کد اتاق کپی شد", Toast.LENGTH_SHORT).show()
+                        }
+                        .setNegativeButton("بستن", null)
+                        .show()
+                }.onFailure {
+                    Toast.makeText(this, it.message ?: "دریافت اطلاعات اتاق ناموفق بود", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
 
     private fun showSinglePlayerLobby() {
         window.statusBarColor = Color.rgb(14, 5, 25)
