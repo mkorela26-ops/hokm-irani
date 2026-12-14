@@ -25,7 +25,7 @@ Recommended baseline:
 ## Migration sequence
 
 1. Preserve and test Kotlin rules and backend contracts.
-2. Establish C# deterministic rules and parity tests (this commit).
+2. Establish C# deterministic rules, seeded dealing, hand-state transitions and 3/7-hand match lifecycle tests.
 3. Add Unity scene/bootstrap, responsive UI and card/table presentation.
 4. Add room selection and production-quality 3D environments.
 5. Connect authenticated online sessions and server-authoritative game state.
@@ -38,7 +38,7 @@ Recommended baseline:
 - No overlapping or duplicated cards; stable card identity and deterministic layout.
 - No client-side reward grants or trusted client scoring.
 - 4 players, 52-card deck, 13 cards/player, 13 tricks/hand.
-- Follow-suit validation and trump resolution covered by automated tests.
+- Follow-suit validation, turn order, trick resolution, 13-trick hand completion and 3/7-hand match lifecycle covered by automated tests.
 - Match length means 3 or 7 complete hands, not tricks.
 - Quality tiers must scale GPU/CPU/memory use across supported Android devices.
 - Offline fallback for practice; network loss/reconnect must not corrupt a hand.
