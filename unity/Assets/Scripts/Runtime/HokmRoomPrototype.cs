@@ -95,14 +95,13 @@ namespace HokmIrani.UnityClient
 
             if (createDemoCards)
             {
-                for (int i = 0; i < 13; i++)
+                List<HokmCard> demoDeck = HokmCardGameCore.CreateDeck();
+                HokmCardGameCore.Shuffle(demoDeck, 14021214);
+                for (int i = 0; i < HokmCardGameCore.CardsPerPlayer; i++)
                 {
-                    float x = (i - 6) * .19f;
-                    var card = CreatePrimitive(PrimitiveType.Cube, "Demo card " + (i+1),
-                        new Vector3(x,.995f,-.05f), new Vector3(.17f,.035f,.25f), cardFace);
-                    card.transform.localRotation = Quaternion.Euler(0, (i-6)*1.5f, 0);
-                    CreatePrimitive(PrimitiveType.Cube, "Card back detail",
-                        new Vector3(x,1.016f,-.05f), new Vector3(.145f,.008f,.225f), cardBack);
+                    float x = (i - 6) * .205f;
+                    CreateDemoCard(demoDeck[i], new Vector3(x,1.0f,-.05f),
+                        (i - 6) * 1.15f, cardFace, cardBack);
                 }
             }
 
@@ -132,6 +131,50 @@ namespace HokmIrani.UnityClient
 
 
         /// <summary>Builds a visibly different architectural silhouette for each room preset.</summary>
+        private void CreateDemoCard(HokmCard card, Vector3 position, float angle,
+            Material faceMaterial, Material backMaterial)
+        {
+            var root = CreatePrimitive(PrimitiveType.Cube, "Card " + card,
+                position, new Vector3(.25f,.028f,.36f), faceMaterial);
+            root.transform.localRotation = Quaternion.Euler(0, angle, 0);
+            CreatePrimitive(PrimitiveType.Cube, "Card inset " + card,
+                position + new Vector3(0,.016f,0), new Vector3(.225f,.006f,.335f), backMaterial);
+
+            var labelObject = new GameObject("Card face " + card);
+            labelObject.transform.SetParent(root.transform, false);
+            labelObject.transform.localPosition = new Vector3(0,.56f,0);
+            labelObject.transform.localRotation = Quaternion.Euler(-90,0,0);
+            labelObject.transform.localScale = Vector3.one * .035f;
+            var label = labelObject.AddComponent<TextMesh>();
+            label.text = RankLabel(card.Rank) + " " + SuitLabel(card.Suit);
+            label.anchor = TextAnchor.MiddleCenter;
+            label.alignment = TextAlignment.Center;
+            label.fontSize = 48;
+            label.characterSize = .12f;
+            label.color = card.Suit == HokmSuit.Hearts || card.Suit == HokmSuit.Diamonds
+                ? new Color(.72f,.06f,.08f) : new Color(.08f,.08f,.10f);
+        }
+
+        private static string RankLabel(int rank)
+        {
+            if (rank == 11) return "J";
+            if (rank == 12) return "Q";
+            if (rank == 13) return "K";
+            if (rank == 14) return "A";
+            return rank.ToString();
+        }
+
+        private static string SuitLabel(HokmSuit suit)
+        {
+            switch (suit)
+            {
+                case HokmSuit.Clubs: return "C";
+                case HokmSuit.Diamonds: return "D";
+                case HokmSuit.Hearts: return "H";
+                default: return "S";
+            }
+        }
+
         private void BuildArchitecture(int style, Material wall, Material trim, Material wood, Material floor)
         {
             Material accent = MakeMaterial(new Color(.12f,.29f,.25f));
