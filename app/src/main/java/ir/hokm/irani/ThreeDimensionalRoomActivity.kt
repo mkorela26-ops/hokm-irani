@@ -22,7 +22,7 @@ import java.nio.FloatBuffer
 class ThreeDimensionalRoomActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val style = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 1)
+        val style = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 9)
         val renderer = IranianRoomRenderer(style)
         var previousX = 0f
         var previousY = 0f
@@ -55,7 +55,7 @@ class ThreeDimensionalRoomActivity : Activity() {
 
 /** Shared 3D room surface used by both preview and the live card table. */
 internal fun createIranianRoomSurface(context: Context, roomStyle: Int): GLSurfaceView {
-    val renderer = IranianRoomRenderer(roomStyle.coerceIn(0, 1))
+    val renderer = IranianRoomRenderer(roomStyle.coerceIn(0, 9))
     var previousX = 0f
     var previousY = 0f
     return GLSurfaceView(context).apply {
@@ -64,7 +64,7 @@ internal fun createIranianRoomSurface(context: Context, roomStyle: Int): GLSurfa
         preserveEGLContextOnPause = true
         setRenderer(renderer)
         // The room is static between gestures; avoid burning CPU on identical frames.
-        renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+        renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> { previousX = event.x; previousY = event.y; true }
@@ -164,12 +164,27 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
     // Reused uniform buffers: never allocate lighting arrays in the render loop.
     private val lightPositions = floatArrayOf(-2.8f, 3.2f, -1.8f, 2.6f, 3.0f, 1.4f, 0.0f, 2.8f, -3.0f)
     private val lightColors = floatArrayOf(3.8f, 2.7f, 1.7f, 1.8f, 2.4f, 3.2f, 2.5f, 1.5f, 0.8f)
-    private val timberFloorColor = floatArrayOf(0.48f, 0.19f, 0.12f)
-    private val qajarFloorColor = floatArrayOf(0.29f, 0.34f, 0.29f)
-    private val timberRearWallColor = floatArrayOf(0.49f, 0.27f, 0.16f)
-    private val qajarRearWallColor = floatArrayOf(0.72f, 0.61f, 0.43f)
-    private val timberSideWallColor = floatArrayOf(0.57f, 0.36f, 0.23f)
-    private val qajarSideWallColor = floatArrayOf(0.48f, 0.39f, 0.29f)
+    private val roomFloorColors = arrayOf(
+        floatArrayOf(0.48f,0.19f,0.12f), floatArrayOf(0.29f,0.34f,0.29f),
+        floatArrayOf(0.23f,0.29f,0.20f), floatArrayOf(0.35f,0.22f,0.16f),
+        floatArrayOf(0.31f,0.25f,0.18f), floatArrayOf(0.25f,0.31f,0.25f),
+        floatArrayOf(0.18f,0.29f,0.25f), floatArrayOf(0.36f,0.24f,0.16f),
+        floatArrayOf(0.31f,0.19f,0.13f), floatArrayOf(0.22f,0.28f,0.30f)
+    )
+    private val roomWallColors = arrayOf(
+        floatArrayOf(0.49f,0.27f,0.16f), floatArrayOf(0.72f,0.61f,0.43f),
+        floatArrayOf(0.48f,0.39f,0.25f), floatArrayOf(0.58f,0.43f,0.34f),
+        floatArrayOf(0.55f,0.39f,0.25f), floatArrayOf(0.47f,0.55f,0.39f),
+        floatArrayOf(0.30f,0.48f,0.40f), floatArrayOf(0.55f,0.36f,0.22f),
+        floatArrayOf(0.61f,0.37f,0.23f), floatArrayOf(0.37f,0.48f,0.52f)
+    )
+    private val roomSideColors = arrayOf(
+        floatArrayOf(0.57f,0.36f,0.23f), floatArrayOf(0.48f,0.39f,0.29f),
+        floatArrayOf(0.35f,0.43f,0.28f), floatArrayOf(0.43f,0.32f,0.27f),
+        floatArrayOf(0.44f,0.31f,0.20f), floatArrayOf(0.38f,0.47f,0.32f),
+        floatArrayOf(0.25f,0.40f,0.34f), floatArrayOf(0.43f,0.29f,0.18f),
+        floatArrayOf(0.49f,0.28f,0.18f), floatArrayOf(0.30f,0.40f,0.45f)
+    )
     private lateinit var cube: Mesh
     private lateinit var tableTop: Mesh
     private lateinit var tableRim: Mesh
@@ -332,10 +347,11 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         GLES20.glUniform3f(cameraPositionHandle, eyeX, eyeY, eyeZ)
         GLES20.glUniform3fv(lightPositionsHandle, 3, lightPositions, 0)
         GLES20.glUniform3fv(lightColorsHandle, 3, lightColors, 0)
-        val timberHouse = roomStyle == 0
-        val floorColor = if (timberHouse) timberFloorColor else qajarFloorColor
-        val rearWallColor = if (timberHouse) timberRearWallColor else qajarRearWallColor
-        val sideWallColor = if (timberHouse) timberSideWallColor else qajarSideWallColor
+        val scene = roomStyle.coerceIn(0, 9)
+        val timberHouse = scene == 0 || scene == 2 || scene == 5 || scene == 8
+        val floorColor = roomFloorColors[scene]
+        val rearWallColor = roomWallColors[scene]
+        val sideWallColor = roomSideColors[scene]
         draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, floorColor[0], floorColor[1], floorColor[2], 1f, 1f)
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, rearWallColor[0], rearWallColor[1], rearWallColor[2], 1f)
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f)
@@ -362,10 +378,13 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         drawChair(0f, -2.65f, -1f, 0f)
         drawChair(2.65f, 0f, 0f, 1f)
         drawChair(-2.65f, 0f, 0f, -1f)
-        // Three suspended Iranian lanterns: brass frames, colored glass panels and warm cores.
-        drawLantern(-2.45f, -1.35f, 0.95f)
-        drawLantern(0f, -1.65f, 1.0f)
-        drawLantern(2.45f, -1.35f, 0.90f)
+        // Live room animation: subtle lantern sway and warm light pulse.
+        val time = System.nanoTime() / 1_000_000_000.0
+        val sway = kotlin.math.sin(time * 1.25).toFloat() * 0.035f
+        val pulse = 0.88f + 0.12f * kotlin.math.sin(time * 2.1).toFloat()
+        drawLantern(-2.45f, -1.35f + sway, 0.95f * pulse)
+        drawLantern(0f, -1.65f - sway, 1.0f * pulse)
+        drawLantern(2.45f, -1.35f + sway, 0.90f * pulse)
         // Gold inlay rings on the tabletop.
         draw(accentRing, 0f, 1.272f, 0f, 1.72f, 1f, 1.20f, 0.83f, 0.64f, 0.34f, 1f)
         // A true curved 3D iwan frame: extruded arch mesh, not a flat painted arch.
@@ -410,8 +429,32 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
                 if (i % 2 == 0) 0.12f else 0.46f, if (i % 2 == 0) 0.40f else 0.20f, 0.35f, 1f)
         }
 
+        // Room-specific built 3D props; these are lit meshes, not a background image.
+        when (scene) {
+            2, 6 -> {
+                draw(tableRim, 0f, 0.20f, -2.35f, 0.95f, 1f, 0.72f, 0.72f, 0.67f, 0.48f, 1f)
+                draw(tableTop, 0f, 0.29f, -2.35f, 0.82f, 1f, 0.60f, 0.12f, 0.39f, 0.43f, 1f)
+                for (x in PAIR_SIGNS) {
+                    draw(cube, x * 3.05f, 0.34f, -1.7f, 0.42f, 0.34f, 0.42f, 0.22f, 0.35f, 0.16f, 1f)
+                    draw(column, x * 3.05f, 0.92f, -1.7f, 0.24f, 0.72f, 0.24f, 0.30f, 0.22f, 0.12f, 1f)
+                    draw(tableRim, x * 3.05f, 1.68f, -1.7f, 0.58f, 1f, 0.58f, 0.20f, 0.39f, 0.17f, 1f)
+                }
+            }
+            3, 4, 7 -> {
+                for (x in PAIR_SIGNS) {
+                    draw(cube, x * 3.05f, 1.05f, -2.45f, 0.72f, 0.08f, 0.58f, 0.34f, 0.17f, 0.08f, 1f, 1f)
+                    draw(cube, x * 3.05f, 1.72f, -2.85f, 0.68f, 0.07f, 0.12f, 0.48f, 0.27f, 0.12f, 1f, 1f)
+                    for (level in 0..2) draw(cube, x * 3.05f, 1.28f + level * 0.34f, -2.42f, 0.055f, 0.14f, 0.48f, 0.72f, 0.48f, 0.22f, 1f)
+                }
+            }
+            5, 9 -> {
+                for (x in FIVE_BEAM_X) draw(cube, x * 0.88f, 3.78f, -3.1f, 0.075f, 0.16f, 0.62f, 0.26f, 0.12f, 0.06f, 1f, 1f)
+                draw(cube, 0f, 0.48f, -2.9f, 1.05f, 0.42f, 0.30f, 0.26f, 0.27f, 0.25f, 1f)
+                draw(cube, 0f, 0.92f, -2.9f, 0.62f, 0.035f, 0.20f, 0.12f, 0.36f, 0.28f, 1f)
+            }
+        }
         // Architecture differs by house, not just by its color palette.
-        if (timberHouse) {
+        if (timberHouse || scene == 5 || scene == 9) {
             // Old Iranian timber house: two tall wooden lattice windows.
             for (x in PAIR_WINDOW_X) {
                 draw(cube, x, 2.55f, -3.57f, 0.62f, 1.18f, 0.055f, 0.20f, 0.095f, 0.055f, 1f)
