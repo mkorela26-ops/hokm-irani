@@ -31,7 +31,13 @@ namespace HokmIrani.UnityClient
             new Color(.34f,.19f,.08f), new Color(.16f,.075f,.04f)
         };
 
-        private void Start() => BuildRoom(roomStyle);
+        private void Start()
+        {
+            // Stable target name for UnityPlayer.UnitySendMessage from the Android host.
+            gameObject.name = "HokmRoomController";
+            roomStyle = PlayerPrefs.GetInt("hokm.roomStyle", roomStyle);
+            BuildRoom(roomStyle);
+        }
 
         public void BuildRoom(int style)
         {
@@ -212,7 +218,23 @@ namespace HokmIrani.UnityClient
                 CreatePrimitive(PrimitiveType.Cube,"Floor inlay",new Vector3(i,.005f,-4.8f),new Vector3(.055f,.012f,1.4f),inlay);
         }
 
-        public void SelectRoom(int style) => BuildRoom(style);
+        public void SelectRoom(int style)
+        {
+            roomStyle = Mathf.Clamp(style, 0, 9);
+            PlayerPrefs.SetInt("hokm.roomStyle", roomStyle);
+            BuildRoom(roomStyle);
+        }
+
+        /// <summary>
+        /// UnitySendMessage entry point. Android host passes the selected room index as text.
+        /// Example: UnityPlayer.UnitySendMessage("HokmRoomController", "SelectRoomFromAndroid", "4");
+        /// </summary>
+        public void SelectRoomFromAndroid(string styleValue)
+        {
+            if (!int.TryParse(styleValue, out int style))
+                return;
+            SelectRoom(style);
+        }
 
         private void Seat(Vector3 position, float yaw, Material wood, Material fabric)
         {
