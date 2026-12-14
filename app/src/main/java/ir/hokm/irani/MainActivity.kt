@@ -466,6 +466,16 @@ class MainActivity : Activity() {
             text = value; textSize = size; setTextColor(color); gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
+        val topActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
+        topActions.addView(TextView(this).apply {
+            text = "⚙"; textSize = 23f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 218, 132))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.rgb(54, 29, 66)); setStroke(dp(2), Color.rgb(225, 180, 91))
+            }
+            setOnClickListener { showGameSettings() }
+        }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(8) })
         val profile = TextView(this).apply {
             text = getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getString("avatar_emoji", "♔") ?: "♔"
             textSize = 25f; gravity = Gravity.CENTER
@@ -477,9 +487,8 @@ class MainActivity : Activity() {
             elevation = dp(5).toFloat(); contentDescription = "پروفایل بازیکن"
             setOnClickListener { showPlayerProfile() }
         }
-        page.addView(profile, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
-            gravity = Gravity.END; bottomMargin = dp(8)
-        })
+        topActions.addView(profile, LinearLayout.LayoutParams(dp(46), dp(46)))
+        page.addView(topActions, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) })
 
         page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         fun gameTile(symbol: String, heading: String, sub: String, action: () -> Unit) {
@@ -861,7 +870,7 @@ class MainActivity : Activity() {
             var stageChange: ((Int) -> Unit)? = null
             override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
                 super.onScrollChanged(l, t, oldl, oldt)
-                stageChange?.invoke(if (l > cardWidth / 2) 1 else 0)
+                stageChange?.invoke((l / (cardWidth + dp(14))).coerceIn(0, 3))
             }
         }.apply {
             isHorizontalScrollBarEnabled = false
@@ -873,8 +882,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding((screenWidth * .15f).toInt(), dp(12), (screenWidth * .15f).toInt(), dp(12))
         }
+        val stageNames = arrayOf("مبتدی", "حرفه‌ای", "استاد", "قهرمانان")
         fun stageCard(index: Int): LinearLayout {
-            val unlocked = index == 0
+            val unlocked = true
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -889,11 +899,10 @@ class MainActivity : Activity() {
                     showSetup()
                 }
             }
-            card.addView(txt(if (unlocked) "تازه‌کار" else "مبتدی", 25f,
-                if (unlocked) Color.rgb(255, 216, 139) else Color.LTGRAY),
+            card.addView(txt(stageNames[index], 25f, Color.rgb(255, 216, 139)),
                 LinearLayout.LayoutParams(-1, dp(44)))
-            card.addView(txt(if (unlocked) "شرط برد: ۳" else "شرط برد: ۵", 17f,
-                if (unlocked) Color.rgb(244, 202, 255) else Color.LTGRAY).apply {
+            card.addView(txt(when(index) { 0 -> "شروع آسان"; 1 -> "رقابت حرفه‌ای"; 2 -> "چالش استاد"; else -> "تالار قهرمانان" }, 17f,
+                Color.rgb(244, 202, 255)).apply {
                 background = panelBackground(
                     if (unlocked) Color.rgb(126, 53, 147) else Color.rgb(77, 74, 81),
                     if (unlocked) Color.rgb(65, 29, 90) else Color.rgb(39, 39, 43),
@@ -929,7 +938,7 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(-1, dp(86)).apply { topMargin = dp(10) })
             return card
         }
-        for (index in 0..1) {
+        for (index in 0..3) {
             val card = stageCard(index)
             val lp = LinearLayout.LayoutParams(cardWidth, dp(430))
             lp.setMargins(dp(7), 0, dp(7), 0)
@@ -938,7 +947,7 @@ class MainActivity : Activity() {
         carousel.addView(track)
         page.addView(carousel, LinearLayout.LayoutParams(-1, 0, 1f))
         carousel.post {
-            val offset = if (selectedStage == 0) 0 else cardWidth + dp(14)
+            val offset = selectedStage * (cardWidth + dp(14))
             carousel.smoothScrollTo(offset, 0)
         }
 
@@ -948,7 +957,7 @@ class MainActivity : Activity() {
         controls.addView(txt("❮", 30f, Color.rgb(255, 224, 143)).apply {
             setOnClickListener { carousel.smoothScrollBy(-cardWidth, 0) }
         }, LinearLayout.LayoutParams(dp(55), dp(52)))
-        controls.addView(txt(if (selectedStage == 0) "مرحله آزاد" else "مرحله قفل‌شده", 14f,
+        controls.addView(txt(stageNames[selectedStage.coerceIn(0, 3)], 14f,
             Color.rgb(245, 220, 255)), LinearLayout.LayoutParams(0, dp(52), 1f))
         controls.addView(txt("❯", 30f, Color.rgb(255, 224, 143)).apply {
             setOnClickListener { carousel.smoothScrollBy(cardWidth, 0) }
@@ -956,27 +965,20 @@ class MainActivity : Activity() {
         page.addView(controls)
 
         val startButton = TextView(this).apply {
-            text = if (selectedStage == 0) "شروع مسابقه" else "🔒  نیازمند رسیدن به سطح ۳"
+            text = "شروع مسابقه"
             textSize = 19f; gravity = Gravity.CENTER
-            setTextColor(if (selectedStage == 0) Color.rgb(75, 39, 15) else Color.DKGRAY)
-            background = if (selectedStage == 0)
-                panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
-            else panelBackground(Color.rgb(194, 194, 194), Color.rgb(103, 103, 108), Color.GRAY)
-            setOnClickListener {
-                if (selectedStage == 0) showRoomSetup()
-                else Toast.makeText(this@MainActivity, "برای باز کردن این مرحله به سطح ۳ نیاز دارید.", Toast.LENGTH_SHORT).show()
-            }
+            setTextColor(Color.rgb(75, 39, 15))
+            background = panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
+            setOnClickListener { showRoomSetup() }
         }
         stageButton = startButton
         carousel.stageChange = { index ->
             if (selectedStage != index) {
                 selectedStage = index
                 stageButton?.apply {
-                    text = if (index == 0) "شروع مسابقه" else "🔒  نیازمند رسیدن به سطح ۳"
-                    setTextColor(if (index == 0) Color.rgb(75, 39, 15) else Color.DKGRAY)
-                    background = if (index == 0)
-                        panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
-                    else panelBackground(Color.rgb(194, 194, 194), Color.rgb(103, 103, 108), Color.GRAY)
+                    text = "شروع مسابقه"
+                    setTextColor(Color.rgb(75, 39, 15))
+                    background = panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
                 }
             }
         }
