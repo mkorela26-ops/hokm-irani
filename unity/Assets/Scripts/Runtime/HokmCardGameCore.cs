@@ -76,6 +76,7 @@ namespace HokmIrani.UnityClient
         /// <summary>Returns the index (0..3) of the winning play in a four-card trick.</summary>
         public static int FindTrickWinner(IList<HokmCard> plays, HokmSuit trump)
         {
+            ValidateSuit(trump, nameof(trump));
             if (plays == null) throw new ArgumentNullException(nameof(plays));
             if (plays.Count != PlayerCount)
                 throw new ArgumentException("A trick must contain exactly four cards.", nameof(plays));
@@ -91,6 +92,7 @@ namespace HokmIrani.UnityClient
         /// <summary>Returns legal hand indices: players must follow suit when possible.</summary>
         public static List<int> GetLegalCardIndices(IList<HokmCard> hand, HokmSuit? leadSuit)
         {
+            if (leadSuit.HasValue) ValidateSuit(leadSuit.Value, nameof(leadSuit));
             if (hand == null) throw new ArgumentNullException(nameof(hand));
             var legal = new List<int>();
             bool hasLead = false;
@@ -100,6 +102,12 @@ namespace HokmIrani.UnityClient
             for (int i = 0; i < hand.Count; i++)
                 if (!hasLead || hand[i].Suit == leadSuit.Value) legal.Add(i);
             return legal;
+        }
+
+        private static void ValidateSuit(HokmSuit suit, string parameterName)
+        {
+            if (!Enum.IsDefined(typeof(HokmSuit), suit))
+                throw new ArgumentOutOfRangeException(parameterName);
         }
 
         private static bool Beats(HokmCard candidate, HokmCard current,
