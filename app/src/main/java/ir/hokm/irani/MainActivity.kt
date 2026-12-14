@@ -402,6 +402,7 @@ class MainActivity : Activity() {
     private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private var aiTurnPending = false
+    private var finalDealStarted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -1190,6 +1191,7 @@ class MainActivity : Activity() {
     }
 
     private fun chooseTrump() {
+        finalDealStarted = false
         prepareDeal()
         animateDeal(20, "پخش پنج کارت اول برای انتخاب حکم") {
             if (hakim != 0) {
@@ -1205,9 +1207,17 @@ class MainActivity : Activity() {
             }
             instructions.addView(title("شما حاکم هستید", 24f))
             instructions.addView(title("خال حکم را با توجه به پنج کارت خود انتخاب کنید", 16f))
+            var trumpSelectionLocked = false
             val suitButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             suits.forEach { suit ->
-                suitButtons.addView(button(suit) { trump = suit; completeDeal() }.apply {
+                suitButtons.addView(button(suit) {
+                    if (!trumpSelectionLocked) {
+                        trumpSelectionLocked = true
+                        for (index in 0 until suitButtons.childCount) suitButtons.getChildAt(index).isEnabled = false
+                        trump = suit
+                        completeDeal()
+                    }
+                }.apply {
                     textSize = 24f; minHeight = dp(52); minimumHeight = dp(52)
                     layoutParams = LinearLayout.LayoutParams(0, dp(54), 1f).apply {
                         setMargins(dp(4), dp(8), dp(4), dp(8))
@@ -1353,6 +1363,9 @@ class MainActivity : Activity() {
     }
 
     private fun completeDeal() {
+        // A fast double tap must never distribute the remaining deck twice.
+        if (finalDealStarted) return
+        finalDealStarted = true
         val finalDeal = DealRules.distribute(remainingDeck, hakim)
         finalDeal.forEachIndexed { player, cards -> hands[player].addAll(cards) }
         remainingDeck.clear()
