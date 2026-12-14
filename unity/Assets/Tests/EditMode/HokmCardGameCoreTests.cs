@@ -23,6 +23,22 @@ namespace HokmIrani.UnityClient.Tests
         }
 
         [Test]
+        public void TrickAndLegalityRejectUnknownSuitValues()
+        {
+            var trick = new List<HokmCard>
+            {
+                new HokmCard(HokmSuit.Hearts, 2),
+                new HokmCard(HokmSuit.Hearts, 3),
+                new HokmCard(HokmSuit.Hearts, 4),
+                new HokmCard(HokmSuit.Hearts, 5)
+            };
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => HokmCardGameCore.FindTrickWinner(trick, (HokmSuit)99));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => HokmCardGameCore.GetLegalCardIndices(trick, (HokmSuit)99));
+        }
+
+        [Test]
         public void SeededShuffleIsRepeatable()
         {
             List<HokmCard> first = HokmCardGameCore.CreateDeck();
