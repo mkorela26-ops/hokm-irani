@@ -291,12 +291,23 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
                     vec2 uv = vWorldPosition.xy * vec2(3.2, 2.8);
                     vec2 cell = fract(uv) - 0.5;
                     float grout = step(0.465, max(abs(cell.x), abs(cell.y)));
-                    float star = smoothstep(0.34, 0.08, abs(cell.x) + abs(cell.y));
+                    float star = 1.0 - smoothstep(0.08, 0.34, abs(cell.x) + abs(cell.y));
                     float glaze = 0.5 + 0.5 * sin(vWorldPosition.x * 9.0) * sin(vWorldPosition.y * 11.0);
                     baseColor *= 0.78 + star * 0.20 + glaze * 0.07;
                     baseColor = mix(baseColor, baseColor * 0.52, grout * 0.48);
                     roughness = 0.24;
                     metallic = 0.12;
+                } else if (uMaterial > 5.5 && uMaterial < 6.5) {
+                    // Worn stone floor slabs with fine joints and slight mineral variation.
+                    vec2 uv = vWorldPosition.xz * vec2(1.45, 1.25);
+                    vec2 cell = fract(uv) - 0.5;
+                    float joint = step(0.475, max(abs(cell.x), abs(cell.y)));
+                    float mineral = sin(vWorldPosition.x * 13.0 + vWorldPosition.z * 7.0) *
+                                    sin(vWorldPosition.z * 17.0 - vWorldPosition.x * 4.0);
+                    baseColor *= 0.91 + mineral * 0.035;
+                    baseColor = mix(baseColor, baseColor * 0.58, joint * 0.42);
+                    roughness = 0.82;
+                    metallic = 0.0;
                 }
                 vec3 f0 = mix(vec3(0.04), baseColor, metallic);
                 vec3 directLight = vec3(0.0);
@@ -373,7 +384,9 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         val floorColor = roomFloorColors[scene]
         val rearWallColor = roomWallColors[scene]
         val sideWallColor = roomSideColors[scene]
-        draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, floorColor[0], floorColor[1], floorColor[2], 1f, 1f)
+        val stoneFloor = scene == 1 || scene == 3 || scene == 4 || scene == 6 || scene == 7 || scene == 9
+        draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, floorColor[0], floorColor[1], floorColor[2], 1f,
+            if (stoneFloor) 6f else 1f)
         draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, rearWallColor[0], rearWallColor[1], rearWallColor[2], 1f, 4f)
         draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f, 4f)
         draw(cube, 4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f, 4f)
