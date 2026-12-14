@@ -49,3 +49,8 @@ The optional workflow `.github/workflows/grok-art-production.yml` generates one 
 5. The scheduled six-hour queue starts only after this workflow is merged into the repository's default branch. The current draft PR does not activate scheduled runs on its feature branch.
 
 The xAI API bills image generation separately. The queue intentionally creates only one asset per run, stops after all 11 assets exist, and does not create unlimited repeated generations. Generated files are concept/reference art, not finished 3D meshes or Unity scenes. Each asset still needs art review, optimization, import settings and integration into the playable scene.
+
+
+### Android room-selection bridge
+
+The prototype GameObject is named `HokmRoomController`. The Android host can select one of the ten room presets after Unity has loaded by calling `UnityPlayer.UnitySendMessage("HokmRoomController", "SelectRoomFromAndroid", "4")`, where the final string is an index from `0` to `9`. The selected index is persisted in Unity PlayerPrefs under `hokm.roomStyle`. This is a bridge contract for the later Unity-as-a-Library integration; it does not mean the existing Kotlin app is already embedding Unity.
