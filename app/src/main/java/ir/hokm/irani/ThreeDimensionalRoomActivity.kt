@@ -569,6 +569,47 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
                 draw(cube, x, 4.32f, -3.10f, 0.07f, 0.12f, 0.32f, 0.84f, 0.72f, 0.51f, 1f)
             }
         }
+
+        // Fine architectural finish: raised stone borders, individual floor inlays,
+        // layered wall skirting and a timber ceiling frame give the room real depth.
+        val trim = if (timberHouse) floatArrayOf(0.42f, 0.22f, 0.11f) else floatArrayOf(0.72f, 0.57f, 0.34f)
+        for (z in floatArrayOf(-3.55f, 3.55f)) {
+            draw(cube, 0f, 0.055f, z, 3.98f, 0.055f, 0.045f, trim[0], trim[1], trim[2], 1f, 1f)
+        }
+        for (x in floatArrayOf(-3.95f, 3.95f)) {
+            draw(cube, x, 0.055f, 0f, 0.045f, 0.055f, 3.52f, trim[0], trim[1], trim[2], 1f, 1f)
+        }
+        // Stone/tile panels remain visible around the central carpet.
+        val tileColors = if (stoneFloor) floatArrayOf(0.55f, 0.49f, 0.39f) else floatArrayOf(0.34f, 0.19f, 0.12f)
+        for (side in PAIR_SIGNS) {
+            for (z in floatArrayOf(-2.95f, -2.15f, -1.35f, 1.35f, 2.15f, 2.95f)) {
+                draw(cube, side * 3.30f, 0.012f, z, 0.34f, 0.012f, 0.34f,
+                    tileColors[0], tileColors[1], tileColors[2], 1f, if (stoneFloor) 6f else 2f)
+                draw(cube, side * 3.30f, 0.027f, z, 0.19f, 0.008f, 0.19f,
+                    trim[0], trim[1], trim[2], 1f, 1f)
+            }
+        }
+        // Framed wall panels and a continuous dado rail on both side walls.
+        for (side in PAIR_SIGNS) {
+            draw(cube, side * 4.005f, 1.05f, 0f, 0.045f, 0.045f, 3.65f,
+                trim[0], trim[1], trim[2], 1f, 1f)
+            for (z in floatArrayOf(-2.65f, -1.35f, 0f, 1.35f, 2.65f)) {
+                draw(cube, side * 4.005f, 2.55f, z, 0.045f, 0.82f, 0.42f,
+                    if (timberHouse) 0.29f else 0.10f,
+                    if (timberHouse) 0.14f else 0.31f,
+                    if (timberHouse) 0.075f else 0.29f, 1f, 3f)
+                draw(cube, side * 3.955f, 2.55f, z, 0.025f, 0.69f, 0.31f,
+                    if (scene == 1 || scene == 6) 0.10f else 0.55f,
+                    if (scene == 1 || scene == 6) 0.40f else 0.34f,
+                    if (scene == 1 || scene == 6) 0.38f else 0.17f, 1f, 5f)
+            }
+        }
+        // Exposed ceiling joists and layered cornice: visible from the open-room camera.
+        draw(cube, 0f, 4.48f, -1.65f, 4.05f, 0.10f, 0.12f, trim[0], trim[1], trim[2], 1f, 1f)
+        draw(cube, 0f, 4.48f, 1.65f, 4.05f, 0.10f, 0.12f, trim[0], trim[1], trim[2], 1f, 1f)
+        for (x in floatArrayOf(-3.2f, -1.6f, 0f, 1.6f, 3.2f)) {
+            draw(cube, x, 4.38f, 0f, 0.055f, 0.12f, 3.30f, trim[0], trim[1], trim[2], 1f, 1f)
+        }
     }
 
     private fun drawLantern(x: Float, z: Float, glow: Float) {
