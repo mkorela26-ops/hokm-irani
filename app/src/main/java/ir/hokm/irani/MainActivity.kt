@@ -78,137 +78,37 @@ private class MotionCardView(context: android.content.Context, private val card:
         canvas.drawPath(shape, paint)
     }
     private fun portrait(canvas: Canvas, box: RectF, rank: String, ink: Int) {
-        val w = box.width(); val h = box.height()
+        // Clean, print-style court card medallion: no cartoon or hand-drawn faces.
+        val w = box.width()
+        val h = box.height()
         val cx = box.centerX()
-        val atlas = RoyalFaceAtlas.get(context)
-        if (atlas != null) {
-            val faceIndex = when (rank) { "K" -> 0; "Q" -> 1; else -> 2 }
-            val source = android.graphics.Rect(
-                faceIndex * atlas.width / 3, 0,
-                (faceIndex + 1) * atlas.width / 3, atlas.height
-            )
-            fill(canvas, Color.WHITE)
-            canvas.drawBitmap(atlas, source, box, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = maxOf(1f, w * .012f)
-            paint.color = Color.rgb(190, 145, 67)
-            canvas.drawRoundRect(box, w * .025f, w * .025f, paint)
-            paint.style = Paint.Style.FILL
-            return
+        val cy = box.centerY()
+        val paper = when (deckStyle) {
+            1 -> Color.rgb(28, 29, 32)
+            2 -> Color.rgb(225, 234, 218)
+            else -> Color.rgb(244, 231, 199)
         }
-        val skin = Color.rgb(218, 164, 119)
-        val shadowSkin = Color.rgb(153, 94, 67)
-        val hair = if (rank == "Q") Color.rgb(39, 27, 31) else Color.rgb(48, 30, 24)
-        val robe = when (rank) {
-            "K" -> Color.rgb(34, 65, 103)
-            "Q" -> Color.rgb(111, 42, 75)
-            else -> Color.rgb(47, 91, 69)
-        }
-        // Rich textile background and double engraved frame.
-        fill(canvas, if (deckStyle == 1) Color.rgb(24, 25, 29) else if (deckStyle == 2) Color.rgb(220, 229, 211) else Color.rgb(235, 215, 174)); canvas.drawRoundRect(box, w*.055f, w*.055f, paint)
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = w*.012f; paint.color = if (deckStyle == 2) Color.rgb(61, 105, 78) else Color.rgb(150, 94, 48)
-        canvas.drawRoundRect(RectF(box.left+w*.025f,box.top+h*.018f,box.right-w*.025f,box.bottom-h*.018f),w*.045f,w*.045f,paint)
+        fill(canvas, paper)
+        canvas.drawRoundRect(box, w * .045f, w * .045f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = maxOf(1f, w * .012f)
+        paint.color = if (deckStyle == 2) Color.rgb(57, 105, 76) else Color.rgb(177, 127, 54)
+        canvas.drawRoundRect(RectF(box.left + w*.025f, box.top + h*.02f,
+            box.right - w*.025f, box.bottom - h*.02f), w*.035f, w*.035f, paint)
         paint.style = Paint.Style.FILL
-        for (i in 0..4) {
-            val yy = box.top + h*(.12f+i*.17f)
-            fill(canvas, if(i%2==0) Color.argb(35, android.graphics.Color.red(ink), android.graphics.Color.green(ink), android.graphics.Color.blue(ink)) else Color.argb(22,120,70,30))
-            canvas.drawCircle(box.left+w*.08f, yy, w*.025f, paint)
-            canvas.drawCircle(box.right-w*.08f, yy, w*.025f, paint)
-        }
-        // Shoulders and embroidered royal robe.
-        path(canvas, robe, cx-w*.43f,box.bottom-h*.10f,cx-w*.37f,box.top+h*.69f,cx-w*.19f,box.top+h*.59f,cx+w*.19f,box.top+h*.59f,cx+w*.37f,box.top+h*.69f,cx+w*.43f,box.bottom-h*.10f)
-        fill(canvas, Color.rgb(207, 165, 91))
-        canvas.drawRoundRect(RectF(cx-w*.055f,box.top+h*.61f,cx+w*.055f,box.bottom-h*.10f),w*.025f,w*.025f,paint)
-        for(i in 0..3) {
-            val yy=box.top+h*(.72f+i*.065f)
-            fill(canvas, Color.rgb(226,190,119))
-            canvas.drawCircle(cx-w*.25f,yy,w*.018f,paint); canvas.drawCircle(cx+w*.25f,yy,w*.018f,paint)
-        }
-        // Neck, ears and face.
-        fill(canvas, shadowSkin); canvas.drawRect(cx-w*.10f,box.top+h*.48f,cx+w*.10f,box.top+h*.66f,paint)
-        oval(canvas,cx-w*.235f,box.top+h*.37f,w*.055f,h*.09f,shadowSkin)
-        oval(canvas,cx+w*.235f,box.top+h*.37f,w*.055f,h*.09f,shadowSkin)
-        oval(canvas,cx,box.top+h*.37f,w*.205f,h*.285f,skin)
-        // Hair and headwear differ by court character.
-        if(rank=="Q") {
-            oval(canvas,cx,box.top+h*.20f,w*.245f,h*.15f,hair)
-            path(canvas,hair,cx-w*.22f,box.top+h*.30f,cx-w*.27f,box.top+h*.59f,cx-w*.17f,box.top+h*.65f,cx-w*.13f,box.top+h*.40f)
-            path(canvas,hair,cx+w*.22f,box.top+h*.30f,cx+w*.27f,box.top+h*.59f,cx+w*.17f,box.top+h*.65f,cx+w*.13f,box.top+h*.40f)
-            fill(canvas,Color.rgb(190,145,67))
-            canvas.drawArc(RectF(cx-w*.24f,box.top+h*.07f,cx+w*.24f,box.top+h*.35f),180f,180f,false,paint.apply { style=Paint.Style.STROKE; strokeWidth=w*.035f })
-            paint.style=Paint.Style.FILL
-            for(i in -2..2) canvas.drawCircle(cx+i*w*.065f,box.top+h*.12f,w*.018f,paint)
-        } else {
-            oval(canvas,cx,box.top+h*.20f,w*.235f,h*.14f,hair)
-            path(canvas,hair,cx-w*.22f,box.top+h*.22f,cx-w*.23f,box.top+h*.47f,cx-w*.14f,box.top+h*.50f,cx-w*.12f,box.top+h*.31f)
-            path(canvas,hair,cx+w*.22f,box.top+h*.22f,cx+w*.23f,box.top+h*.47f,cx+w*.14f,box.top+h*.50f,cx+w*.12f,box.top+h*.31f)
-            if(rank=="K") {
-                // King's Persian crown: embossed gold band, three raised points and ruby.
-                fill(canvas,Color.rgb(190,145,67))
-                canvas.drawRect(cx-w*.22f,box.top+h*.16f,cx+w*.22f,box.top+h*.235f,paint)
-                path(canvas,Color.rgb(222,185,104),cx-w*.22f,box.top+h*.17f,
-                    cx-w*.19f,box.top+h*.055f,cx-w*.08f,box.top+h*.14f,
-                    cx,box.top+h*.025f,cx+w*.08f,box.top+h*.14f,
-                    cx+w*.19f,box.top+h*.055f,cx+w*.22f,box.top+h*.17f)
-                fill(canvas,Color.rgb(151,38,47)); canvas.drawCircle(cx,box.top+h*.105f,w*.035f,paint)
-                fill(canvas,Color.rgb(239,205,132)); canvas.drawCircle(cx,box.top+h*.105f,w*.014f,paint)
-            } else {
-                // Jack's dark steel helmet and upright feather crest.
-                fill(canvas,Color.rgb(74,91,101))
-                canvas.drawArc(RectF(cx-w*.24f,box.top+h*.065f,cx+w*.24f,box.top+h*.34f),180f,180f,true,paint)
-                canvas.drawRect(cx-w*.24f,box.top+h*.19f,cx+w*.24f,box.top+h*.235f,paint)
-                paint.style=Paint.Style.STROKE
-                paint.strokeWidth=w*.035f
-                paint.color=Color.rgb(145,43,48)
-                canvas.drawArc(RectF(cx-w*.12f,box.top-h*.055f,cx+w*.12f,box.top+h*.19f),205f,130f,false,paint)
-                paint.style=Paint.Style.FILL
-                fill(canvas,Color.rgb(205,166,93))
-                canvas.drawCircle(cx,box.top+h*.20f,w*.025f,paint)
-            }
-        }
-        // Eyes, eyebrows, nose and expression.
-        for(side in listOf(-1f,1f)) {
-            fill(canvas,Color.rgb(65,42,32)); canvas.drawRoundRect(RectF(cx+side*w*.13f-w*.035f,box.top+h*.34f,cx+side*w*.13f+w*.035f,box.top+h*.36f),w*.012f,w*.012f,paint)
-            oval(canvas,cx+side*w*.105f,box.top+h*.39f,w*.027f,h*.018f,Color.rgb(54,39,33))
-        }
-        fill(canvas,shadowSkin); canvas.drawLine(cx,box.top+h*.39f,cx-w*.018f,box.top+h*.47f,paint)
-        fill(canvas,Color.rgb(118,55,47)); canvas.drawRoundRect(RectF(cx-w*.055f,box.top+h*.515f,cx+w*.055f,box.top+h*.535f),w*.014f,w*.014f,paint)
-        if(rank!="Q") {
-            oval(canvas,cx,box.top+h*.565f,w*.12f,h*.07f,hair)
-            if(rank=="K") {
-                path(canvas,hair,cx-w*.18f,box.top+h*.48f,cx-w*.13f,box.top+h*.62f,cx,box.top+h*.66f,cx+w*.13f,box.top+h*.62f,cx+w*.18f,box.top+h*.48f)
-            } else {
-                for(side in listOf(-1f,1f)) {
-                    fill(canvas,Color.rgb(83,48,31))
-                    canvas.drawLine(cx+side*w*.11f,box.top+h*.56f,cx+side*w*.21f,box.top+h*.64f,paint)
-                }
-            }
-        }
-        // Character-specific jewelry and embroidered Persian robe details.
-        if(rank=="Q") {
-            fill(canvas,Color.rgb(194,150,76))
-            canvas.drawArc(RectF(cx-w*.17f,box.top+h*.56f,cx+w*.17f,box.top+h*.84f),8f,164f,false,
-                paint.apply { style=Paint.Style.STROKE; strokeWidth=w*.018f })
-            paint.style=Paint.Style.FILL
-            for(side in listOf(-1f,1f)) {
-                fill(canvas,Color.rgb(190,43,58))
-                canvas.drawCircle(cx+side*w*.17f,box.top+h*.69f,w*.025f,paint)
-                fill(canvas,Color.rgb(225,190,119))
-                canvas.drawCircle(cx+side*w*.17f,box.top+h*.69f,w*.010f,paint)
-            }
-        } else {
-            fill(canvas,Color.rgb(223,190,125))
-            for(side in listOf(-1f,1f)) {
-                canvas.drawCircle(cx+side*w*.25f,box.top+h*.75f,w*.025f,paint)
-                canvas.drawCircle(cx+side*w*.25f,box.top+h*.75f,w*.010f,paint.apply { color=Color.rgb(151,38,47) })
-            }
-        }
-        // Decorative collar and central jewel.
-        path(canvas,Color.rgb(223,190,125),cx-w*.20f,box.top+h*.62f,cx,box.top+h*.72f,cx+w*.20f,box.top+h*.62f,cx+w*.13f,box.top+h*.78f,cx-w*.13f,box.top+h*.78f)
-        fill(canvas,ink); canvas.drawCircle(cx,box.top+h*.70f,w*.035f,paint)
-        fill(canvas,Color.rgb(239,205,132)); canvas.drawCircle(cx,box.top+h*.70f,w*.014f,paint)
-        paint.style=Paint.Style.STROKE; paint.strokeWidth=w*.008f; paint.color=Color.rgb(128,82,42)
-        canvas.drawRoundRect(box,w*.055f,w*.055f,paint); paint.style=Paint.Style.FILL
+        paint.color = ink
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create("serif", Typeface.BOLD)
+        paint.textSize = h * .46f
+        canvas.drawText(rank, cx, cy + h*.16f, paint)
+        paint.textSize = h * .19f
+        canvas.drawText(card.suit, cx, box.top + h*.19f, paint)
+        canvas.drawText(card.suit, cx, box.bottom - h*.075f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = maxOf(1f, w*.006f)
+        canvas.drawOval(RectF(cx-w*.22f, cy-h*.34f, cx+w*.22f, cy+h*.34f), paint)
+        paint.style = Paint.Style.FILL
+        paint.textAlign = Paint.Align.LEFT
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -894,205 +794,8 @@ class MainActivity : Activity() {
     private var selectedStage = 0
 
     private fun showSetup() {
-        window.statusBarColor = Color.rgb(14, 5, 25)
-        window.navigationBarColor = Color.rgb(14, 5, 25)
-        val density = resources.displayMetrics.density
-        val screenWidth = resources.displayMetrics.widthPixels
-        val cardWidth = (screenWidth * .70f).toInt()
-        val root = FrameLayout(this)
-        root.addView(loungeBackground(), FrameLayout.LayoutParams(-1, -1))
-        root.addView(View(this).apply {
-            setBackgroundColor(Color.argb(135, 10, 3, 24))
-        }, FrameLayout.LayoutParams(-1, -1))
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(10), dp(10), dp(8))
-        }
-        fun panelBackground(top: Int, bottom: Int, stroke: Int = Color.rgb(224, 179, 91)) =
-            android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(top, bottom)
-            ).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(1), stroke) }
-        fun txt(value: String, size: Float, color: Int = Color.WHITE) = TextView(this).apply {
-            text = value; textSize = size; gravity = Gravity.CENTER; setTextColor(color)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        }
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = panelBackground(Color.rgb(59, 27, 73), Color.rgb(25, 10, 38))
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-        }
-        header.addView(txt("‹", 38f, Color.rgb(255, 220, 140)).apply {
-            background = panelBackground(Color.rgb(255, 226, 151), Color.rgb(189, 119, 36))
-            setTextColor(Color.rgb(75, 38, 17))
-            setOnClickListener { showHome() }
-        }, LinearLayout.LayoutParams(dp(48), dp(46)))
-        header.addView(txt("♠  ۰ / ۵۰۰", 16f, Color.rgb(255, 237, 199)),
-            LinearLayout.LayoutParams(0, dp(42), 1f))
-        header.addView(txt("🪙  ۲۰۰", 16f, Color.rgb(255, 224, 145)),
-            LinearLayout.LayoutParams(0, dp(42), 1f))
-        page.addView(header, LinearLayout.LayoutParams(-1, dp(58)))
-
-        val profile = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = panelBackground(Color.rgb(104, 39, 121), Color.rgb(52, 17, 72))
-            setPadding(dp(10), dp(7), dp(10), dp(7))
-        }
-        profile.addView(txt("♔", 27f, Color.rgb(255, 218, 132)).apply {
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.rgb(68, 34, 79)); setStroke(dp(2), Color.rgb(213, 160, 76))
-            }
-        }, LinearLayout.LayoutParams(dp(58), dp(58)))
-        val profileText = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), 0, 0, 0)
-        }
-        profileText.addView(txt(currentPlayerName(), 15f))
-        profileText.addView(txt("★  سطح ۱     •     🏆  ۵۰", 11f, Color.rgb(255, 225, 160)))
-        profile.addView(profileText, LinearLayout.LayoutParams(0, -1, 1f))
-        page.addView(profile, LinearLayout.LayoutParams(-1, dp(76)).apply {
-            topMargin = dp(15); bottomMargin = dp(8)
-        })
-
-        var stageButton: TextView? = null
-        val carousel = object : HorizontalScrollView(this) {
-            var stageChange: ((Int) -> Unit)? = null
-            override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
-                super.onScrollChanged(l, t, oldl, oldt)
-                stageChange?.invoke((l / (cardWidth + dp(14))).coerceIn(0, 3))
-            }
-        }.apply {
-            isHorizontalScrollBarEnabled = false
-            clipToPadding = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-        }
-        val track = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((screenWidth * .15f).toInt(), dp(12), (screenWidth * .15f).toInt(), dp(12))
-        }
-        val stageNames = arrayOf("مبتدی", "حرفه‌ای", "استاد", "قهرمانان")
-        fun stageCard(index: Int): LinearLayout {
-            val unlocked = true
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(14), dp(14), dp(14), dp(12))
-                background = if (unlocked)
-                    panelBackground(Color.rgb(49, 18, 75), Color.rgb(22, 8, 39), Color.rgb(175, 83, 207))
-                else panelBackground(Color.rgb(38, 37, 43), Color.rgb(13, 14, 18), Color.rgb(100, 96, 106))
-                elevation = dp(8).toFloat()
-                isClickable = true
-                setOnClickListener {
-                    selectedStage = index
-                    showSetup()
-                }
-            }
-            card.addView(txt(stageNames[index], 25f, Color.rgb(255, 216, 139)),
-                LinearLayout.LayoutParams(-1, dp(44)))
-            card.addView(txt(when(index) { 0 -> "شروع آسان"; 1 -> "رقابت حرفه‌ای"; 2 -> "چالش استاد"; else -> "تالار قهرمانان" }, 17f,
-                Color.rgb(244, 202, 255)).apply {
-                background = panelBackground(
-                    if (unlocked) Color.rgb(126, 53, 147) else Color.rgb(77, 74, 81),
-                    if (unlocked) Color.rgb(65, 29, 90) else Color.rgb(39, 39, 43),
-                    if (unlocked) Color.rgb(196, 120, 222) else Color.GRAY)
-            }, LinearLayout.LayoutParams(dp(190), dp(42)).apply { topMargin = dp(4) })
-
-            val art = FrameLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
-            }
-            val cards = txt(if (unlocked) "🂠  🂠  🂠" else "🂠  🂠  🂠", 48f,
-                if (unlocked) Color.rgb(255, 231, 183) else Color.GRAY)
-            art.addView(cards, FrameLayout.LayoutParams(-1, dp(105), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-            art.addView(txt(if (unlocked) "🏆" else "🔒", 76f,
-                if (unlocked) Color.rgb(230, 171, 83) else Color.LTGRAY),
-                FrameLayout.LayoutParams(-1, dp(125), Gravity.CENTER))
-            if (!unlocked) {
-                art.addView(txt("⭐  سطح لازم: ۳", 16f, Color.rgb(255, 222, 150)).apply {
-                    background = panelBackground(Color.rgb(76, 43, 87), Color.rgb(37, 24, 48), Color.GRAY)
-                }, FrameLayout.LayoutParams(-1, dp(44), Gravity.BOTTOM))
-            }
-            card.addView(art)
-            card.addView(txt("جوایز", 17f, Color.rgb(255, 222, 163)))
-            val rewards = if (unlocked) "🪙 +۱۵۰       ⭐ +۵۰\n♠ +۱۰۰"
-                else "🏆 +۱۰        🪙 +۴۰۰\n⭐ +۷۰        ♠ +۱۵۰"
-            card.addView(txt(rewards, 19f,
-                if (unlocked) Color.rgb(255, 230, 174) else Color.LTGRAY).apply {
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (unlocked) Color.argb(110, 75, 34, 91) else Color.argb(100, 50, 50, 55))
-                    cornerRadius = dp(8).toFloat()
-                    setStroke(dp(1), if (unlocked) Color.rgb(177, 111, 201) else Color.GRAY)
-                }
-                setPadding(dp(5), dp(8), dp(5), dp(8))
-            }, LinearLayout.LayoutParams(-1, dp(86)).apply { topMargin = dp(10) })
-            return card
-        }
-        for (index in 0..3) {
-            val card = stageCard(index)
-            val lp = LinearLayout.LayoutParams(cardWidth, dp(430))
-            lp.setMargins(dp(7), 0, dp(7), 0)
-            track.addView(card, lp)
-        }
-        carousel.addView(track)
-        page.addView(carousel, LinearLayout.LayoutParams(-1, 0, 1f))
-        carousel.post {
-            val offset = selectedStage * (cardWidth + dp(14))
-            carousel.smoothScrollTo(offset, 0)
-        }
-
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        }
-        controls.addView(txt("❮", 30f, Color.rgb(255, 224, 143)).apply {
-            setOnClickListener { carousel.smoothScrollBy(-cardWidth, 0) }
-        }, LinearLayout.LayoutParams(dp(55), dp(52)))
-        controls.addView(txt(stageNames[selectedStage.coerceIn(0, 3)], 14f,
-            Color.rgb(245, 220, 255)), LinearLayout.LayoutParams(0, dp(52), 1f))
-        controls.addView(txt("❯", 30f, Color.rgb(255, 224, 143)).apply {
-            setOnClickListener { carousel.smoothScrollBy(cardWidth, 0) }
-        }, LinearLayout.LayoutParams(dp(55), dp(52)))
-        page.addView(controls)
-
-        val startButton = TextView(this).apply {
-            text = "شروع مسابقه"
-            textSize = 19f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(75, 39, 15))
-            background = panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
-            setOnClickListener { showRoomSetup() }
-        }
-        stageButton = startButton
-        carousel.stageChange = { index ->
-            if (selectedStage != index) {
-                selectedStage = index
-                stageButton?.apply {
-                    text = "شروع مسابقه"
-                    setTextColor(Color.rgb(75, 39, 15))
-                    background = panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
-                }
-            }
-        }
-        page.addView(startButton, LinearLayout.LayoutParams(dp(280), dp(62)).apply {
-            gravity = Gravity.CENTER; topMargin = dp(8); bottomMargin = dp(8)
-        })
-
-        val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            background = panelBackground(Color.rgb(57, 25, 73), Color.rgb(24, 10, 38))
-            setPadding(dp(5), dp(5), dp(5), dp(5))
-        }
-        fun nav(text: String, action: () -> Unit) {
-            bottom.addView(txt(text, 12f, Color.rgb(238, 207, 151)).apply {
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        }
-        nav("🛒\nفروشگاه") { Toast.makeText(this, "فروشگاه به‌زودی فعال می‌شود.", Toast.LENGTH_SHORT).show() }
-        nav("♠\nخانه") { showHome() }
-        nav("♟♟\nبازی دوستانه") { showRoomSetup() }
-        page.addView(bottom, LinearLayout.LayoutParams(-1, dp(66)))
-        root.addView(page, FrameLayout.LayoutParams(-1, -1))
-        setContentView(root)
+        // The extra stage-selection page is intentionally removed from the start flow.
+        showRoomSetup()
     }
 
     private fun showRoomSetup() {
@@ -1107,6 +810,7 @@ class MainActivity : Activity() {
         }
         page.addView(title("انتخاب فضای بازی", 23f))
         page.addView(title("با لمس هر اتاق، محیط سه‌بعدی همان اتاق فعال می‌شود", 14f))
+        val selectedNames = arrayOf("قهوه‌خانه سنتی", "شاه‌نشین قاجاری", "حیاط خانه قدیمی", "بازار ایرانی", "کاروانسرای کویری", "خانه روستایی", "باغ ایرانی", "خانه جنوبی", "خانه خشتی", "کلبه شمالی")
         val roomChoices = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1114,22 +818,34 @@ class MainActivity : Activity() {
         val roomScroll = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
             addView(roomChoices, FrameLayout.LayoutParams(-2, -1))
         }
         for (style in 0..9) {
-            val preview = RoomPreviewView(this, style, roomStyle == style) {
-                roomStyle = style
-                getSharedPreferences("hokm_game_settings", MODE_PRIVATE).edit().putInt("room_style", style).apply()
-                showRoomSetup()
+            val choice = TextView(this).apply {
+                text = selectedNames[style]
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(if (roomStyle == style) Color.rgb(255, 232, 175) else Color.WHITE)
+                isClickable = true
+                isFocusable = true
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (roomStyle == style) Color.argb(225, 88, 49, 25) else Color.argb(170, 20, 34, 30))
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(if (roomStyle == style) 2 else 1),
+                        if (roomStyle == style) Color.rgb(255, 211, 105) else Color.argb(180, 218, 183, 119))
+                }
+                setOnClickListener {
+                    roomStyle = style
+                    getSharedPreferences("hokm_game_settings", MODE_PRIVATE).edit().putInt("room_style", style).apply()
+                    showRoomSetup()
+                }
             }
-            // A fixed width is essential: weighted zero-width children inside a
-            // horizontal scroller were measured as zero and could not be selected.
-            val lp = LinearLayout.LayoutParams(dp(176), dp(190))
-            lp.setMargins(dp(6), dp(8), dp(6), dp(12))
-            roomChoices.addView(preview, lp)
+            roomChoices.addView(choice, LinearLayout.LayoutParams(dp(116), dp(54)).apply {
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            })
         }
-        page.addView(roomScroll, LinearLayout.LayoutParams(-1, dp(204)))
-        val selectedNames = arrayOf("قهوه‌خانه سنتی", "شاه‌نشین قاجاری", "حیاط خانه قدیمی", "بازار ایرانی", "کاروانسرای کویری", "خانه روستایی", "باغ ایرانی", "خانه جنوبی", "خانه خشتی", "کلبه شمالی")
+        page.addView(roomScroll, LinearLayout.LayoutParams(-1, dp(66)))
         page.addView(title("اتاق فعال: " + selectedNames[roomStyle.coerceIn(0, 9)], 17f))
         val selectedDeck = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
         val deckNames = arrayOf("کلاسیک عاجی و طلایی", "مشکی و طلایی لوکس", "سبز حکاکی‌شده")
@@ -1138,7 +854,7 @@ class MainActivity : Activity() {
         page.addView(title("انتخاب مسابقه حکم", 25f))
         page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
         page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
-        page.addView(button("بازگشت به مراحل") { showSetup() })
+        page.addView(button("بازگشت به خانه") { showHome() })
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(Color.TRANSPARENT)
