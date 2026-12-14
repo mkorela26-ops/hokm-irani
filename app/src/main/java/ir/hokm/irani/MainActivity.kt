@@ -681,7 +681,7 @@ class MainActivity : Activity() {
                             occupied[player.optInt("seat")] = player.optString("display_name", "بازیکن")
                         }
                     }
-                    val seatLabels = (0..3).joinToString("\\n") { seat ->
+                    val seatLabels = (0..3).joinToString("\n") { seat ->
                         val direction = arrayOf("شما / صندلی اول", "صندلی دوم", "هم‌تیمی", "صندلی چهارم")[seat]
                         val name = occupied[seat] ?: "در انتظار بازیکن"
                         "$direction: $name"
@@ -691,7 +691,7 @@ class MainActivity : Activity() {
                     } else {
                         "در انتظار بازیکنان دیگر…"
                     }
-                    val message = "کد دعوت: $roomCode\\nبازیکنان: ${room.optInt("player_count")}/4\\n\\n$seatLabels\\n\\n$status"
+                    val message = "کد دعوت: $roomCode\nبازیکنان: ${room.optInt("player_count")}/4\n\n$seatLabels\n\n$status"
                     android.app.AlertDialog.Builder(this)
                         .setTitle("اتاق خصوصی حکم")
                         .setMessage(message)
