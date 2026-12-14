@@ -50,12 +50,12 @@ Deno.serve(async (req: Request) => {
     payload = { p_user_id: user.id, p_display_name: displayName, p_match_length: length };
   } else if (action === "join") {
     const code = (body.room_code ?? "").trim().toUpperCase();
-    if (!/^[A-F0-9]{6}$/.test(code)) return reply(400, { error: "invalid_room_code" });
+    if (!/^[A-F0-9]{8}$/.test(code)) return reply(400, { error: "invalid_room_code" });
     rpc = "join_private_room";
     payload = { p_user_id: user.id, p_room_code: code, p_display_name: displayName };
   } else if (action === "lookup") {
     const code = (body.room_code ?? "").trim().toUpperCase();
-    if (!/^[A-F0-9]{6}$/.test(code)) return reply(400, { error: "invalid_room_code" });
+    if (!/^[A-F0-9]{8}$/.test(code)) return reply(400, { error: "invalid_room_code" });
     rpc = "get_private_room";
     payload = { p_room_code: code };
   } else {
