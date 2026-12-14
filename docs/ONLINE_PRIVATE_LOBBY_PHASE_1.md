@@ -28,5 +28,12 @@ Private channel topic: `match:<match-uuid>`. Realtime RLS permits Presence read/
 - SQL privilege checks confirmed the three room RPCs are executable only by `service_role`; the Realtime membership helper is executable by authenticated users and returns only a boolean.
 - Realtime Presence policies were installed. The project-level Realtime setting that disables public channels still needs a dashboard/configuration check before client subscriptions are enabled.
 
-## Not included yet
-Account UI/session persistence in Android, create/join lobby UI, matchmaking queue, invitation links, chat, authoritative card play, reconnect snapshots and reward settlement are subsequent phases. The mobile app cannot use this backend until account login and lobby screens are implemented.
+## Android client status
+The Android branch now includes:
+- Email/password sign-up and sign-in against Supabase Auth.
+- Local session persistence with refresh-token renewal and sign-out.
+- Private-room creation for three- or seven-hand matches.
+- Joining by eight-character invite code, copying the code, and refreshing the four-seat lobby list.
+- Public Supabase publishable key is configured in BuildConfig; no service-role key is present in the APK.
+
+The lobby UI currently refreshes manually. Realtime Presence subscriptions, automatic lobby updates, random matchmaking, invitations, chat, authoritative card play, reconnect snapshots and reward settlement remain subsequent phases. Filling the fourth seat marks the room active, but does not yet start a server-authoritative card game.
