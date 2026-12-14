@@ -22,6 +22,8 @@ jobs:
         with:
           ref: unity6-urp-foundation
           token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate art queue without spending API credits
+        run: python3 tools/grok_art/generate_next.py --check
       - name: Generate the next art asset
         env:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
