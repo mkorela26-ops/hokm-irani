@@ -524,7 +524,7 @@ class MainActivity : Activity() {
 
 
 
-    private fun onlineName(): String = currentPlayerName().trim().take(24).ifBlank { "بازیکن" }
+    private fun onlineName(): String = onlineLobby.displayName(currentPlayerName()).trim().take(24).ifBlank { "بازیکن" }
 
     private fun showOnlineMenu() {
         if (!onlineLobby.hasSession()) {
@@ -682,7 +682,7 @@ class MainActivity : Activity() {
                         }
                     }
                     val seatLabels = (0..3).joinToString("\n") { seat ->
-                        val direction = arrayOf("شما / صندلی اول", "صندلی دوم", "هم‌تیمی", "صندلی چهارم")[seat]
+                        val direction = arrayOf("صندلی اول", "صندلی دوم", "صندلی سوم", "صندلی چهارم")[seat]
                         val name = occupied[seat] ?: "در انتظار بازیکن"
                         "$direction: $name"
                     }
