@@ -37,19 +37,13 @@ The prototype scene uses Unity scene-root serialization and references the runti
 5. Only after device tests pass, switch the default gameplay renderer and retire the OpenGL renderer.
 
 
-## Grok image-art production queue
+## Art direction and asset production
 
-The optional workflow `.github/workflows/grok-art-production.yml` generates one image per run through the xAI Images API and commits it under `unity/Assets/Art/GrokGenerated`. It queues ten room concept images plus one card-back artwork. Card faces (ranks/suits) should remain deterministic Unity UI/vector assets rather than relying on generated typography, which can introduce incorrect symbols.
+The visual direction is now produced without a paid third-party image API. Ten distinct Iranian room concepts have been generated as visual references in the development session and split into individual room images for review. They are concept references only: they are not yet imported into this Git branch, and they do not replace modeled 3D geometry, PBR materials, lighting, collision setup or device optimization.
 
-### Enable it
-1. Create an xAI API key in the xAI developer console.
-2. In GitHub open **Settings → Secrets and variables → Actions → New repository secret**.
-3. Add a secret named `XAI_API_KEY` with the key value. Never commit the key or paste it into chat.
-4. Open **Actions → Grok art production queue → Run workflow**, select branch `unity6-urp-foundation`, and run it once to test.
-5. The scheduled six-hour queue starts only after this workflow is merged into the repository's default branch. The current draft PR does not activate scheduled runs on its feature branch.
+For production, each approved room reference should be rebuilt as a Unity environment with modular meshes, physically based materials, baked lighting where practical, LODs and mobile texture compression. Card faces should remain deterministic UI/vector assets so ranks and suit symbols are always correct; the card back can use a dedicated ornamental texture.
 
-The xAI API bills image generation separately. The queue intentionally creates only one asset per run, stops after all 11 assets exist, and does not create unlimited repeated generations. Generated files are concept/reference art, not finished 3D meshes or Unity scenes. Each asset still needs art review, optimization, import settings and integration into the playable scene.
-
+No xAI/Grok API key, billing secret or automated Grok generation workflow is required or used.
 
 ### Android room-selection bridge
 
