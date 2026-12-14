@@ -35,3 +35,17 @@ The prototype scene uses Unity scene-root serialization and references the runti
 3. Build Unity as an Android library and integrate it behind a feature flag in the Kotlin host.
 4. Port room/table/card presentation, then connect it to the existing game state contract.
 5. Only after device tests pass, switch the default gameplay renderer and retire the OpenGL renderer.
+
+
+## Grok image-art production queue
+
+The optional workflow `.github/workflows/grok-art-production.yml` generates one image per run through the xAI Images API and commits it under `unity/Assets/Art/GrokGenerated`. It queues ten room concept images plus one card-back artwork. Card faces (ranks/suits) should remain deterministic Unity UI/vector assets rather than relying on generated typography, which can introduce incorrect symbols.
+
+### Enable it
+1. Create an xAI API key in the xAI developer console.
+2. In GitHub open **Settings → Secrets and variables → Actions → New repository secret**.
+3. Add a secret named `XAI_API_KEY` with the key value. Never commit the key or paste it into chat.
+4. Open **Actions → Grok art production queue → Run workflow**, select branch `unity6-urp-foundation`, and run it once to test.
+5. The scheduled six-hour queue starts only after this workflow is merged into the repository's default branch. The current draft PR does not activate scheduled runs on its feature branch.
+
+The xAI API bills image generation separately. The queue intentionally creates only one asset per run, stops after all 11 assets exist, and does not create unlimited repeated generations. Generated files are concept/reference art, not finished 3D meshes or Unity scenes. Each asset still needs art review, optimization, import settings and integration into the playable scene.
