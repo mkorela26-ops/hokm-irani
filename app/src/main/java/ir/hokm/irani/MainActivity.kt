@@ -1084,7 +1084,7 @@ class MainActivity : Activity() {
             textSize = 19f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(75, 39, 15))
             background = panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
-            setOnClickListener { showRoomSetup() }
+            setOnClickListener { beginMatch(3) }
         }
         stageButton = startButton
         carousel.stageChange = { index ->
