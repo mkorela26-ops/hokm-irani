@@ -32,25 +32,29 @@ private class RoomPreviewView(
     private val style: Int,
     private val selected: Boolean,
     onSelect: () -> Unit
-) : android.widget.ImageView(context) {
+) : android.widget.TextView(context) {
+    private val names = arrayOf("قهوه‌خانه سنتی", "شاه‌نشین قاجاری", "حیاط خانه قدیمی", "بازار ایرانی", "کاروانسرای کویری", "خانه روستایی", "باغ ایرانی", "خانه جنوبی", "خانه خشتی", "کلبه شمالی")
     init {
+        val density = resources.displayMetrics.density
+        text = names[style.coerceIn(0, 9)] + "\n\nورود به فضای سه‌بعدی"
+        gravity = Gravity.CENTER
+        textSize = 15f
+        setTextColor(Color.rgb(255, 232, 190))
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
         isClickable = true
         isFocusable = true
-        contentDescription = if (style == 0) "پیش‌نمایش حیاط ایرانی" else "پیش‌نمایش پذیرایی سنتی قاجاری"
-        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-        setImageResource(if (style == 0) R.drawable.room_yard else R.drawable.room_qajar)
-        val density = resources.displayMetrics.density
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.rgb(28, 27, 24))
-            cornerRadius = 12f * density
+        contentDescription = "انتخاب " + names[style.coerceIn(0, 9)]
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(43, 25, 55), Color.rgb(19, 17, 29))
+        ).apply {
+            cornerRadius = 14f * density
             setStroke(
-                ((if (selected) 4f else 1.5f) * density).toInt(),
-                if (selected) Color.rgb(255, 215, 95) else Color.argb(190, 225, 215, 190)
+                ((if (selected) 3.5f else 1.2f) * density).toInt(),
+                if (selected) Color.rgb(255, 211, 105) else Color.argb(190, 160, 126, 91)
             )
         }
-        setPadding((4f * density).toInt(), (4f * density).toInt(),
-            (4f * density).toInt(), (4f * density).toInt())
-        clipToOutline = true
+        setPadding((8f*density).toInt(), (8f*density).toInt(), (8f*density).toInt(), (8f*density).toInt())
         setOnClickListener { onSelect() }
     }
 }
