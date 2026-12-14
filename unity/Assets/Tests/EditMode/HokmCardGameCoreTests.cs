@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace HokmIrani.UnityClient.Tests
+{
+    public sealed class HokmCardGameCoreTests
+    {
+        [Test]
+        public void DeckContains52UniqueCards()
+        {
+            List<HokmCard> deck = HokmCardGameCore.CreateDeck();
+            Assert.AreEqual(52, deck.Count);
+            Assert.AreEqual(52, new HashSet<HokmCard>(deck).Count);
+        }
+
+        [Test]
+        public void SeededShuffleIsRepeatable()
+        {
+            List<HokmCard> first = HokmCardGameCore.CreateDeck();
+            List<HokmCard> second = HokmCardGameCore.CreateDeck();
+            HokmCardGameCore.Shuffle(first, 12345);
+            HokmCardGameCore.Shuffle(second, 12345);
+            CollectionAssert.AreEqual(first, second);
+        }
+
+        [Test]
+        public void DealGivesThirteenCardsToEachPlayerWithoutLoss()
+        {
+            List<HokmCard> deck = HokmCardGameCore.CreateDeck();
+            HokmCardGameCore.Shuffle(deck, 20261214);
+            List<HokmCard>[] hands = HokmCardGameCore.Deal(deck);
+            Assert.AreEqual(4, hands.Length);
+            var all = new HashSet<HokmCard>();
+            foreach (List<HokmCard> hand in hands)
+            {
+                Assert.AreEqual(13, hand.Count);
+                foreach (HokmCard card in hand) Assert.IsTrue(all.Add(card));
+            }
+            Assert.AreEqual(52, all.Count);
+        }
+
+        [Test]
+        public void TrumpBeatsHigherOffSuitCard()
+        {
+            var trick = new List<HokmCard>
+            {
+                new HokmCard(HokmSuit.Hearts, 14),
+                new HokmCard(HokmSuit.Clubs, 2),
+                new HokmCard(HokmSuit.Spades, 3),
+                new HokmCard(HokmSuit.Diamonds, 4)
+            };
+            Assert.AreEqual(3, HokmCardGameCore.FindTrickWinner(trick, HokmSuit.Diamonds));
+        }
+
+        [Test]
+        public void HighestLeadSuitWinsWhenNoTrumpIsPlayed()
+        {
+            var trick = new List<HokmCard>
+            {
+                new HokmCard(HokmSuit.Hearts, 9),
+                new HokmCard(HokmSuit.Spades, 14),
+                new HokmCard(HokmSuit.Hearts, 13),
+                new HokmCard(HokmSuit.Clubs, 14)
+            };
+            Assert.AreEqual(2, HokmCardGameCore.FindTrickWinner(trick, HokmSuit.Diamonds));
+        }
+    }
+}
