@@ -145,6 +145,8 @@ namespace HokmIrani.UnityClient
             go.transform.localPosition = position;
             go.transform.localScale = scale;
             go.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = go.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
             return go;
         }
 
