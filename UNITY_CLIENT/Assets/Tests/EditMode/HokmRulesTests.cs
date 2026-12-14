@@ -122,6 +122,106 @@ namespace HokmIrani.Tests
             Assert.Throws<ArgumentException>(() => HokmDealer.Deal(deck, 1u));
         }
 
+
+        [Test]
+        public void HandEngineRejectsOutOfTurnPlayWithoutChangingState()
+        {
+            var deal = HokmDealer.Deal(HokmRules.CreateStandardDeck(), 7u);
+            var engine = new HokmHandEngine(deal, CardSuit.Spades, 0);
+            string cardId = engine.GetHand(1)[0].Id;
+
+            var result = engine.PlayCard(1, cardId);
+
+            Assert.IsFalse(result.Accepted);
+            Assert.AreEqual(PlayRejection.WrongPlayerTurn, result.Rejection);
+            Assert.AreEqual(13, engine.GetHand(1).Count);
+            Assert.AreEqual(0, engine.CompletedTricks);
+            Assert.AreEqual(0, engine.CardsInCurrentTrick);
+            Assert.AreEqual(0, engine.CurrentPlayer);
+        }
+
+        [Test]
+        public void HandEngineCompletesThirteenTricksAndConsumesAllCards()
+        {
+            var deal = HokmDealer.Deal(HokmRules.CreateStandardDeck(), 20261214u);
+            var engine = new HokmHandEngine(deal, CardSuit.Hearts, 0);
+            int acceptedPlays = 0;
+
+            while (!engine.IsCompleted)
+            {
+                int player = engine.CurrentPlayer;
+                var legal = engine.GetLegalCardIndices(player);
+                Assert.Greater(legal.Count, 0);
+                string cardId = engine.GetHand(player)[legal[0]].Id;
+                var result = engine.PlayCard(player, cardId);
+                Assert.IsTrue(result.Accepted, result.Rejection.ToString());
+                acceptedPlays++;
+            }
+
+            Assert.AreEqual(52, acceptedPlays);
+            Assert.AreEqual(13, engine.CompletedTricks);
+            Assert.AreEqual(0, engine.GetHand(0).Count);
+            Assert.AreEqual(0, engine.GetHand(1).Count);
+            Assert.AreEqual(0, engine.GetHand(2).Count);
+            Assert.AreEqual(0, engine.GetHand(3).Count);
+            Assert.AreEqual(13, engine.TeamZeroTricks + engine.TeamOneTricks);
+            Assert.AreEqual(engine.WinningTeam, engine.TeamZeroTricks > engine.TeamOneTricks ? 0 : 1);
+            Assert.IsTrue(engine.PlayCard(engine.CurrentPlayer, "not-a-card").Rejection ==
+                PlayRejection.HandAlreadyCompleted);
+        }
+
+        [Test]
+        public void HandEngineRejectsCardThatDoesNotFollowSuit()
+        {
+            var deck = HokmRules.CreateStandardDeck();
+            var hands = new IReadOnlyList<HokmCard>[HokmRules.PlayerCount];
+            var hand0 = new List<HokmCard>();
+            var hand1 = new List<HokmCard>();
+            var hand2 = new List<HokmCard>();
+            var hand3 = new List<HokmCard>();
+
+            // Give player 0 a club lead and player 1 both a club and a diamond.
+            hand0.Add(new HokmCard("lead-club", CardSuit.Clubs, 2));
+            hand1.Add(new HokmCard("follow-club", CardSuit.Clubs, 3));
+            hand1.Add(new HokmCard("off-diamond", CardSuit.Diamonds, 2));
+            var used = new HashSet<string> { "lead-club", "follow-club", "off-diamond" };
+            var targets = new[] { hand0, hand1, hand2, hand3 };
+            int target = 0;
+            foreach (var card in deck)
+            {
+                if (!used.Add(card.Id)) continue;
+                while (targets[target].Count >= 13) target++;
+                targets[target].Add(card);
+            }
+            // Balance the deliberately seeded cards to exactly 13 per player.
+            for (int p = 0; p < targets.Length; p++)
+                while (targets[p].Count < 13)
+                {
+                    var candidate = deck[0];
+                    if (used.Add(candidate.Id)) targets[p].Add(candidate);
+                    else
+                    {
+                        bool found = false;
+                        foreach (var c in deck)
+                            if (used.Add(c.Id)) { targets[p].Add(c); found = true; break; }
+                        if (!found) break;
+                    }
+                }
+
+            hands[0] = hand0.AsReadOnly();
+            hands[1] = hand1.AsReadOnly();
+            hands[2] = hand2.AsReadOnly();
+            hands[3] = hand3.AsReadOnly();
+            var engine = new HokmHandEngine(hands, CardSuit.Spades, 0);
+
+            Assert.IsTrue(engine.PlayCard(0, "lead-club").Accepted);
+            var rejected = engine.PlayCard(1, "off-diamond");
+            Assert.IsFalse(rejected.Accepted);
+            Assert.AreEqual(PlayRejection.MustFollowSuit, rejected.Rejection);
+            Assert.AreEqual(13, engine.GetHand(1).Count);
+            Assert.AreEqual(1, engine.CardsInCurrentTrick);
+        }
+
         [Test]
         public void MatchLengthMeansThreeOrSevenCompleteHands()
         {
