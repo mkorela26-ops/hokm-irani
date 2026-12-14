@@ -812,6 +812,8 @@ class MainActivity : Activity() {
             Toast.makeText(this, friendly, Toast.LENGTH_SHORT).show()
         }
 
+        lateinit var renderState: (JSONObject) -> Unit
+
         fun loadState() {
             if (loading || !dialog.isShowing) return
             loading = true
@@ -819,7 +821,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     loading = false
                     if (result.isSuccess) {
-                        result.getOrNull()?.optJSONObject("state")?.let { render(it) }
+                        result.getOrNull()?.optJSONObject("state")?.let { renderState(it) }
                     } else {
                         showError(result.exceptionOrNull()?.message.orEmpty())
                     }
@@ -839,7 +841,7 @@ class MainActivity : Activity() {
                         loading = false
                         if (result.isSuccess) {
                             val state = result.getOrNull()?.optJSONObject("state")
-                            if (state != null) render(state) else loadState()
+                            if (state != null) renderState(state) else loadState()
                         } else {
                             showError(result.exceptionOrNull()?.message.orEmpty())
                             loadState()
@@ -852,7 +854,7 @@ class MainActivity : Activity() {
             )
         }
 
-        fun render(state: JSONObject) {
+        renderState = render@{ state: JSONObject ->
             latestState = state
             content.removeAllViews()
             val seat = state.optInt("your_seat", -1)
@@ -875,7 +877,7 @@ class MainActivity : Activity() {
                 val winner = state.optInt("winner_team", -1)
                 content.addView(title(if (winner == 0) "تیم اول برنده مسابقه شد" else "تیم دوم برنده مسابقه شد", 22f))
                 content.addView(button("بازگشت به اتاق") { dialog.dismiss(); showOnlineRoom(roomCode) })
-                return
+                return@render
             }
 
             val trumpText = if (state.isNull("trump")) "هنوز انتخاب نشده" else state.optString("trump")
