@@ -24,6 +24,7 @@ import android.widget.ScrollView
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 
 internal data class Card(val suit: String, val rank: String, val power: Int) {
     override fun toString() = rank + suit
@@ -380,9 +381,16 @@ class MainActivity : Activity() {
     private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private var aiTurnPending = false
-    private val onlineLobby by lazy { OnlineLobbyClient(this) }\n    private var activeOnlinePresence: OnlinePresenceClient? = null
+    private val onlineLobby by lazy { OnlineLobbyClient(this) }
+    private var activeOnlinePresence: OnlinePresenceClient? = null
 
-    override fun onDestroy() {\n        activeOnlinePresence?.stop()\n        activeOnlinePresence = null\n        super.onDestroy()\n    }\n\n    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onDestroy() {
+        activeOnlinePresence?.stop()
+        activeOnlinePresence = null
+        super.onDestroy()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         roomStyle = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 9)
         showSplash()
@@ -685,7 +693,7 @@ class MainActivity : Activity() {
                                 occupied[player.optInt("seat")] = player.optString("display_name", "بازیکن")
                             }
                         }
-                        val seatLabels = (0..3).joinToString("\\n") { seat ->
+                        val seatLabels = (0..3).joinToString("\n") { seat ->
                             val direction = arrayOf("صندلی اول", "صندلی دوم", "صندلی سوم", "صندلی چهارم")[seat]
                             val name = occupied[seat] ?: "در انتظار بازیکن"
                             "$direction: $name"
