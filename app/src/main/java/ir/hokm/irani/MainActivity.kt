@@ -376,7 +376,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        roomStyle = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 1)
+        roomStyle = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 9)
         showSplash()
     }
 
@@ -1005,7 +1005,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        for (style in 0..1) {
+        val roomScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(roomChoices)
+        }
+        for (style in 0..9) {
             val preview = RoomPreviewView(this, style, roomStyle == style) {
                 roomStyle = style
                 getSharedPreferences("hokm_game_settings", MODE_PRIVATE).edit().putInt("room_style", style).apply()
@@ -1015,8 +1019,8 @@ class MainActivity : Activity() {
             lp.setMargins(dp(5), dp(8), dp(5), dp(12))
             roomChoices.addView(preview, lp)
         }
-        page.addView(roomChoices)
-        page.addView(title("برای انتخاب، تصویر خانه دلخواه را لمس کن", 14f))
+        page.addView(roomScroll, LinearLayout.LayoutParams(-1, dp(230)))
+        page.addView(title("برای انتخاب، یکی از ۱۰ اتاق سه‌بعدی را لمس کن", 14f))
         val selectedDeck = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
         val deckNames = arrayOf("کلاسیک عاجی و طلایی", "مشکی و طلایی لوکس", "سبز حکاکی‌شده")
         page.addView(title("طرح کارت انتخاب‌شده: ${deckNames[selectedDeck]}", 15f))
