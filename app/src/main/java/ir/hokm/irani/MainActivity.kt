@@ -1022,7 +1022,7 @@ class MainActivity : Activity() {
         val roomScroll = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
-            addView(roomChoices, android.widget.HorizontalScrollView.LayoutParams(-2, -1))
+            addView(roomChoices, FrameLayout.LayoutParams(-2, -1))
         }
         for (style in 0..9) {
             val preview = RoomPreviewView(this, style, roomStyle == style) {
