@@ -8,6 +8,24 @@ namespace HokmIrani.Tests
     public class HokmRulesTests
     {
         [Test]
+        public void PlayCommandAcceptsCompleteWellFormedEnvelope()
+        {
+            var command = new HokmPlayCommand("match-1", "cmd-1", "player-1", 2, 17, "hearts-ace");
+            Assert.IsTrue(command.HasValidShape());
+        }
+
+        [Test]
+        public void PlayCommandRejectsMissingIdentityAndInvalidRevisionOrSeat()
+        {
+            Assert.IsFalse(new HokmPlayCommand("", "cmd", "player", 0, 0, "card").HasValidShape());
+            Assert.IsFalse(new HokmPlayCommand("match", "", "player", 0, 0, "card").HasValidShape());
+            Assert.IsFalse(new HokmPlayCommand("match", "cmd", "", 0, 0, "card").HasValidShape());
+            Assert.IsFalse(new HokmPlayCommand("match", "cmd", "player", 4, 0, "card").HasValidShape());
+            Assert.IsFalse(new HokmPlayCommand("match", "cmd", "player", 0, -1, "card").HasValidShape());
+            Assert.IsFalse(new HokmPlayCommand("match", "cmd", "player", 0, 0, "").HasValidShape());
+        }
+
+        [Test]
         public void StandardDeckContains52UniqueCards()
         {
             var deck = HokmRules.CreateStandardDeck();
