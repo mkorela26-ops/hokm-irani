@@ -721,7 +721,7 @@ class MainActivity : Activity() {
             }.show()
     }
 
-    private fun createAvatarView(size: Int): View {
+    private fun createAvatarView(size: Int, onAvatarClick: (() -> Unit)? = null): View {
         val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
         val uri = prefs.getString("avatar_image_uri", null)
         val frame = FrameLayout(this)
@@ -743,8 +743,8 @@ class MainActivity : Activity() {
                 setTextColor(Color.rgb(255, 218, 130)); background = shape
             }, FrameLayout.LayoutParams(-1, -1))
         }
-        frame.setOnClickListener { openAvatarPicker() }
-        frame.contentDescription = "انتخاب تصویر آواتار"
+        frame.setOnClickListener { (onAvatarClick ?: { showPlayerProfile() }).invoke() }
+        frame.contentDescription = "نمایش پروفایل و آمار بازیکن"
         return frame
     }
 
@@ -764,30 +764,80 @@ class MainActivity : Activity() {
 
     private fun showPlayerProfile() {
         val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
-        val avatars = arrayOf("♔", "👑", "🦁", "🐯", "🦅", "🐺", "🎖️", "⚔️", "🛡️", "🌟")
+        val played = prefs.getInt("matches_played", 0)
+        val wins = prefs.getInt("matches_won", 0)
+        val losses = prefs.getInt("matches_lost", 0)
+        val handsWon = prefs.getInt("hands_won", 0)
+        val handsLost = prefs.getInt("hands_lost", 0)
+        val winRate = if (played == 0) 0 else wins * 100 / played
+        val levelNames = arrayOf("مبتدی", "حرفه‌ای", "استاد", "قهرمانان")
+        val level = prefs.getInt("player_level", selectedStage).coerceIn(0, 3)
+        val score = prefs.getInt("score", 0)
+        val coins = prefs.getInt("coins", 200)
+        val championships = prefs.getInt("championships_won", 0)
+        val finals = prefs.getInt("championship_finals", 0)
+        val bestStreak = prefs.getInt("best_win_streak", 0)
         val nameInput = EditText(this).apply {
             setSingleLine(true); hint = "نام نمایشی شما"
             setText(prefs.getString("player_name", "بازیکن")); textSize = 17f
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        val stats = "برد: ${prefs.getInt("matches_won", 0)}    باخت: ${prefs.getInt("matches_lost", 0)}\n" +
-            "کل مسابقات: ${prefs.getInt("matches_played", 0)}\n" +
-            "سکه: ${prefs.getInt("coins", 200)}    امتیاز: ${prefs.getInt("score", 0)}\n" +
-            "دست برده: ${prefs.getInt("hands_won", 0)}    دست باخته: ${prefs.getInt("hands_lost", 0)}"
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8)) }
-        val avatar = createAvatarView(dp(78))
-        content.addView(avatar, LinearLayout.LayoutParams(dp(78), dp(78)).apply { gravity = Gravity.CENTER; bottomMargin = dp(10) })
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val avatar = createAvatarView(dp(82)) { openAvatarPicker() }
+        content.addView(avatar, LinearLayout.LayoutParams(dp(82), dp(82)).apply {
+            gravity = Gravity.CENTER; bottomMargin = dp(8)
+        })
         content.addView(TextView(this).apply {
-            text = stats; textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 231, 190)); setPadding(0, dp(8), 0, dp(12))
+            text = prefs.getString("player_name", "بازیکن") ?: "بازیکن"
+            textSize = 19f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 218, 132))
+        }, LinearLayout.LayoutParams(-1, dp(34)))
+        content.addView(TextView(this).apply {
+            text = "سطح بازیکن: ${levelNames[level]}     امتیاز کل: $score"
+            textSize = 15f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 231, 190))
+        }, LinearLayout.LayoutParams(-1, dp(38)))
+        fun statLine(label: String, value: String) {
+            content.addView(TextView(this).apply {
+                text = "$label    $value"
+                textSize = 15f; gravity = Gravity.CENTER
+                setTextColor(Color.rgb(255, 238, 210))
+                setPadding(dp(6), dp(7), dp(6), dp(7))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.argb(75, 110, 75, 120))
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), Color.rgb(115, 82, 133))
+                }
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
+        }
+        statLine("مسابقات انجام‌شده", played.toString())
+        statLine("برد / باخت", "$wins / $losses")
+        statLine("درصد برد مسابقات", "$winRate٪")
+        statLine("دست‌های برده / باخته", "$handsWon / $handsLost")
+        statLine("سکه", "🪙 $coins")
+        statLine("امتیاز", "⭐ $score")
+        statLine("قهرمانی‌های ثبت‌شده", "🏆 $championships")
+        statLine("حضور در فینال قهرمانی", finals.toString())
+        statLine("بهترین برد پیاپی", bestStreak.toString())
+        content.addView(TextView(this).apply {
+            text = "برای تغییر عکس پروفایل، روی آواتار بزنید."
+            textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(Color.LTGRAY); setPadding(0, dp(5), 0, dp(8))
         })
         content.addView(nameInput)
-        android.app.AlertDialog.Builder(this).setTitle("پروفایل بازیکن").setView(content)
-            .setPositiveButton("ذخیره") { _, _ ->
+        val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
+        android.app.AlertDialog.Builder(this).setTitle("پروفایل و کارنامه بازیکن")
+            .setView(scroll)
+            .setPositiveButton("ذخیره نام") { _, _ ->
                 val entered = nameInput.text.toString().trim()
                 if (entered.isNotEmpty()) prefs.edit().putString("player_name", entered.take(24)).apply()
                 showHome()
-            }.setNegativeButton("بستن", null).show()
+            }
+            .setNegativeButton("بستن", null)
+            .show()
     }
 
     private fun currentPlayerName(): String {
