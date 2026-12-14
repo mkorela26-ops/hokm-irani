@@ -81,6 +81,7 @@ namespace HokmIrani.Core
                 throw new ArgumentException("Exactly four hands are required.", nameof(dealtHands));
 
             var allIds = new HashSet<string>(StringComparer.Ordinal);
+            var seenFaces = new bool[4, 15];
             hands = new List<HokmCard>[HokmRules.PlayerCount];
             for (int player = 0; player < HokmRules.PlayerCount; player++)
             {
@@ -95,8 +96,9 @@ namespace HokmIrani.Core
                     if (string.IsNullOrWhiteSpace(card.Id) ||
                         !Enum.IsDefined(typeof(CardSuit), card.Suit) ||
                         card.Rank < 2 || card.Rank > 14 ||
-                        !allIds.Add(card.Id))
+                        !allIds.Add(card.Id) || seenFaces[(int)card.Suit, card.Rank])
                         throw new ArgumentException("The deal contains an invalid or duplicate card.", nameof(dealtHands));
+                    seenFaces[(int)card.Suit, card.Rank] = true;
                     hands[player].Add(card);
                 }
             }
@@ -178,6 +180,7 @@ namespace HokmIrani.Core
 
             currentTrick.Clear();
             bool handCompleted = CompletedTricks == HokmRules.TricksPerHand;
+            CurrentPlayer = trickWinner;
             if (handCompleted)
             {
                 WinningTeam = HokmRules.GetWinningTeam(TeamZeroTricks, TeamOneTricks);
