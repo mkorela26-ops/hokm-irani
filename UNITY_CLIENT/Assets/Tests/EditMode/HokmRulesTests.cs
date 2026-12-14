@@ -234,6 +234,55 @@ namespace HokmIrani.Tests
         }
 
         [Test]
+        public void MatchEngineRequiresEachHandToFinishBeforeStartingTheNext()
+        {
+            var match = new HokmMatchEngine(3, 0);
+            var deal = HokmDealer.Deal(HokmRules.CreateStandardDeck(), 11u);
+            Assert.Throws<InvalidOperationException>(() =>
+                match.PlayCard(0, deal[0][0].Id));
+
+            match.StartHand(deal, CardSuit.Hearts, 0);
+            Assert.Throws<InvalidOperationException>(() =>
+                match.StartHand(deal, CardSuit.Hearts, 0));
+            Assert.AreEqual(0, match.CompletedHands);
+        }
+
+        [Test]
+        public void ThreeHandMatchCompletesOnlyAfterThreeFullHands()
+        {
+            var match = new HokmMatchEngine(3, 0);
+
+            for (int handNumber = 0; handNumber < 3; handNumber++)
+            {
+                var deal = HokmDealer.Deal(
+                    HokmRules.CreateStandardDeck(), (uint)(100 + handNumber));
+                match.StartHand(deal, (CardSuit)(handNumber % 4), match.CurrentHakem);
+
+                while (!match.CurrentHand.IsCompleted)
+                {
+                    int player = match.CurrentHand.CurrentPlayer;
+                    var legal = match.CurrentHand.GetLegalCardIndices(player);
+                    Assert.Greater(legal.Count, 0);
+                    string cardId = match.CurrentHand.GetHand(player)[legal[0]].Id;
+                    var result = match.PlayCard(player, cardId);
+                    Assert.IsTrue(result.Accepted);
+                }
+
+                Assert.AreEqual(handNumber + 1, match.CompletedHands);
+                if (handNumber < 2) Assert.IsFalse(match.IsCompleted);
+            }
+
+            Assert.IsTrue(match.IsCompleted);
+            Assert.AreEqual(3, match.CompletedHands);
+            Assert.AreEqual(3, match.TeamZeroHandWins + match.TeamOneHandWins);
+            Assert.AreEqual(match.WinningTeam,
+                match.TeamZeroHandWins > match.TeamOneHandWins ? 0 : 1);
+            Assert.Throws<InvalidOperationException>(() =>
+                match.StartHand(HokmDealer.Deal(HokmRules.CreateStandardDeck(), 999u),
+                    CardSuit.Spades, match.CurrentHakem));
+        }
+
+        [Test]
         public void MatchLengthMeansThreeOrSevenCompleteHands()
         {
             Assert.IsTrue(HokmRules.IsValidMatchLength(3));
