@@ -169,5 +169,49 @@ namespace HokmIrani.UnityClient.Tests
             };
             Assert.AreEqual(2, HokmCardGameCore.FindTrickWinner(trick, HokmSuit.Diamonds));
         }
+
+        [Test]
+        public void DealRejectsWrongDeckSizeAndInvalidStartingSeat()
+        {
+            Assert.Throws<System.ArgumentException>(
+                () => HokmCardGameCore.Deal(new List<HokmCard>()));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => HokmCardGameCore.Deal(HokmCardGameCore.CreateDeck(), -1));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => HokmCardGameCore.Deal(HokmCardGameCore.CreateDeck(), 4));
+        }
+
+        [Test]
+        public void HigherOffSuitCannotBeatLeadSuitWithoutTrump()
+        {
+            var trick = new List<HokmCard>
+            {
+                new HokmCard(HokmSuit.Hearts, 10),
+                new HokmCard(HokmSuit.Spades, 14),
+                new HokmCard(HokmSuit.Hearts, 11),
+                new HokmCard(HokmSuit.Clubs, 14)
+            };
+            Assert.AreEqual(2, HokmCardGameCore.FindTrickWinner(trick, HokmSuit.Diamonds));
+        }
+
+        [Test]
+        public void EmptyHandHasNoLegalCards()
+        {
+            CollectionAssert.IsEmpty(
+                HokmCardGameCore.GetLegalCardIndices(new List<HokmCard>(), HokmSuit.Hearts));
+        }
+
+        [Test]
+        public void PublicCardOperationsRejectNullCollections()
+        {
+            Assert.Throws<System.ArgumentNullException>(
+                () => HokmCardGameCore.Shuffle(null, 1));
+            Assert.Throws<System.ArgumentNullException>(
+                () => HokmCardGameCore.Deal(null));
+            Assert.Throws<System.ArgumentNullException>(
+                () => HokmCardGameCore.FindTrickWinner(null, HokmSuit.Hearts));
+            Assert.Throws<System.ArgumentNullException>(
+                () => HokmCardGameCore.GetLegalCardIndices(null, null));
+        }
     }
 }
