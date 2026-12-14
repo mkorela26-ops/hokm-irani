@@ -22,6 +22,8 @@ namespace HokmIrani.Core
         {
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentException("Card id is required.", nameof(id));
+            if (!Enum.IsDefined(typeof(CardSuit), suit))
+                throw new ArgumentOutOfRangeException(nameof(suit));
             if (rank < 2 || rank > 14)
                 throw new ArgumentOutOfRangeException(nameof(rank), "Rank must be 2..14.");
             this.id = id;
