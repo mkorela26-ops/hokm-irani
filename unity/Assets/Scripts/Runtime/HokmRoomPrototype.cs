@@ -101,11 +101,34 @@ namespace HokmIrani.UnityClient
             {
                 List<HokmCard> demoDeck = HokmCardGameCore.CreateDeck();
                 HokmCardGameCore.Shuffle(demoDeck, 14021214);
+                List<HokmCard>[] hands = HokmCardGameCore.Deal(demoDeck);
+                for (int player = 0; player < HokmCardGameCore.PlayerCount; player++)
                 for (int i = 0; i < HokmCardGameCore.CardsPerPlayer; i++)
                 {
-                    float x = (i - 6) * .205f;
-                    CreateDemoCard(demoDeck[i], new Vector3(x,1.0f,-.05f),
-                        (i - 6) * 1.15f, cardFace, cardBack);
+                    float offset = i - 6;
+                    Vector3 position;
+                    float angle;
+                    switch (player)
+                    {
+                        case 0:
+                            position = new Vector3(offset * .205f,1.0f,-.68f + i*.004f);
+                            angle = offset * 1.15f;
+                            break;
+                        case 1:
+                            position = new Vector3(-1.05f,1.0f,offset * .13f);
+                            angle = 90f + offset * .9f;
+                            break;
+                        case 2:
+                            position = new Vector3(offset * .205f,1.0f,.68f - i*.004f);
+                            angle = 180f + offset * 1.15f;
+                            break;
+                        default:
+                            position = new Vector3(1.05f,1.0f,offset * .13f);
+                            angle = -90f + offset * .9f;
+                            break;
+                    }
+                    CreateDemoCard(hands[player][i], position, angle,
+                        cardFace, cardBack, player == 0);
                 }
             }
 
@@ -135,14 +158,16 @@ namespace HokmIrani.UnityClient
 
 
         private void CreateDemoCard(HokmCard card, Vector3 position, float angle,
-            Material faceMaterial, Material backMaterial)
+            Material faceMaterial, Material backMaterial, bool revealFace)
         {
             var root = CreatePrimitive(PrimitiveType.Cube, "Card " + card,
-                position, new Vector3(.25f,.028f,.36f), faceMaterial);
+                position, new Vector3(.25f,.028f,.36f), revealFace ? faceMaterial : backMaterial);
             root.transform.localRotation = Quaternion.Euler(0, angle, 0);
             MakeChild(PrimitiveType.Cube, "Card inset " + card, root.transform,
-                new Vector3(0,.52f,0), new Vector3(.90f,.08f,.90f), backMaterial);
+                new Vector3(0,.52f,0), new Vector3(.90f,.08f,.90f),
+                revealFace ? backMaterial : faceMaterial);
 
+            if (!revealFace) return;
             var labelObject = new GameObject("Card face " + card);
             labelObject.transform.SetParent(transform, false);
             labelObject.transform.position = position + new Vector3(0,.016f,0);
