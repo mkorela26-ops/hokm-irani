@@ -137,20 +137,19 @@ namespace HokmIrani.UnityClient
             var root = CreatePrimitive(PrimitiveType.Cube, "Card " + card,
                 position, new Vector3(.25f,.028f,.36f), faceMaterial);
             root.transform.localRotation = Quaternion.Euler(0, angle, 0);
-            CreatePrimitive(PrimitiveType.Cube, "Card inset " + card,
-                position + new Vector3(0,.016f,0), new Vector3(.225f,.006f,.335f), backMaterial);
+            MakeChild(PrimitiveType.Cube, "Card inset " + card, root.transform,
+                new Vector3(0,.52f,0), new Vector3(.90f,.08f,.90f), backMaterial);
 
             var labelObject = new GameObject("Card face " + card);
-            labelObject.transform.SetParent(root.transform, false);
-            labelObject.transform.localPosition = new Vector3(0,.56f,0);
-            labelObject.transform.localRotation = Quaternion.Euler(-90,0,0);
-            labelObject.transform.localScale = Vector3.one * .035f;
+            labelObject.transform.SetParent(transform, false);
+            labelObject.transform.position = position + new Vector3(0,.016f,0);
+            labelObject.transform.rotation = Quaternion.Euler(-90,angle,0);
             var label = labelObject.AddComponent<TextMesh>();
             label.text = RankLabel(card.Rank) + " " + SuitLabel(card.Suit);
             label.anchor = TextAnchor.MiddleCenter;
             label.alignment = TextAlignment.Center;
             label.fontSize = 48;
-            label.characterSize = .12f;
+            label.characterSize = .04f;
             label.color = card.Suit == HokmSuit.Hearts || card.Suit == HokmSuit.Diamonds
                 ? new Color(.72f,.06f,.08f) : new Color(.08f,.08f,.10f);
         }
