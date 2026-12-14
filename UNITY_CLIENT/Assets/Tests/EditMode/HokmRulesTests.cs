@@ -84,6 +84,45 @@ namespace HokmIrani.Tests
         }
 
         [Test]
+        public void SeededDealIsReproducible()
+        {
+            var deck = HokmRules.CreateStandardDeck();
+            var first = HokmDealer.Deal(deck, 123456u);
+            var second = HokmDealer.Deal(deck, 123456u);
+
+            Assert.AreEqual(HokmRules.PlayerCount, first.Count);
+            for (int player = 0; player < HokmRules.PlayerCount; player++)
+            {
+                Assert.AreEqual(HokmRules.CardsPerPlayer, first[player].Count);
+                CollectionAssert.AreEqual(first[player], second[player]);
+            }
+        }
+
+        [Test]
+        public void SeededDealDistributesEveryCardExactlyOnce()
+        {
+            var hands = HokmDealer.Deal(HokmRules.CreateStandardDeck(), 42u);
+            var ids = new HashSet<string>();
+
+            for (int player = 0; player < HokmRules.PlayerCount; player++)
+            {
+                Assert.AreEqual(HokmRules.CardsPerPlayer, hands[player].Count);
+                foreach (var card in hands[player])
+                    Assert.IsTrue(ids.Add(card.Id), "Duplicate dealt card: " + card.Id);
+            }
+
+            Assert.AreEqual(HokmRules.DeckSize, ids.Count);
+        }
+
+        [Test]
+        public void DealRejectsDeckWithDuplicateCards()
+        {
+            var deck = new List<HokmCard>(HokmRules.CreateStandardDeck());
+            deck[51] = deck[0];
+            Assert.Throws<ArgumentException>(() => HokmDealer.Deal(deck, 1u));
+        }
+
+        [Test]
         public void MatchLengthMeansThreeOrSevenCompleteHands()
         {
             Assert.IsTrue(HokmRules.IsValidMatchLength(3));
