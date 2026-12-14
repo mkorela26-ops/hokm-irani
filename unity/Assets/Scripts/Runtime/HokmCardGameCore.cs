@@ -12,6 +12,8 @@ namespace HokmIrani.UnityClient
 
         public HokmCard(HokmSuit suit, int rank)
         {
+            if (!Enum.IsDefined(typeof(HokmSuit), suit))
+                throw new ArgumentOutOfRangeException(nameof(suit));
             if (rank < 2 || rank > 14) throw new ArgumentOutOfRangeException(nameof(rank));
             Suit = suit;
             Rank = rank;
