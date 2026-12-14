@@ -551,7 +551,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton("تازه‌سازی") { _, _ -> showOnlineRoom(roomCode) }
+            .setNegativeButton("بستن", null)
             .show()
     }
 
@@ -734,7 +734,7 @@ class MainActivity : Activity() {
                             clipboard.setPrimaryClip(ClipData.newPlainText("کد اتاق حکم", roomCode))
                             Toast.makeText(this, "کد اتاق کپی شد", Toast.LENGTH_SHORT).show()
                         }
-                        .setNegativeButton("بستن", null)
+                        .setNegativeButton("تازه‌سازی") { _, _ -> showOnlineRoom(roomCode) }
                         .create()
                     dialog.setOnDismissListener {
                         presence.stop()
