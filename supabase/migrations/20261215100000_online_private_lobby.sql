@@ -76,7 +76,7 @@ begin
   if p_user_id is null then
     raise exception 'authentication_required' using errcode = '28000';
   end if;
-  if p_room_code is null or upper(trim(p_room_code)) !~ '^[A-F0-9]{8}
+  if p_room_code is null or upper(trim(p_room_code)) !~ '^[A-F0-9]{8}$' then
     raise exception 'invalid_room_code' using errcode = '22023';
   end if;
 
