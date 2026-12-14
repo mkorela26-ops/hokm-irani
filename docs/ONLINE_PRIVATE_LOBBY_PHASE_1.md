@@ -22,5 +22,11 @@ Private channel topic: `match:<match-uuid>`. Realtime RLS permits Presence read/
 - Room lookup returns only public lobby information (seat, display name, team, player kind).
 - No card hands, deck seed, scores, winner, coin balance or game commands are exposed by this phase.
 
+## Deployment status
+- Migration `online_private_lobby_phase_1` applied to the connected Supabase project on 2026-12-15.
+- Edge Function `private-lobby` deployed and ACTIVE with JWT verification enabled.
+- SQL privilege checks confirmed the three room RPCs are executable only by `service_role`; the Realtime membership helper is executable by authenticated users and returns only a boolean.
+- Realtime Presence policies were installed. The project-level Realtime setting that disables public channels still needs a dashboard/configuration check before client subscriptions are enabled.
+
 ## Not included yet
-Account UI/session persistence in Android, matchmaking queue, invitation links, chat, authoritative card play, reconnect snapshots and reward settlement are subsequent phases. This migration and Edge Function must be deployed to the intended Supabase environment before clients can use them.
+Account UI/session persistence in Android, create/join lobby UI, matchmaking queue, invitation links, chat, authoritative card play, reconnect snapshots and reward settlement are subsequent phases. The mobile app cannot use this backend until account login and lobby screens are implemented.
