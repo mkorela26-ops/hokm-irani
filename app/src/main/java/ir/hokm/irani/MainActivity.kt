@@ -1107,7 +1107,7 @@ class MainActivity : Activity() {
                 }
             }
             page.addView(backButton)
-            val roomRoot = FrameLayout(this)
+            val roomRoot = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
             roomRoot.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
             roomRoot.addView(ScrollView(this).apply { addView(page) }, FrameLayout.LayoutParams(-1, -1))
             setContentView(roomRoot)
@@ -1115,7 +1115,7 @@ class MainActivity : Activity() {
     }
 
     private fun animateDeal(cardCount: Int, caption: String, onComplete: () -> Unit) {
-        val frame = FrameLayout(this)
+        val frame = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
         frame.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
         val heading = title(caption, 22f)
         frame.addView(heading, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
@@ -2066,11 +2066,13 @@ class MainActivity : Activity() {
     }
 
     private fun renderTable() {
-        val root = FrameLayout(this)
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
         if (roomStyle in 0..9) {
             val room = createIranianRoomSurface(this, roomStyle)
             root.addView(room, FrameLayout.LayoutParams(-1, -1))
-            root.addView(TraditionalRoomTable(use3dRoom = true), FrameLayout.LayoutParams(-1, -1))
+            root.addView(TraditionalRoomTable(use3dRoom = true).apply {
+                setBackgroundColor(Color.TRANSPARENT)
+            }, FrameLayout.LayoutParams(-1, -1))
         } else {
             root.addView(TraditionalRoomTable(), FrameLayout.LayoutParams(-1, -1))
         }
