@@ -1131,7 +1131,7 @@ class MainActivity : Activity() {
                 fan.addView(cardView, FrameLayout.LayoutParams(dp(76), dp(112), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
                 val center = (hands[0].size - 1) / 2f
                 cardView.translationX = (index - center) * dp(34).toFloat()
-                cardView.translationY = (kotlin.math.abs(index - center) * dp(5)).toFloat()
+                cardView.translationY = -(kotlin.math.abs(index - center) * dp(5)).toFloat()
                 cardView.rotation = (index - center) * 7f
             }
             roomRoot.addView(fan, FrameLayout.LayoutParams(-1, dp(145), Gravity.BOTTOM))
