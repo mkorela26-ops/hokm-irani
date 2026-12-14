@@ -2123,12 +2123,7 @@ class MainActivity : Activity() {
                 setOnClickListener { action() }
             }, LinearLayout.LayoutParams(dp(48), dp(54)))
         }
-        sideAction(if (prefs.getBoolean("match_sound_enabled", true)) "🔊" else "🔇", "روشن یا خاموش کردن صدای بازی") {
-            val enabled = !prefs.getBoolean("match_sound_enabled", true)
-            prefs.edit().putBoolean("match_sound_enabled", enabled).apply()
-            Toast.makeText(this, if (enabled) "صدای بازی روشن شد" else "صدای بازی خاموش شد", Toast.LENGTH_SHORT).show()
-            renderTable()
-        }
+        sideAction("⚙", "تنظیمات بازی") { showGameSettings() }
         sideAction("☏", "گفتگوی اتاق") {
             val input = EditText(this).apply { hint = "پیام خود را بنویسید" }
             val avatar = createAvatarView(dp(64))
