@@ -46,7 +46,9 @@ namespace HokmIrani.UnityClient.Tests
             List<HokmCard> deck = HokmCardGameCore.CreateDeck();
             List<HokmCard>[] hands = HokmCardGameCore.Deal(deck, 2);
             Assert.AreEqual(deck[2], hands[0][0]);
-            Assert.AreEqual(deck[3], hands[0][1]);
+            Assert.AreEqual(deck[6], hands[0][1]);
+            Assert.AreEqual(deck[0], hands[2][0]);
+            Assert.AreEqual(deck[1], hands[3][0]);
             Assert.AreEqual(13, hands[2].Count);
             var invalid = HokmCardGameCore.CreateDeck();
             invalid[1] = invalid[0];
