@@ -18,6 +18,9 @@ internal class OnlineLobbyClient(context: Context) {
 
     fun hasSession(): Boolean = !preferences.getString("access_token", null).isNullOrBlank()
 
+    fun displayName(fallback: String): String =
+        preferences.getString("display_name", fallback)?.trim()?.takeIf { it.isNotBlank() } ?: fallback
+
     fun signIn(email: String, password: String, callback: (Result<JSONObject>) -> Unit) {
         runRequest(callback) {
             val response = request(
@@ -38,6 +41,7 @@ internal class OnlineLobbyClient(context: Context) {
                 JSONObject().put("email", email.trim()).put("password", password).put("data", metadata),
                 null
             )
+            preferences.edit().putString("display_name", displayName.trim().take(24)).apply()
             if (response.has("access_token")) saveSession(response)
             response
         }
@@ -64,7 +68,16 @@ internal class OnlineLobbyClient(context: Context) {
     }
 
     fun signOut() {
-        preferences.edit().clear().apply()
+        val token = preferences.getString("access_token", null)
+        worker.execute {
+            try {
+                if (!token.isNullOrBlank()) request("POST", "/auth/v1/logout", JSONObject(), token)
+            } catch (_: Exception) {
+                // Local credentials are cleared even if the device is offline.
+            } finally {
+                preferences.edit().clear().apply()
+            }
+        }
     }
 
     private fun lobbyRequest(body: JSONObject, callback: (Result<JSONObject>) -> Unit) {
@@ -99,12 +112,15 @@ internal class OnlineLobbyClient(context: Context) {
         if (access.isBlank()) return
         val refresh = response.optString("refresh_token")
         val expiresIn = response.optLong("expires_in", 3600L)
-        preferences.edit()
+        val metadataName = response.optJSONObject("user")
+            ?.optJSONObject("user_metadata")?.optString("display_name").orEmpty()
+        val editor = preferences.edit()
             .putString("access_token", access)
             .putString("refresh_token", refresh)
             .putLong("expires_at", System.currentTimeMillis() / 1000L + expiresIn)
             .putString("user_id", response.optJSONObject("user")?.optString("id"))
-            .apply()
+        if (metadataName.isNotBlank()) editor.putString("display_name", metadataName.take(24))
+        editor.apply()
     }
 
     private fun runRequest(callback: (Result<JSONObject>) -> Unit, action: () -> JSONObject) {
