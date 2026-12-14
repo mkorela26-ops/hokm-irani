@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.opengl.GLSurfaceView
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -357,6 +358,29 @@ private class MotionCardBackView(context: android.content.Context) : View(contex
 }
 
 class MainActivity : Activity() {
+    private var activeRoomSurface: GLSurfaceView? = null
+    private var activityResumed = false
+
+    override fun onResume() {
+        super.onResume()
+        activityResumed = true
+        activeRoomSurface?.onResume()
+    }
+
+    override fun onPause() {
+        activityResumed = false
+        activeRoomSurface?.onPause()
+        super.onPause()
+    }
+
+    private fun createManagedRoomSurface(): GLSurfaceView {
+        val next = createIranianRoomSurface(this, roomStyle)
+        activeRoomSurface?.takeIf { it !== next }?.onPause()
+        activeRoomSurface = next
+        if (activityResumed) next.onResume()
+        return next
+    }
+
     private val aiMemory = HokmAiMemory()
     private val green = Color.rgb(18, 59, 43)
     private val gold = Color.rgb(194, 139, 53)
@@ -1098,7 +1122,7 @@ class MainActivity : Activity() {
     private fun showRoomSetup() {
         // Keep the currently selected 3D room live behind the room picker.
         val root = FrameLayout(this)
-        root.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
+        root.addView(createManagedRoomSurface(), FrameLayout.LayoutParams(-1, -1))
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -1157,7 +1181,7 @@ class MainActivity : Activity() {
                 return@animateDeal
             }
             val roomRoot = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
-            roomRoot.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
+            roomRoot.addView(createManagedRoomSurface(), FrameLayout.LayoutParams(-1, -1))
             val instructions = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(12), dp(18), dp(12), dp(150))
@@ -1191,7 +1215,7 @@ class MainActivity : Activity() {
 
     private fun animateDeal(cardCount: Int, caption: String, onComplete: () -> Unit) {
         val frame = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
-        frame.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
+        frame.addView(createManagedRoomSurface(), FrameLayout.LayoutParams(-1, -1))
         val heading = title(caption, 22f)
         frame.addView(heading, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         val seats = listOf("حریف روبه‌رو", "حریف راست", "شما", "حریف چپ")
@@ -2143,7 +2167,7 @@ class MainActivity : Activity() {
     private fun renderTable() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
         if (roomStyle in 0..9) {
-            val room = createIranianRoomSurface(this, roomStyle)
+            val room = createManagedRoomSurface()
             root.addView(room, FrameLayout.LayoutParams(-1, -1))
             root.addView(TraditionalRoomTable(use3dRoom = true).apply {
                 setBackgroundColor(Color.TRANSPARENT)
