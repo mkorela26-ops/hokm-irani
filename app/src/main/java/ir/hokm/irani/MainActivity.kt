@@ -476,17 +476,7 @@ class MainActivity : Activity() {
             }
             setOnClickListener { showGameSettings() }
         }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(8) })
-        val profile = TextView(this).apply {
-            text = getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getString("avatar_emoji", "♔") ?: "♔"
-            textSize = 25f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 218, 130))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.rgb(54, 29, 66)); setStroke(dp(2), Color.rgb(225, 180, 91))
-            }
-            elevation = dp(5).toFloat(); contentDescription = "پروفایل بازیکن"
-            setOnClickListener { showPlayerProfile() }
-        }
+        val profile = createAvatarView(dp(46)).apply { elevation = dp(5).toFloat() }
         topActions.addView(profile, LinearLayout.LayoutParams(dp(46), dp(46)))
         page.addView(topActions, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) })
 
@@ -710,10 +700,71 @@ class MainActivity : Activity() {
         return (base * factor).toLong().coerceAtLeast(100L)
     }
 
+    private val avatarPickerRequest = 701
+
+    private fun openAvatarPicker() {
+        val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+        val avatars = arrayOf("♔", "👑", "🦁", "🐯", "🦅", "🐺", "🎖️", "⚔️", "🛡️", "🌟")
+        val choices = arrayOf("انتخاب عکس از گالری") + avatars
+        android.app.AlertDialog.Builder(this).setTitle("انتخاب تصویر پروفایل")
+            .setItems(choices) { _, which ->
+                if (which == 0) {
+                    val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                    }
+                    startActivityForResult(intent, avatarPickerRequest)
+                } else {
+                    prefs.edit().remove("avatar_image_uri").putString("avatar_emoji", avatars[which - 1]).apply()
+                    showHome()
+                }
+            }.show()
+    }
+
+    private fun createAvatarView(size: Int): View {
+        val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+        val uri = prefs.getString("avatar_image_uri", null)
+        val frame = FrameLayout(this)
+        val shape = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(Color.rgb(54, 29, 66)); setStroke(dp(2), Color.rgb(225, 180, 91))
+        }
+        if (!uri.isNullOrBlank()) {
+            val photo = ImageView(this).apply {
+                setImageURI(android.net.Uri.parse(uri))
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = shape; clipToOutline = true
+            }
+            frame.addView(photo, FrameLayout.LayoutParams(-1, -1))
+        } else {
+            frame.addView(TextView(this).apply {
+                text = prefs.getString("avatar_emoji", "♔") ?: "♔"
+                textSize = size * .48f; gravity = Gravity.CENTER
+                setTextColor(Color.rgb(255, 218, 130)); background = shape
+            }, FrameLayout.LayoutParams(-1, -1))
+        }
+        frame.setOnClickListener { openAvatarPicker() }
+        frame.contentDescription = "انتخاب تصویر آواتار"
+        return frame
+    }
+
+    @Deprecated("Deprecated in Android API; retained for document-picker compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == avatarPickerRequest && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) { }
+            getSharedPreferences("hokm_player_stats", MODE_PRIVATE).edit()
+                .putString("avatar_image_uri", uri.toString()).apply()
+            showHome()
+        }
+    }
+
     private fun showPlayerProfile() {
         val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
         val avatars = arrayOf("♔", "👑", "🦁", "🐯", "🦅", "🐺", "🎖️", "⚔️", "🛡️", "🌟")
-        val current = prefs.getString("avatar_emoji", "♔") ?: "♔"
         val nameInput = EditText(this).apply {
             setSingleLine(true); hint = "نام نمایشی شما"
             setText(prefs.getString("player_name", "بازیکن")); textSize = 17f
@@ -724,17 +775,7 @@ class MainActivity : Activity() {
             "سکه: ${prefs.getInt("coins", 200)}    امتیاز: ${prefs.getInt("score", 0)}\n" +
             "دست برده: ${prefs.getInt("hands_won", 0)}    دست باخته: ${prefs.getInt("hands_lost", 0)}"
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8)) }
-        val avatar = TextView(this).apply {
-            text = current; textSize = 42f; gravity = Gravity.CENTER
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.rgb(55, 31, 69)); setStroke(dp(2), Color.rgb(220, 174, 87))
-            }
-            setOnClickListener {
-                android.app.AlertDialog.Builder(this@MainActivity).setTitle("انتخاب آواتار")
-                    .setItems(avatars) { _, which -> prefs.edit().putString("avatar_emoji", avatars[which]).apply(); text = avatars[which] }.show()
-            }
-        }
+        val avatar = createAvatarView(dp(78))
         content.addView(avatar, LinearLayout.LayoutParams(dp(78), dp(78)).apply { gravity = Gravity.CENTER; bottomMargin = dp(10) })
         content.addView(TextView(this).apply {
             text = stats; textSize = 14f; gravity = Gravity.CENTER
@@ -2090,16 +2131,7 @@ class MainActivity : Activity() {
         }
         sideAction("☏", "گفتگوی اتاق") {
             val input = EditText(this).apply { hint = "پیام خود را بنویسید" }
-            val avatar = TextView(this).apply {
-                text = getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getString("avatar_emoji", "♔") ?: "♔"
-                textSize = 34f; gravity = Gravity.CENTER
-                setTextColor(Color.rgb(255, 220, 145))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(Color.rgb(57, 30, 70)); setStroke(dp(2), gold)
-                }
-                setOnClickListener { showPlayerProfile() }
-            }
+            val avatar = createAvatarView(dp(64))
             val content = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(16), dp(8), dp(16), dp(8))
@@ -2142,15 +2174,7 @@ class MainActivity : Activity() {
         val messageBubble = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val avatar = TextView(this@MainActivity).apply {
-                text = getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getString("avatar_emoji", "♔") ?: "♔"
-                textSize = 18f; gravity = Gravity.CENTER
-                setTextColor(Color.rgb(255, 220, 145))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(Color.rgb(57, 30, 70)); setStroke(dp(1), Color.rgb(198, 164, 119))
-                }
-            }
+            val avatar = createAvatarView(dp(34))
             addView(avatar, LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(7) })
             val messageText = TextView(this@MainActivity).apply {
                 text = "💬  ${playerName(if (turn == 0) 1 else turn)}: «${taunts[messageIndex]}»"
