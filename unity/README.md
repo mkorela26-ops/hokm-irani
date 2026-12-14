@@ -54,3 +54,8 @@ The xAI API bills image generation separately. The queue intentionally creates o
 ### Android room-selection bridge
 
 The prototype GameObject is named `HokmRoomController`. The Android host can select one of the ten room presets after Unity has loaded by calling `UnityPlayer.UnitySendMessage("HokmRoomController", "SelectRoomFromAndroid", "4")`, where the final string is an index from `0` to `9`. The selected index is persisted in Unity PlayerPrefs under `hokm.roomStyle`. This is a bridge contract for the later Unity-as-a-Library integration; it does not mean the existing Kotlin app is already embedding Unity.
+
+
+### Deterministic card-game core
+
+The Unity runtime now includes a pure C# 52-card deck model, seeded Fisher–Yates shuffle, four-player 13-card deal, and four-card trick winner evaluation with trump/lead-suit precedence. EditMode tests cover deck uniqueness, repeatable shuffles, complete dealing and trick outcomes. These routines are presentation-side foundations only: the production server remains authoritative for online match state and anti-cheat validation. Unity Editor test execution is still pending because the Unity Editor/license is not available in this repository automation environment.
