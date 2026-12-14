@@ -39,6 +39,20 @@ namespace HokmIrani.UnityClient.Tests
         }
 
         [Test]
+        public void TrickRejectsDuplicatePlayedCards()
+        {
+            var trick = new List<HokmCard>
+            {
+                new HokmCard(HokmSuit.Hearts, 10),
+                new HokmCard(HokmSuit.Spades, 2),
+                new HokmCard(HokmSuit.Hearts, 10),
+                new HokmCard(HokmSuit.Clubs, 14)
+            };
+            Assert.Throws<System.ArgumentException>(
+                () => HokmCardGameCore.FindTrickWinner(trick, HokmSuit.Diamonds));
+        }
+
+        [Test]
         public void SeededShuffleIsRepeatable()
         {
             List<HokmCard> first = HokmCardGameCore.CreateDeck();
