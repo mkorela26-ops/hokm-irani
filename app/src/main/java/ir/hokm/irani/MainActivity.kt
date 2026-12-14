@@ -2090,9 +2090,25 @@ class MainActivity : Activity() {
         }
         sideAction("☏", "گفتگوی اتاق") {
             val input = EditText(this).apply { hint = "پیام خود را بنویسید" }
+            val avatar = TextView(this).apply {
+                text = getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getString("avatar_emoji", "♔") ?: "♔"
+                textSize = 34f; gravity = Gravity.CENTER
+                setTextColor(Color.rgb(255, 220, 145))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Color.rgb(57, 30, 70)); setStroke(dp(2), gold)
+                }
+                setOnClickListener { showPlayerProfile() }
+            }
+            val content = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(16), dp(8), dp(16), dp(8))
+                addView(avatar, LinearLayout.LayoutParams(dp(64), dp(64)).apply { bottomMargin = dp(8) })
+                addView(input, LinearLayout.LayoutParams(-1, -2))
+            }
             android.app.AlertDialog.Builder(this)
                 .setTitle("گفتگوی اتاق")
-                .setView(input)
+                .setView(content)
                 .setPositiveButton("ارسال") { _, _ ->
                     val message = input.text.toString().trim()
                     if (message.isNotEmpty()) Toast.makeText(this, "پیام محلی: $message", Toast.LENGTH_LONG).show()
@@ -2123,20 +2139,34 @@ class MainActivity : Activity() {
             "فقط نگاه نکن؛ یه کارت بنداز!"
         )
         val messageIndex = (handNumber * 3 + played.size + turn).mod(taunts.size)
-        val messageBubble = TextView(this).apply {
-            text = "💬  ${playerName(if (turn == 0) 1 else turn)}: «${taunts[messageIndex]}»"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(69, 43, 27))
+        val messageBubble = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val avatar = TextView(this@MainActivity).apply {
+                text = getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getString("avatar_emoji", "♔") ?: "♔"
+                textSize = 18f; gravity = Gravity.CENTER
+                setTextColor(Color.rgb(255, 220, 145))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Color.rgb(57, 30, 70)); setStroke(dp(1), Color.rgb(198, 164, 119))
+                }
+            }
+            addView(avatar, LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(7) })
+            val messageText = TextView(this@MainActivity).apply {
+                text = "💬  ${playerName(if (turn == 0) 1 else turn)}: «${taunts[messageIndex]}»"
+                textSize = 12f; gravity = Gravity.CENTER
+                setTextColor(Color.rgb(69, 43, 27))
+                setOnClickListener {
+                    text = "💬  ${playerName(if (turn == 0) 1 else turn)}: «${taunts.random()}»"
+                }
+            }
+            addView(messageText, LinearLayout.LayoutParams(0, -1, 1f))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(255, 247, 232))
                 cornerRadius = dp(15).toFloat()
                 setStroke(dp(1), Color.rgb(198, 164, 119))
             }
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            setOnClickListener {
-                text = "💬  ${playerName(if (turn == 0) 1 else turn)}: «${taunts.random()}»"
-            }
+            setPadding(dp(8), dp(6), dp(10), dp(6))
             elevation = dp(5).toFloat()
         }
         root.addView(messageBubble, FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM).apply {
