@@ -178,18 +178,22 @@ namespace HokmIrani.UnityClient
                 accentMaterial);
 
             if (!revealFace) return;
+            // Keep the face glyph attached to its card transform. This makes the
+            // rank/suit rotate and move as one object instead of drifting during
+            // fan layout changes or when the room is rebuilt.
             var labelObject = new GameObject("Card face " + card);
-            labelObject.transform.SetParent(transform, false);
-            labelObject.transform.position = position + new Vector3(0,.016f,0);
-            labelObject.transform.rotation = Quaternion.Euler(-90,angle,0);
+            labelObject.transform.SetParent(root.transform, false);
+            labelObject.transform.localPosition = new Vector3(0,.54f,0);
+            labelObject.transform.localRotation = Quaternion.Euler(-90,0,0);
             var label = labelObject.AddComponent<TextMesh>();
             label.text = RankLabel(card.Rank) + " " + SuitLabel(card.Suit);
             label.anchor = TextAnchor.MiddleCenter;
             label.alignment = TextAlignment.Center;
-            label.fontSize = 48;
-            label.characterSize = .04f;
+            label.fontSize = 64;
+            label.characterSize = .045f;
+            label.richText = false;
             label.color = card.Suit == HokmSuit.Hearts || card.Suit == HokmSuit.Diamonds
-                ? new Color(.72f,.06f,.08f) : new Color(.08f,.08f,.10f);
+                ? new Color(.72f,.035f,.055f) : new Color(.045f,.055f,.075f);
         }
 
         private static string RankLabel(int rank)
