@@ -276,6 +276,27 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
                     baseColor *= 0.91 + thread + 0.035 * sin(vWorldPosition.x * 24.0 + vWorldPosition.z * 17.0);
                     roughness = 0.94;
                     metallic = 0.0;
+                } else if (uMaterial > 3.5 && uMaterial < 4.5) {
+                    // Hand-finished lime plaster: soft mottling, fine pores and vertical trowel marks.
+                    float broad = sin(vWorldPosition.x * 2.7 + sin(vWorldPosition.y * 1.8)) *
+                                  sin(vWorldPosition.y * 3.4 + vWorldPosition.z * 0.7);
+                    float pores = sin(vWorldPosition.x * 47.0 + vWorldPosition.y * 61.0) *
+                                  sin(vWorldPosition.y * 53.0 - vWorldPosition.z * 37.0);
+                    float trowel = sin(vWorldPosition.y * 17.0 + sin(vWorldPosition.x * 4.0) * 0.8);
+                    baseColor *= 0.965 + broad * 0.018 + pores * 0.009 + trowel * 0.012;
+                    roughness = 0.98;
+                    metallic = 0.0;
+                } else if (uMaterial > 4.5 && uMaterial < 5.5) {
+                    // Hand-set glazed Persian tiles with visible grout and subtle glaze variation.
+                    vec2 uv = vWorldPosition.xy * vec2(3.2, 2.8);
+                    vec2 cell = fract(uv) - 0.5;
+                    float grout = step(0.465, max(abs(cell.x), abs(cell.y)));
+                    float star = smoothstep(0.34, 0.08, abs(cell.x) + abs(cell.y));
+                    float glaze = 0.5 + 0.5 * sin(vWorldPosition.x * 9.0) * sin(vWorldPosition.y * 11.0);
+                    baseColor *= 0.78 + star * 0.20 + glaze * 0.07;
+                    baseColor = mix(baseColor, baseColor * 0.52, grout * 0.48);
+                    roughness = 0.24;
+                    metallic = 0.12;
                 }
                 vec3 f0 = mix(vec3(0.04), baseColor, metallic);
                 vec3 directLight = vec3(0.0);
@@ -353,9 +374,9 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         val rearWallColor = roomWallColors[scene]
         val sideWallColor = roomSideColors[scene]
         draw(cube, 0f, -0.18f, 0f, 8.5f, 0.18f, 8.5f, floorColor[0], floorColor[1], floorColor[2], 1f, 1f)
-        draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, rearWallColor[0], rearWallColor[1], rearWallColor[2], 1f)
-        draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f)
-        draw(cube, 4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f)
+        draw(cube, 0f, 2.35f, -3.8f, 8.5f, 4.8f, 0.18f, rearWallColor[0], rearWallColor[1], rearWallColor[2], 1f, 4f)
+        draw(cube, -4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f, 4f)
+        draw(cube, 4.1f, 2.25f, 0f, 0.18f, 4.5f, 8f, sideWallColor[0], sideWallColor[1], sideWallColor[2], 1f, 4f)
         // Deep red Persian rug with a gold woven border.
         if (timberHouse) {
             draw(cube, 0f, 0.025f, 0f, 3.8f, 0.035f, 4.6f, 0.39f, 0.075f, 0.09f, 1f, 2f)
@@ -511,7 +532,7 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
         } else {
             // Qajar-inspired tiled reception room: turquoise tile dado, repeated
             // framed panels, a broad ceremonial iwan and a ribbed plaster ceiling.
-            draw(cube, 0f, 0.78f, -3.57f, 4.0f, 0.72f, 0.055f, 0.035f, 0.30f, 0.28f, 1f)
+            draw(cube, 0f, 0.78f, -3.57f, 4.0f, 0.72f, 0.055f, 0.035f, 0.30f, 0.28f, 1f, 5f)
             // Fine grout lines make the turquoise dado read as individual
             // hand-set tiles instead of a single flat color panel.
             for (x in floatArrayOf(-3.5f, -2.8f, -2.1f, -1.4f, -0.7f, 0f, 0.7f, 1.4f, 2.1f, 2.8f, 3.5f)) {
