@@ -551,7 +551,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton("بستن", null)
+            .setNegativeButton("تازه‌سازی") { _, _ -> showOnlineRoom(roomCode) }
             .show()
     }
 
@@ -952,7 +952,7 @@ class MainActivity : Activity() {
 
         onlineLobby.privateGame("state", matchId) { result ->
             runOnUiThread {
-                if (result.isSuccess) result.getOrNull()?.optJSONObject("state")?.let { render(it) }
+                if (result.isSuccess) result.getOrNull()?.optJSONObject("state")?.let { renderState(it) }
                 else showError(result.exceptionOrNull()?.message.orEmpty())
             }
         }
