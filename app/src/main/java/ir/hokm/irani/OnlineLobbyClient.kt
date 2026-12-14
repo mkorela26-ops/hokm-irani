@@ -10,7 +10,13 @@ import java.util.concurrent.Executors
  * Small REST client for Supabase Auth and the private-lobby Edge Function.
  * The publishable key is public by design; no service-role credential belongs here.
  */
-internal data class OnlineRealtimeCredentials(\n    val accessToken: String,\n    val userId: String,\n    val displayName: String\n)\n\ninternal class OnlineLobbyClient(context: Context) {
+internal data class OnlineRealtimeCredentials(
+    val accessToken: String,
+    val userId: String,
+    val displayName: String
+)
+
+internal class OnlineLobbyClient(context: Context) {
     private val preferences = context.getSharedPreferences("hokm_online_session", Context.MODE_PRIVATE)
     private val worker = Executors.newSingleThreadExecutor()
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
@@ -20,6 +26,19 @@ internal data class OnlineRealtimeCredentials(\n    val accessToken: String,\n  
 
     fun displayName(fallback: String): String =
         preferences.getString("display_name", fallback)?.trim()?.takeIf { it.isNotBlank() } ?: fallback
+
+    @Synchronized
+    internal fun realtimeCredentials(): OnlineRealtimeCredentials {
+        val token = currentAccessToken()
+        val id = preferences.getString("user_id", null).orEmpty()
+        val name = preferences.getString("display_name", "بازیکن").orEmpty()
+        return OnlineRealtimeCredentials(token, id, name)
+    }
+
+    internal fun realtimeWebSocketUrl(): String =
+        baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://")
+
+    internal fun realtimePublishableKey(): String = publishableKey
 
     fun signIn(email: String, password: String, callback: (Result<JSONObject>) -> Unit) {
         runRequest(callback) {
