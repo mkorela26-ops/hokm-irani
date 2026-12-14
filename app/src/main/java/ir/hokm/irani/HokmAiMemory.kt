@@ -1,5 +1,7 @@
 package ir.hokm.irani
 
+import java.util.LinkedHashSet
+
 /** Public-card memory shared by offline opponents for one hand. */
 internal class HokmAiMemory {
     private val seen = LinkedHashSet<Card>()
