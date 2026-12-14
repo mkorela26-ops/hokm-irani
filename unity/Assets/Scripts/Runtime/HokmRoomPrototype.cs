@@ -101,7 +101,9 @@ namespace HokmIrani.UnityClient
             if (createDemoCards)
             {
                 List<HokmCard> demoDeck = HokmCardGameCore.CreateDeck();
-                HokmCardGameCore.Shuffle(demoDeck, 14021214);
+                // Use a fresh deal seed in live play; fixed seeds remain available to unit tests.
+                int dealSeed = UnityEngine.Random.Range(0, int.MaxValue);
+                HokmCardGameCore.Shuffle(demoDeck, dealSeed);
                 List<HokmCard>[] hands = HokmCardGameCore.Deal(demoDeck);
                 for (int player = 0; player < HokmCardGameCore.PlayerCount; player++)
                 for (int i = 0; i < HokmCardGameCore.CardsPerPlayer; i++)
@@ -157,6 +159,13 @@ namespace HokmIrani.UnityClient
             camera.backgroundColor = new Color(.09f,.07f,.055f);
         }
 
+
+        private void OnDestroy()
+        {
+            for (int i = 0; i < runtimeMaterials.Count; i++)
+                if (runtimeMaterials[i] != null) Destroy(runtimeMaterials[i]);
+            runtimeMaterials.Clear();
+        }
 
         private void CreateDemoCard(HokmCard card, Vector3 position, float angle,
             Material faceMaterial, Material backMaterial, Material accentMaterial, bool revealFace)
