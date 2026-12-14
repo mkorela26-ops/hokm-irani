@@ -20,13 +20,23 @@ import java.nio.FloatBuffer
 
 /** Real perspective 3D room prototype rendered with OpenGL ES 2.0. */
 class ThreeDimensionalRoomActivity : Activity() {
+    private var roomSurface: GLSurfaceView? = null
+
+    override fun onResume() {
+        super.onResume()
+        roomSurface?.onResume()
+    }
+
+    override fun onPause() {
+        roomSurface?.onPause()
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val style = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 9)
-        val renderer = IranianRoomRenderer(style)
-        var previousX = 0f
-        var previousY = 0f
         val gl = createIranianRoomSurface(this, style)
+        roomSurface = gl
         val root = FrameLayout(this)
         root.addView(gl, FrameLayout.LayoutParams(-1, -1))
         val caption = TextView(this).apply {
