@@ -7,10 +7,10 @@ Supabase Edge Function: `private-lobby` (JWT verification enabled).
 
 POST body:
 - `{ "action": "create", "display_name": "…", "match_length": 3 | 7 }`
-- `{ "action": "join", "display_name": "…", "room_code": "A1B2C3" }`
-- `{ "action": "lookup", "room_code": "A1B2C3" }`
+- `{ "action": "join", "display_name": "…", "room_code": "A1B2C3D4" }`
+- `{ "action": "lookup", "room_code": "A1B2C3D4" }`
 
-Every request requires a valid Supabase Auth bearer token. The user id is taken from Auth, never from request JSON. Room codes are six uppercase hexadecimal characters. Four human seats are assigned under a row lock; the match changes from waiting to active when the fourth player joins. Repeated joins by the same account return the existing seat.
+Every request requires a valid Supabase Auth bearer token. The user id is taken from Auth, never from request JSON. Room codes are eight uppercase hexadecimal characters. Four human seats are assigned under a row lock; the match changes from waiting to active when the fourth player joins. Repeated joins by the same account return the existing seat.
 
 ## Realtime
 Private channel topic: `match:<match-uuid>`. Realtime RLS permits Presence read/write only to authenticated members of that match. Client Broadcast and client-supplied game-state writes are not authorized. Presence is advisory (online/offline only) and is never game authority.
