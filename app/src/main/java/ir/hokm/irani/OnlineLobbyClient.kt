@@ -1,0 +1,148 @@
+package ir.hokm.irani
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+
+/**
+ * Small REST client for Supabase Auth and the private-lobby Edge Function.
+ * The publishable key is public by design; no service-role credential belongs here.
+ */
+internal class OnlineLobbyClient(context: Context) {
+    private val preferences = context.getSharedPreferences("hokm_online_session", Context.MODE_PRIVATE)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
+    private val publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
+
+    fun hasSession(): Boolean = !preferences.getString("access_token", null).isNullOrBlank()
+
+    fun signIn(email: String, password: String, callback: (Result<JSONObject>) -> Unit) {
+        runRequest(callback) {
+            val response = request(
+                "POST", "/auth/v1/token?grant_type=password",
+                JSONObject().put("email", email.trim()).put("password", password),
+                null
+            )
+            saveSession(response)
+            response
+        }
+    }
+
+    fun signUp(email: String, password: String, displayName: String, callback: (Result<JSONObject>) -> Unit) {
+        runRequest(callback) {
+            val metadata = JSONObject().put("display_name", displayName.trim().take(24))
+            val response = request(
+                "POST", "/auth/v1/signup",
+                JSONObject().put("email", email.trim()).put("password", password).put("data", metadata),
+                null
+            )
+            if (response.has("access_token")) saveSession(response)
+            response
+        }
+    }
+
+    fun createRoom(displayName: String, matchLength: Int, callback: (Result<JSONObject>) -> Unit) {
+        lobbyRequest(JSONObject()
+            .put("action", "create")
+            .put("display_name", displayName)
+            .put("match_length", matchLength), callback)
+    }
+
+    fun joinRoom(displayName: String, roomCode: String, callback: (Result<JSONObject>) -> Unit) {
+        lobbyRequest(JSONObject()
+            .put("action", "join")
+            .put("display_name", displayName)
+            .put("room_code", roomCode.trim().uppercase()), callback)
+    }
+
+    fun lookupRoom(roomCode: String, callback: (Result<JSONObject>) -> Unit) {
+        lobbyRequest(JSONObject()
+            .put("action", "lookup")
+            .put("room_code", roomCode.trim().uppercase()), callback)
+    }
+
+    fun signOut() {
+        preferences.edit().clear().apply()
+    }
+
+    private fun lobbyRequest(body: JSONObject, callback: (Result<JSONObject>) -> Unit) {
+        runRequest(callback) {
+            val token = currentAccessToken()
+            val response = request("POST", "/functions/v1/private-lobby", body, token)
+            response.optJSONObject("room") ?: throw IllegalStateException(
+                response.optString("error").ifBlank { "پاسخ سرور نامعتبر است" }
+            )
+        }
+    }
+
+    private fun currentAccessToken(): String {
+        val token = preferences.getString("access_token", null)
+            ?: throw IllegalStateException("ابتدا وارد حساب کاربری شوید")
+        val expiresAt = preferences.getLong("expires_at", 0L)
+        if (expiresAt > System.currentTimeMillis() / 1000L + 60L) return token
+
+        val refresh = preferences.getString("refresh_token", null)
+            ?: throw IllegalStateException("نشست شما منقضی شده است؛ دوباره وارد شوید")
+        val refreshed = request(
+            "POST", "/auth/v1/token?grant_type=refresh_token",
+            JSONObject().put("refresh_token", refresh), null
+        )
+        saveSession(refreshed)
+        return refreshed.optString("access_token").takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("تمدید نشست ناموفق بود")
+    }
+
+    private fun saveSession(response: JSONObject) {
+        val access = response.optString("access_token")
+        if (access.isBlank()) return
+        val refresh = response.optString("refresh_token")
+        val expiresIn = response.optLong("expires_in", 3600L)
+        preferences.edit()
+            .putString("access_token", access)
+            .putString("refresh_token", refresh)
+            .putLong("expires_at", System.currentTimeMillis() / 1000L + expiresIn)
+            .putString("user_id", response.optJSONObject("user")?.optString("id"))
+            .apply()
+    }
+
+    private fun runRequest(callback: (Result<JSONObject>) -> Unit, action: () -> JSONObject) {
+        worker.execute {
+            val result = runCatching { action() }
+            callback(result)
+        }
+    }
+
+    private fun request(method: String, path: String, body: JSONObject, accessToken: String?): JSONObject {
+        if (baseUrl.isBlank() || publishableKey.isBlank()) {
+            throw IllegalStateException("تنظیمات اتصال آنلاین هنوز در نسخه نصب‌شده ثبت نشده است")
+        }
+        val connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 12000
+            readTimeout = 15000
+            doInput = true
+            setRequestProperty("apikey", publishableKey)
+            setRequestProperty("Content-Type", "application/json")
+            if (accessToken != null) setRequestProperty("Authorization", "Bearer $accessToken")
+            if (method != "GET") doOutput = true
+        }
+        try {
+            if (method != "GET") connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val json = if (raw.isBlank()) JSONObject() else runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
+            if (status !in 200..299) {
+                val message = json.optString("error").ifBlank {
+                    json.optString("msg").ifBlank { json.optString("message") }
+                }
+                throw IllegalStateException(message.ifBlank { "خطای ارتباط با سرور ($status)" })
+            }
+            return json
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
