@@ -1004,15 +1004,25 @@ class MainActivity : Activity() {
     }
 
     private fun showRoomSetup() {
-        val page = base()
+        // Keep the currently selected 3D room live behind the room picker.
+        val root = FrameLayout(this)
+        root.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(12), dp(14), dp(12), dp(10))
+            setBackgroundColor(Color.TRANSPARENT)
+        }
         page.addView(title("انتخاب فضای بازی", 23f))
+        page.addView(title("با لمس هر اتاق، محیط سه‌بعدی همان اتاق فعال می‌شود", 14f))
         val roomChoices = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
         }
         val roomScroll = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            addView(roomChoices)
+            clipToPadding = false
+            addView(roomChoices, android.widget.HorizontalScrollView.LayoutParams(-2, -1))
         }
         for (style in 0..9) {
             val preview = RoomPreviewView(this, style, roomStyle == style) {
@@ -1020,21 +1030,30 @@ class MainActivity : Activity() {
                 getSharedPreferences("hokm_game_settings", MODE_PRIVATE).edit().putInt("room_style", style).apply()
                 showRoomSetup()
             }
-            val lp = LinearLayout.LayoutParams(0, dp(210), 1f)
-            lp.setMargins(dp(5), dp(8), dp(5), dp(12))
+            // A fixed width is essential: weighted zero-width children inside a
+            // horizontal scroller were measured as zero and could not be selected.
+            val lp = LinearLayout.LayoutParams(dp(176), dp(190))
+            lp.setMargins(dp(6), dp(8), dp(6), dp(12))
             roomChoices.addView(preview, lp)
         }
-        page.addView(roomScroll, LinearLayout.LayoutParams(-1, dp(230)))
-        page.addView(title("برای انتخاب، یکی از ۱۰ اتاق سه‌بعدی را لمس کن", 14f))
+        page.addView(roomScroll, LinearLayout.LayoutParams(-1, dp(204)))
+        val selectedNames = arrayOf("قهوه‌خانه سنتی", "شاه‌نشین قاجاری", "حیاط خانه قدیمی", "بازار ایرانی", "کاروانسرای کویری", "خانه روستایی", "باغ ایرانی", "خانه جنوبی", "خانه خشتی", "کلبه شمالی")
+        page.addView(title("اتاق فعال: " + selectedNames[roomStyle.coerceIn(0, 9)], 17f))
         val selectedDeck = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
         val deckNames = arrayOf("کلاسیک عاجی و طلایی", "مشکی و طلایی لوکس", "سبز حکاکی‌شده")
         page.addView(title("طرح کارت انتخاب‌شده: ${deckNames[selectedDeck]}", 15f))
         page.addView(button("تغییر طرح کارت‌ها") { showDeckStylePicker(); showRoomSetup() })
-        page.addView(title("انتخاب مسابقه حکم", 27f))
+        page.addView(title("انتخاب مسابقه حکم", 25f))
         page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
         page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
         page.addView(button("بازگشت به مراحل") { showSetup() })
-        setContentView(page)
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(Color.TRANSPARENT)
+            addView(page)
+        }
+        root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
     }
 
     private fun chooseTrump() {
@@ -1747,17 +1766,23 @@ class MainActivity : Activity() {
             // and the wide fan hid most of each card behind its neighbours.
             val cw=w*.105f
             val ch=cw*1.52f
-            val step=if(hand.size>1) minOf(cw*.78f,(w*.93f-cw)/(hand.size-1)) else cw
-            val left=(w-((hand.size-1)*step+cw))/2f
+            val middle=(hand.size-1)/2f
+            val spread=if(hand.size>1) minOf(cw*.70f,(w*.94f-cw)/(hand.size-1)) else cw
+            val total=(hand.size-1)*spread+cw
+            val left=(w-total)/2f
             for(i in hand.indices) {
                 val card=hand[i]
-                val x=left+i*step
+                val offset=i-middle
+                val normalized=if(middle>0f) offset/middle else 0f
+                val x=left+i*spread
                 val isSelected=selectedCard==card
-                val y=h*.965f-kotlin.math.abs(i-(hand.size-1)/2f)*h*.0022f-
-                    if(isSelected) h*.055f else 0f
+                // Stronger curved fan: outer cards tilt away from the center and
+                // rise slightly, while the middle cards stay upright and readable.
+                val y=h*.965f-(normalized*normalized)*h*.045f-
+                    if(isSelected) h*.060f else 0f
                 bounds.add(RectF(x,y-ch,x+cw,y) to card)
                 c.save()
-                c.rotate((i-(hand.size-1)/2f)*.55f,x+cw/2f,y-ch/2f)
+                c.rotate(normalized*17f,x+cw/2f,y-ch*.38f)
                 val playable = card in legalCards(0) && turn==0
                 if(playable) {
                     p.style=Paint.Style.STROKE
@@ -2101,35 +2126,37 @@ class MainActivity : Activity() {
             leftMargin = dp(5)
         })
 
-        val bubbleRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val taunts = listOf(
+            "این دست رو دیگه از دست دادی!",
+            "فکر کردی کارت آس همیشه برنده‌ست؟",
+            "حکم رو درست انتخاب کردی؟ معلوم می‌شه!",
+            "هنوز بازی تموم نشده؛ عجله نکن!",
+            "چه بازی‌ای بشه! آماده‌ای؟",
+            "این یکی رو به حساب شانس بذار!",
+            "حواست به خال‌ها باشه رفیق!",
+            "فقط نگاه نکن؛ یه کارت بنداز!"
+        )
+        val messageIndex = (handNumber * 3 + played.size + turn).mod(taunts.size)
+        val messageBubble = TextView(this).apply {
+            text = "💬  ${playerName(if (turn == 0) 1 else turn)}: «${taunts[messageIndex]}»"
+            textSize = 12f
             gravity = Gravity.CENTER
-            setPadding(dp(3), dp(3), dp(3), dp(3))
+            setTextColor(Color.rgb(69, 43, 27))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(255, 247, 232))
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), Color.rgb(198, 164, 119))
+            }
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnClickListener {
+                text = "💬  ${playerName(if (turn == 0) 1 else turn)}: «${taunts.random()}»"
+            }
+            elevation = dp(5).toFloat()
         }
-        val bubbleMessages = listOf("نوبت بازی نزدیک است!", "از الان تسلیم؟", "این بازی جای اعتراض دارد!")
-        bubbleMessages.forEach { message ->
-            bubbleRow.addView(TextView(this).apply {
-                text = message
-                textSize = 10f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(69, 43, 27))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(255, 247, 232))
-                    cornerRadius = dp(9).toFloat()
-                    setStroke(dp(1), Color.rgb(198, 164, 119))
-                }
-                setPadding(dp(4), dp(7), dp(4), dp(7))
-                setOnClickListener {
-                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
-                }
-            }, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
-                setMargins(dp(2), 0, dp(2), 0)
-            })
-        }
-        root.addView(bubbleRow, FrameLayout.LayoutParams(-1, dp(64), Gravity.BOTTOM).apply {
-            bottomMargin = dp(104)
-            leftMargin = dp(54)
-            rightMargin = dp(5)
+        root.addView(messageBubble, FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM).apply {
+            bottomMargin = dp(102)
+            leftMargin = dp(60)
+            rightMargin = dp(8)
         })
         setContentView(root)
     }
