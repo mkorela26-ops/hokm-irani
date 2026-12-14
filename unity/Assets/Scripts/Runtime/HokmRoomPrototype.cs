@@ -12,6 +12,7 @@ namespace HokmIrani.UnityClient
     {
         [Range(0, 9)] public int roomStyle;
         [SerializeField] private bool createDemoCards = true;
+        private readonly List<Material> runtimeMaterials = new List<Material>();
 
         private static readonly Color[] WallTones =
         {
@@ -42,6 +43,9 @@ namespace HokmIrani.UnityClient
         public void BuildRoom(int style)
         {
             roomStyle = Mathf.Clamp(style, 0, 9);
+            for (int i = 0; i < runtimeMaterials.Count; i++)
+                if (runtimeMaterials[i] != null) Destroy(runtimeMaterials[i]);
+            runtimeMaterials.Clear();
             for (int i = transform.childCount - 1; i >= 0; i--)
                 Destroy(transform.GetChild(i).gameObject);
 
@@ -313,7 +317,7 @@ namespace HokmIrani.UnityClient
             return go;
         }
 
-        private static Material MakeMaterial(Color color, float metallic = 0f)
+        private Material MakeMaterial(Color color, float metallic = 0f)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit") ??
                             Shader.Find("Standard");
@@ -321,6 +325,7 @@ namespace HokmIrani.UnityClient
             material.color = color;
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .28f);
+            runtimeMaterials.Add(material);
             return material;
         }
     }
