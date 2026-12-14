@@ -10,7 +10,7 @@ import java.util.concurrent.Executors
  * Small REST client for Supabase Auth and the private-lobby Edge Function.
  * The publishable key is public by design; no service-role credential belongs here.
  */
-internal class OnlineLobbyClient(context: Context) {
+internal data class OnlineRealtimeCredentials(\n    val accessToken: String,\n    val userId: String,\n    val displayName: String\n)\n\ninternal class OnlineLobbyClient(context: Context) {
     private val preferences = context.getSharedPreferences("hokm_online_session", Context.MODE_PRIVATE)
     private val worker = Executors.newSingleThreadExecutor()
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
