@@ -8,7 +8,8 @@ import okhttp3.WebSocketListener
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService\nimport java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -35,7 +36,8 @@ internal class OnlinePresenceClient(
     @Volatile private var userId: String = ""
     @Volatile private var displayName: String = ""
     @Volatile private var joined = false
-    @Volatile private var retrySeconds = 2L\n    @Volatile private var heartbeatTask: ScheduledFuture<*>? = null
+    @Volatile private var retrySeconds = 2L
+    @Volatile private var heartbeatTask: ScheduledFuture<*>? = null
 
     fun start(matchId: String) {
         if (!matchId.matches(Regex("[0-9a-fA-F-]{36}"))) {
@@ -100,6 +102,7 @@ internal class OnlinePresenceClient(
                     if (payload.optString("status") == "ok" && !joined) {
                         joined = true
                         retrySeconds = 2L
+                        startHeartbeats(webSocket, frame.optString("join_ref"))
                         onStatus("متصل")
                         val track = JSONObject()
                             .put("event", "track")
@@ -116,12 +119,15 @@ internal class OnlinePresenceClient(
                         onPresenceChanged()
                     } else if (payload.optString("status") != "ok") {
                         onStatus("اجازه ورود به کانال داده نشد")
+                        webSocket.close(1008, "private channel authorization failed")
                     }
                 }
                 "presence_state", "presence_diff" -> onPresenceChanged()
                 "phx_error", "phx_close" -> {
                     joined = false
+                    heartbeatTask?.cancel(true)
                     onStatus("ارتباط اتاق قطع شد؛ تلاش مجدد…")
+                    webSocket.close(1011, "rejoin private channel")
                 }
             }
         }
@@ -132,11 +138,13 @@ internal class OnlinePresenceClient(
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
             joined = false
+            heartbeatTask?.cancel(true)
             if (!stopped.get()) scheduleReconnect()
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             joined = false
+            heartbeatTask?.cancel(true)
             if (!stopped.get()) {
                 onStatus("ارتباط ناپایدار؛ تلاش مجدد…")
                 scheduleReconnect()
@@ -171,6 +179,7 @@ internal class OnlinePresenceClient(
     fun stop() {
         if (!stopped.compareAndSet(false, true)) return
         joined = false
+        heartbeatTask?.cancel(true)
         socket?.close(1000, "room closed")
         socket = null
         scheduler.shutdownNow()
