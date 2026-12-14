@@ -175,47 +175,32 @@ namespace HokmIrani.Tests
         {
             var deck = HokmRules.CreateStandardDeck();
             var hands = new IReadOnlyList<HokmCard>[HokmRules.PlayerCount];
-            var hand0 = new List<HokmCard>();
-            var hand1 = new List<HokmCard>();
+            var hand0 = new List<HokmCard> { deck[0] }; // Clubs 2: lead
+            var hand1 = new List<HokmCard> { deck[1], deck[13] }; // Clubs 3, Diamonds 2
             var hand2 = new List<HokmCard>();
             var hand3 = new List<HokmCard>();
-
-            // Give player 0 a club lead and player 1 both a club and a diamond.
-            hand0.Add(new HokmCard("lead-club", CardSuit.Clubs, 2));
-            hand1.Add(new HokmCard("follow-club", CardSuit.Clubs, 3));
-            hand1.Add(new HokmCard("off-diamond", CardSuit.Diamonds, 2));
-            var used = new HashSet<string> { "lead-club", "follow-club", "off-diamond" };
             var targets = new[] { hand0, hand1, hand2, hand3 };
+            var used = new HashSet<string> { deck[0].Id, deck[1].Id, deck[13].Id };
             int target = 0;
+
             foreach (var card in deck)
             {
                 if (!used.Add(card.Id)) continue;
-                while (targets[target].Count >= 13) target++;
+                while (target < targets.Length && targets[target].Count >= 13) target++;
+                Assert.Less(target, targets.Length, "Unexpected extra card in test deal.");
                 targets[target].Add(card);
             }
-            // Balance the deliberately seeded cards to exactly 13 per player.
-            for (int p = 0; p < targets.Length; p++)
-                while (targets[p].Count < 13)
-                {
-                    var candidate = deck[0];
-                    if (used.Add(candidate.Id)) targets[p].Add(candidate);
-                    else
-                    {
-                        bool found = false;
-                        foreach (var c in deck)
-                            if (used.Add(c.Id)) { targets[p].Add(c); found = true; break; }
-                        if (!found) break;
-                    }
-                }
 
+            for (int p = 0; p < targets.Length; p++)
+                Assert.AreEqual(13, targets[p].Count);
             hands[0] = hand0.AsReadOnly();
             hands[1] = hand1.AsReadOnly();
             hands[2] = hand2.AsReadOnly();
             hands[3] = hand3.AsReadOnly();
             var engine = new HokmHandEngine(hands, CardSuit.Spades, 0);
 
-            Assert.IsTrue(engine.PlayCard(0, "lead-club").Accepted);
-            var rejected = engine.PlayCard(1, "off-diamond");
+            Assert.IsTrue(engine.PlayCard(0, deck[0].Id).Accepted);
+            var rejected = engine.PlayCard(1, deck[13].Id);
             Assert.IsFalse(rejected.Accepted);
             Assert.AreEqual(PlayRejection.MustFollowSuit, rejected.Rejection);
             Assert.AreEqual(13, engine.GetHand(1).Count);
