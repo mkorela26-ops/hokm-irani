@@ -56,8 +56,9 @@ namespace HokmIrani.UnityClient
             Material woodMat = MakeMaterial(wood);
             Material goldMat = MakeMaterial(new Color(.72f,.49f,.17f), .55f);
             Material clothMat = MakeMaterial(new Color(.55f,.08f,.10f));
-            Material cardBack = MakeMaterial(new Color(.07f,.16f,.35f));
-            Material cardFace = MakeMaterial(new Color(.92f,.88f,.76f));
+            Material cardBack = MakeMaterial(new Color(.035f,.105f,.24f), .18f);
+            Material cardFace = MakeMaterial(new Color(.95f,.92f,.82f));
+            Material cardAccent = MakeMaterial(new Color(.78f,.56f,.20f), .62f);
 
             CreatePrimitive(PrimitiveType.Cube, "Floor", new Vector3(0,-.12f,0),
                 new Vector3(12,.2f,12), floorMat);
@@ -128,7 +129,7 @@ namespace HokmIrani.UnityClient
                             break;
                     }
                     CreateDemoCard(hands[player][i], position, angle,
-                        cardFace, cardBack, player == 0);
+                        cardFace, cardBack, cardAccent, player == 0);
                 }
             }
 
@@ -158,14 +159,14 @@ namespace HokmIrani.UnityClient
 
 
         private void CreateDemoCard(HokmCard card, Vector3 position, float angle,
-            Material faceMaterial, Material backMaterial, bool revealFace)
+            Material faceMaterial, Material backMaterial, Material accentMaterial, bool revealFace)
         {
             var root = CreatePrimitive(PrimitiveType.Cube, "Card " + card,
                 position, new Vector3(.25f,.028f,.36f), revealFace ? faceMaterial : backMaterial);
             root.transform.localRotation = Quaternion.Euler(0, angle, 0);
             MakeChild(PrimitiveType.Cube, "Card inset " + card, root.transform,
                 new Vector3(0,.52f,0), new Vector3(.90f,.08f,.90f),
-                revealFace ? backMaterial : faceMaterial);
+                accentMaterial);
 
             if (!revealFace) return;
             var labelObject = new GameObject("Card face " + card);
