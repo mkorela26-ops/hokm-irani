@@ -52,18 +52,22 @@ namespace HokmIrani.UnityClient
             }
         }
 
-        public static List<HokmCard>[] Deal(IList<HokmCard> shuffledDeck)
+        public static List<HokmCard>[] Deal(IList<HokmCard> shuffledDeck, int startingPlayer = 0)
         {
             if (shuffledDeck == null) throw new ArgumentNullException(nameof(shuffledDeck));
             if (shuffledDeck.Count != DeckSize)
                 throw new ArgumentException("A Hokm deal requires exactly 52 cards.", nameof(shuffledDeck));
+            if (startingPlayer < 0 || startingPlayer >= PlayerCount)
+                throw new ArgumentOutOfRangeException(nameof(startingPlayer));
+            if (new HashSet<HokmCard>(shuffledDeck).Count != DeckSize)
+                throw new ArgumentException("A deck cannot contain duplicate cards.", nameof(shuffledDeck));
 
             var hands = new List<HokmCard>[PlayerCount];
             for (int player = 0; player < PlayerCount; player++)
                 hands[player] = new List<HokmCard>(CardsPerPlayer);
 
             for (int i = 0; i < shuffledDeck.Count; i++)
-                hands[i % PlayerCount].Add(shuffledDeck[i]);
+                hands[(startingPlayer + i) % PlayerCount].Add(shuffledDeck[i]);
             return hands;
         }
 
@@ -80,6 +84,20 @@ namespace HokmIrani.UnityClient
                 if (Beats(plays[i], plays[winner], lead, trump))
                     winner = i;
             return winner;
+        }
+
+        /// <summary>Returns legal hand indices: players must follow suit when possible.</summary>
+        public static List<int> GetLegalCardIndices(IList<HokmCard> hand, HokmSuit? leadSuit)
+        {
+            if (hand == null) throw new ArgumentNullException(nameof(hand));
+            var legal = new List<int>();
+            bool hasLead = false;
+            if (leadSuit.HasValue)
+                for (int i = 0; i < hand.Count; i++)
+                    if (hand[i].Suit == leadSuit.Value) { hasLead = true; break; }
+            for (int i = 0; i < hand.Count; i++)
+                if (!hasLead || hand[i].Suit == leadSuit.Value) legal.Add(i);
+            return legal;
         }
 
         private static bool Beats(HokmCard candidate, HokmCard current,
