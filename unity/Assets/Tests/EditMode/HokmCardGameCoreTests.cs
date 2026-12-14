@@ -14,6 +14,15 @@ namespace HokmIrani.UnityClient.Tests
         }
 
         [Test]
+        public void CardRejectsUnknownSuitAndOutOfRangeRank()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => new HokmCard((HokmSuit)99, 2));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => new HokmCard(HokmSuit.Hearts, 15));
+        }
+
+        [Test]
         public void SeededShuffleIsRepeatable()
         {
             List<HokmCard> first = HokmCardGameCore.CreateDeck();
