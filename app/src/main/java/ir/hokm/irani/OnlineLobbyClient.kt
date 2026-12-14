@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import java.util.UUID
 
 /**
  * Small REST client for Supabase Auth and the private-lobby Edge Function.
@@ -85,6 +86,25 @@ internal class OnlineLobbyClient(context: Context) {
             .put("action", "lookup")
             .put("room_code", roomCode.trim().uppercase()), callback)
     }
+
+    fun privateGame(
+        action: String,
+        matchId: String,
+        callback: (Result<JSONObject>) -> Unit,
+        commandId: String? = null,
+        expectedRevision: Long? = null,
+        payload: JSONObject = JSONObject()
+    ) {
+        val body = JSONObject().put("action", action).put("match_id", matchId)
+        if (commandId != null) body.put("command_id", commandId)
+        if (expectedRevision != null) body.put("expected_revision", expectedRevision)
+        body.put("payload", payload)
+        runRequest(callback) {
+            request("POST", "/functions/v1/private-game", body, currentAccessToken())
+        }
+    }
+
+    fun newGameCommandId(): String = UUID.randomUUID().toString()
 
     fun signOut() {
         val token = preferences.getString("access_token", null)
