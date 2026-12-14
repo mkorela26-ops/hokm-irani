@@ -90,10 +90,10 @@ internal class OnlineLobbyClient(context: Context) {
     fun privateGame(
         action: String,
         matchId: String,
-        callback: (Result<JSONObject>) -> Unit,
         commandId: String? = null,
         expectedRevision: Long? = null,
-        payload: JSONObject = JSONObject()
+        payload: JSONObject = JSONObject(),
+        callback: (Result<JSONObject>) -> Unit
     ) {
         val body = JSONObject().put("action", action).put("match_id", matchId)
         if (commandId != null) body.put("command_id", commandId)
