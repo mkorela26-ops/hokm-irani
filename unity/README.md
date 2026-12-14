@@ -24,7 +24,9 @@ The intended integration is Unity as a Library inside the existing Android appli
 
 ## Current status
 
-This is only the project/package foundation and a conservative device-tier bootstrap. It does **not** yet contain the ten production room scenes, 3D assets, card models, Unity Android export, or a Unity build. The current Android app continues to build independently.
+A first procedural 3D room prototype scene now exists at `Assets/Scenes/HokmRoomPrototype.unity`. It generates a low table, four seats, room walls/trim, warm lighting, a camera and demo cards at runtime. Ten color/material presets are selectable in the component, but these are **not ten finished distinct architectural rooms** and the generated primitives are a greybox proof of concept, not final art.
+
+The project still does **not** contain production PBR models/textures, ten authored room scenes, real card-face assets/animations, Unity Android export, or a verified Unity build. The current Android app continues to build independently.
 
 ## Next migration gates
 
