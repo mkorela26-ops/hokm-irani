@@ -20,6 +20,7 @@ namespace HokmIrani.Core
 
             var cards = new HokmCard[deck.Count];
             var ids = new HashSet<string>(StringComparer.Ordinal);
+            var seenFaces = new bool[4, 15];
             for (int i = 0; i < deck.Count; i++)
             {
                 var card = deck[i];
@@ -29,6 +30,9 @@ namespace HokmIrani.Core
                     throw new ArgumentException("The deck contains an invalid card.", nameof(deck));
                 if (!ids.Add(card.Id))
                     throw new ArgumentException("The deck contains duplicate card ids.", nameof(deck));
+                if (seenFaces[(int)card.Suit, card.Rank])
+                    throw new ArgumentException("The deck contains a duplicate suit/rank card.", nameof(deck));
+                seenFaces[(int)card.Suit, card.Rank] = true;
                 cards[i] = card;
             }
 
