@@ -52,6 +52,41 @@ namespace HokmIrani.UnityClient.Tests
                 () => HokmCardGameCore.FindTrickWinner(trick, HokmSuit.Diamonds));
         }
 
+
+        [Test]
+        public void PublicOperationsRejectDefaultInvalidCards()
+        {
+            var invalidDeck = HokmCardGameCore.CreateDeck();
+            invalidDeck[0] = default(HokmCard);
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => HokmCardGameCore.Deal(invalidDeck));
+
+            var invalidTrick = new List<HokmCard>
+            {
+                default(HokmCard),
+                new HokmCard(HokmSuit.Hearts, 3),
+                new HokmCard(HokmSuit.Spades, 4),
+                new HokmCard(HokmSuit.Clubs, 5)
+            };
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => HokmCardGameCore.FindTrickWinner(invalidTrick, HokmSuit.Diamonds));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => HokmCardGameCore.GetLegalCardIndices(
+                    new List<HokmCard> { default(HokmCard) }, null));
+        }
+
+        [Test]
+        public void HandRejectsDuplicateCards()
+        {
+            var duplicateHand = new List<HokmCard>
+            {
+                new HokmCard(HokmSuit.Hearts, 10),
+                new HokmCard(HokmSuit.Hearts, 10)
+            };
+            Assert.Throws<System.ArgumentException>(
+                () => HokmCardGameCore.GetLegalCardIndices(duplicateHand, null));
+        }
+
         [Test]
         public void SeededShuffleIsRepeatable()
         {
