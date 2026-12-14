@@ -83,6 +83,7 @@ Deno.serve(async (req: Request) => {
       const status = code === "room_not_found" ? 404 : code === "room_full" ? 409 : 400;
       return reply(status, { error: code });
     }
+    if (action === "lookup" && data == null) return reply(404, { error: "room_not_found" });
     return reply(200, { ok: true, room: data });
   } catch {
     return reply(503, { error: "room_service_unavailable" });
