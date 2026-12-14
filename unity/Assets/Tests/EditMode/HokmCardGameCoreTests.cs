@@ -39,6 +39,35 @@ namespace HokmIrani.UnityClient.Tests
             Assert.AreEqual(52, all.Count);
         }
 
+
+        [Test]
+        public void DealCanStartAtAnySeatAndRejectsDuplicateDecks()
+        {
+            List<HokmCard> deck = HokmCardGameCore.CreateDeck();
+            List<HokmCard>[] hands = HokmCardGameCore.Deal(deck, 2);
+            Assert.AreEqual(deck[2], hands[0][0]);
+            Assert.AreEqual(deck[3], hands[0][1]);
+            Assert.AreEqual(13, hands[2].Count);
+            var invalid = HokmCardGameCore.CreateDeck();
+            invalid[1] = invalid[0];
+            Assert.Throws<System.ArgumentException>(() => HokmCardGameCore.Deal(invalid));
+        }
+
+        [Test]
+        public void PlayerMustFollowLeadSuitWhenPossible()
+        {
+            var hand = new List<HokmCard>
+            {
+                new HokmCard(HokmSuit.Hearts, 2),
+                new HokmCard(HokmSuit.Spades, 14),
+                new HokmCard(HokmSuit.Hearts, 13)
+            };
+            CollectionAssert.AreEqual(new[] { 0, 2 },
+                HokmCardGameCore.GetLegalCardIndices(hand, HokmSuit.Hearts));
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 },
+                HokmCardGameCore.GetLegalCardIndices(hand, null));
+        }
+
         [Test]
         public void TrumpBeatsHigherOffSuitCard()
         {
