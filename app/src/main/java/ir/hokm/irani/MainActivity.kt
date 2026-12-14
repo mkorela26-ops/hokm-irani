@@ -728,7 +728,7 @@ class MainActivity : Activity() {
                     dialog = android.app.AlertDialog.Builder(this)
                         .setTitle("اتاق خصوصی حکم")
                         .setMessage("")
-                        .setPositiveButton("تازه‌سازی") { _, _ -> showOnlineRoom(roomCode) }
+                        .setPositiveButton("شروع / ورود به بازی") { _, _ -> openOnlineGameOrStart(room.optString("match_id"), roomCode) }
                         .setNeutralButton("کپی کد") { _, _ ->
                             val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(ClipData.newPlainText("کد اتاق حکم", roomCode))
@@ -754,6 +754,216 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun openOnlineGameOrStart(matchId: String, roomCode: String) {
+        if (matchId.isBlank()) {
+            Toast.makeText(this, "شناسه مسابقه موجود نیست", Toast.LENGTH_LONG).show()
+            return
+        }
+        onlineLobby.privateGame("state", matchId) { stateResult ->
+            if (stateResult.isSuccess) {
+                runOnUiThread { showOnlineGame(matchId, roomCode) }
+            } else {
+                val error = stateResult.exceptionOrNull()?.message.orEmpty()
+                if (error.contains("match_not_started")) {
+                    onlineLobby.privateGame(
+                        action = "start",
+                        matchId = matchId,
+                        callback = { startResult ->
+                            runOnUiThread {
+                                if (startResult.isSuccess) showOnlineGame(matchId, roomCode)
+                                else Toast.makeText(this, startResult.exceptionOrNull()?.message ?: "شروع مسابقه ناموفق بود", Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        commandId = onlineLobby.newGameCommandId(),
+                        expectedRevision = 0L
+                    )
+                } else {
+                    runOnUiThread {
+                        Toast.makeText(this, error.ifBlank { "ورود به بازی ناموفق بود" }, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showOnlineGame(matchId: String, roomCode: String) {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val scroll = ScrollView(this).apply { addView(content) }
+        lateinit var dialog: android.app.AlertDialog
+        lateinit var poll: Runnable
+        var latestState: JSONObject? = null
+        var loading = false
+
+        fun showError(message: String) {
+            val friendly = when {
+                message.contains("not_your_turn") -> "هنوز نوبت شما نیست."
+                message.contains("must_follow_suit") -> "اگر از خال شروع‌شده کارت داری، باید همان خال را بازی کنی."
+                message.contains("card_not_in_hand") -> "این کارت در دست شما نیست."
+                message.contains("not_hakem_turn") -> "فقط حاکم می‌تواند حکم را انتخاب کند."
+                message.contains("revision_conflict") -> "وضعیت بازی تغییر کرده؛ اطلاعات تازه دریافت شد."
+                message.contains("host_only") -> "فقط سازنده اتاق می‌تواند مسابقه را شروع کند."
+                else -> message.ifBlank { "ارتباط با بازی ناموفق بود." }
+            }
+            Toast.makeText(this, friendly, Toast.LENGTH_SHORT).show()
+        }
+
+        fun loadState() {
+            if (loading || !dialog.isShowing) return
+            loading = true
+            onlineLobby.privateGame("state", matchId) { result ->
+                runOnUiThread {
+                    loading = false
+                    if (result.isSuccess) {
+                        result.getOrNull()?.optJSONObject("state")?.let { render(it) }
+                    } else {
+                        showError(result.exceptionOrNull()?.message.orEmpty())
+                    }
+                }
+            }
+        }
+
+        fun sendCommand(action: String, payload: JSONObject) {
+            val snapshot = latestState ?: return
+            if (loading) return
+            loading = true
+            onlineLobby.privateGame(
+                action = action,
+                matchId = matchId,
+                callback = { result ->
+                    runOnUiThread {
+                        loading = false
+                        if (result.isSuccess) {
+                            val state = result.getOrNull()?.optJSONObject("state")
+                            if (state != null) render(state) else loadState()
+                        } else {
+                            showError(result.exceptionOrNull()?.message.orEmpty())
+                            loadState()
+                        }
+                    }
+                },
+                commandId = onlineLobby.newGameCommandId(),
+                expectedRevision = snapshot.optLong("revision"),
+                payload = payload
+            )
+        }
+
+        fun render(state: JSONObject) {
+            latestState = state
+            content.removeAllViews()
+            val seat = state.optInt("your_seat", -1)
+            val turn = state.optInt("turn", -1)
+            val hakim = state.optInt("hakem", -1)
+            val phase = state.optString("phase")
+            val handNo = state.optInt("hand_no", 1)
+            val matchLength = state.optInt("match_length", 3)
+            val tricks = state.optJSONArray("tricks") ?: org.json.JSONArray()
+            val score = state.optJSONArray("match_score") ?: org.json.JSONArray()
+            content.addView(title("مسابقه آنلاین • دست " + handNo + " از " + matchLength, 21f))
+            content.addView(title("امتیاز دست: تیم ۱ " + tricks.optInt(0) + " ـ " + tricks.optInt(1) + " تیم ۲", 16f))
+            content.addView(title("نتیجه مسابقه: " + score.optInt(0) + " ـ " + score.optInt(1), 16f))
+
+            val counts = state.optJSONObject("hand_counts") ?: JSONObject()
+            val seatText = (0..3).joinToString("     ") { player -> "صندلی " + (player + 1) + ": " + counts.optInt(player.toString()) }
+            content.addView(title(seatText, 13f))
+
+            if (phase == "completed") {
+                val winner = state.optInt("winner_team", -1)
+                content.addView(title(if (winner == 0) "تیم اول برنده مسابقه شد" else "تیم دوم برنده مسابقه شد", 22f))
+                content.addView(button("بازگشت به اتاق") { dialog.dismiss(); showOnlineRoom(roomCode) })
+                return
+            }
+
+            val trumpText = if (state.isNull("trump")) "هنوز انتخاب نشده" else state.optString("trump")
+            content.addView(title("خال حکم: " + trumpText, 18f))
+            val status = when {
+                phase == "choose_trump" && seat == hakim -> "شما حاکم هستید؛ خال حکم را انتخاب کنید."
+                phase == "choose_trump" -> "در انتظار انتخاب حکم توسط حاکم…"
+                turn == seat -> "نوبت شماست؛ یک کارت انتخاب کنید."
+                else -> "در انتظار نوبت بازیکن صندلی " + (turn + 1) + "…"
+            }
+            content.addView(title(status, 16f))
+
+            if (phase == "choose_trump" && seat == hakim) {
+                val suitsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                listOf("♠", "♥", "♦", "♣").forEach { suit ->
+                    suitsRow.addView(button(suit) {
+                        sendCommand("choose_trump", JSONObject().put("trump", suit))
+                    }.apply { layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3), dp(4), dp(3), dp(4)) } })
+                }
+                content.addView(suitsRow)
+            }
+
+            val played = state.optJSONArray("played") ?: org.json.JSONArray()
+            if (played.length() > 0) {
+                content.addView(title("کارت‌های روی میز", 16f))
+                for (i in 0 until played.length()) {
+                    val item = played.optJSONObject(i) ?: continue
+                    val card = item.optJSONObject("card") ?: continue
+                    content.addView(title("صندلی " + (item.optInt("seat") + 1) + ": " + card.optString("rank") + card.optString("suit"), 15f))
+                }
+            }
+
+            val hand = state.optJSONArray("hand") ?: org.json.JSONArray()
+            content.addView(title(if (phase == "choose_trump") "پنج کارت اول شما" else "کارت‌های شما", 17f))
+            val handRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val handScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(handRow) }
+            val leadSuit = state.optString("lead_suit").takeIf { it.isNotBlank() && it != "null" }
+            val handHasLead = leadSuit != null && (0 until hand.length()).any { hand.optJSONObject(it)?.optString("suit") == leadSuit }
+            for (i in 0 until hand.length()) {
+                val item = hand.optJSONObject(i) ?: continue
+                val suit = item.optString("suit")
+                val rank = item.optString("rank")
+                val power = item.optInt("power")
+                val legal = leadSuit == null || !handHasLead || suit == leadSuit
+                val cardView = MotionCardView(this, Card(suit, rank, power)).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(62), dp(92)).apply { setMargins(dp(3), dp(4), dp(3), dp(4)) }
+                    isClickable = phase == "playing" && turn == seat && legal && !loading
+                    alpha = if (isClickable) 1f else 0.62f
+                    setOnClickListener {
+                        if (phase == "playing" && turn == seat && legal) {
+                            sendCommand("play_card", JSONObject().put("suit", suit).put("rank", rank))
+                        } else if (!legal) {
+                            Toast.makeText(this@MainActivity, "باید از خال شروع‌شده پیروی کنی", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                handRow.addView(cardView)
+            }
+            content.addView(handScroll)
+            if (phase == "playing" && turn != seat) {
+                content.addView(title("کارت‌ها تا رسیدن نوبت شما غیرفعال هستند.", 13f))
+            }
+        }
+
+        dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("حکم ایرانی • بازی آنلاین")
+            .setView(scroll)
+            .setNegativeButton("بازگشت به اتاق") { _, _ -> showOnlineRoom(roomCode) }
+            .create()
+        dialog.setOnDismissListener { animationHandler.removeCallbacks(poll) }
+        dialog.show()
+
+        onlineLobby.privateGame("state", matchId) { result ->
+            runOnUiThread {
+                if (result.isSuccess) result.getOrNull()?.optJSONObject("state")?.let { render(it) }
+                else showError(result.exceptionOrNull()?.message.orEmpty())
+            }
+        }
+
+        poll = object : Runnable {
+            override fun run() {
+                if (dialog.isShowing) {
+                    loadState()
+                    animationHandler.postDelayed(this, 1800L)
+                }
+            }
+        }
+        animationHandler.postDelayed(poll, 1800L)
     }
 
     private fun showSinglePlayerLobby() {
