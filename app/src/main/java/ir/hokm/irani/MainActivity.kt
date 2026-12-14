@@ -28,38 +28,6 @@ internal data class Card(val suit: String, val rank: String, val power: Int) {
 }
 
 
-private class RoomPreviewView(
-    context: android.content.Context,
-    private val style: Int,
-    private val selected: Boolean,
-    onSelect: () -> Unit
-) : android.widget.TextView(context) {
-    private val names = arrayOf("قهوه‌خانه سنتی", "شاه‌نشین قاجاری", "حیاط خانه قدیمی", "بازار ایرانی", "کاروانسرای کویری", "خانه روستایی", "باغ ایرانی", "خانه جنوبی", "خانه خشتی", "کلبه شمالی")
-    init {
-        val density = resources.displayMetrics.density
-        text = names[style.coerceIn(0, 9)] + "\n\nورود به فضای سه‌بعدی"
-        gravity = Gravity.CENTER
-        textSize = 15f
-        setTextColor(Color.rgb(255, 232, 190))
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        isClickable = true
-        isFocusable = true
-        contentDescription = "انتخاب " + names[style.coerceIn(0, 9)]
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(43, 25, 55), Color.rgb(19, 17, 29))
-        ).apply {
-            cornerRadius = 14f * density
-            setStroke(
-                ((if (selected) 3.5f else 1.2f) * density).toInt(),
-                if (selected) Color.rgb(255, 211, 105) else Color.argb(190, 160, 126, 91)
-            )
-        }
-        setPadding((8f*density).toInt(), (8f*density).toInt(), (8f*density).toInt(), (8f*density).toInt())
-        setOnClickListener { onSelect() }
-    }
-}
-
 private class MotionCardView(context: android.content.Context, private val card: Card) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val deckStyle = context.getSharedPreferences("hokm_game_settings", android.content.Context.MODE_PRIVATE).getInt("deck_style", 0).coerceIn(0, 2)
@@ -790,8 +758,6 @@ class MainActivity : Activity() {
             .setPositiveButton("متوجه شدم", null)
             .show()
     }
-
-    private var selectedStage = 0
 
     private fun showSetup() {
         // The extra stage-selection page is intentionally removed from the start flow.
