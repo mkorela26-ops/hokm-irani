@@ -61,8 +61,13 @@ namespace HokmIrani.UnityClient
                 throw new ArgumentException("A Hokm deal requires exactly 52 cards.", nameof(shuffledDeck));
             if (startingPlayer < 0 || startingPlayer >= PlayerCount)
                 throw new ArgumentOutOfRangeException(nameof(startingPlayer));
-            if (new HashSet<HokmCard>(shuffledDeck).Count != DeckSize)
-                throw new ArgumentException("A deck cannot contain duplicate cards.", nameof(shuffledDeck));
+            var uniqueCards = new HashSet<HokmCard>();
+            for (int i = 0; i < shuffledDeck.Count; i++)
+            {
+                ValidateCard(shuffledDeck[i], nameof(shuffledDeck));
+                if (!uniqueCards.Add(shuffledDeck[i]))
+                    throw new ArgumentException("A deck cannot contain duplicate cards.", nameof(shuffledDeck));
+            }
 
             var hands = new List<HokmCard>[PlayerCount];
             for (int player = 0; player < PlayerCount; player++)
@@ -83,8 +88,11 @@ namespace HokmIrani.UnityClient
 
             var playedCards = new HashSet<HokmCard>();
             for (int i = 0; i < plays.Count; i++)
+            {
+                ValidateCard(plays[i], nameof(plays));
                 if (!playedCards.Add(plays[i]))
                     throw new ArgumentException("A trick cannot contain the same card more than once.", nameof(plays));
+            }
 
             HokmSuit lead = plays[0].Suit;
             int winner = 0;
@@ -100,6 +108,13 @@ namespace HokmIrani.UnityClient
             if (leadSuit.HasValue) ValidateSuit(leadSuit.Value, nameof(leadSuit));
             if (hand == null) throw new ArgumentNullException(nameof(hand));
             var legal = new List<int>();
+            var uniqueCards = new HashSet<HokmCard>();
+            for (int i = 0; i < hand.Count; i++)
+            {
+                ValidateCard(hand[i], nameof(hand));
+                if (!uniqueCards.Add(hand[i]))
+                    throw new ArgumentException("A hand cannot contain the same card more than once.", nameof(hand));
+            }
             bool hasLead = false;
             if (leadSuit.HasValue)
                 for (int i = 0; i < hand.Count; i++)
@@ -113,6 +128,15 @@ namespace HokmIrani.UnityClient
         {
             if (!Enum.IsDefined(typeof(HokmSuit), suit))
                 throw new ArgumentOutOfRangeException(parameterName);
+        }
+
+        // A default(HokmCard) bypasses the validating constructor, so every
+        // public operation must validate card values at its boundary.
+        private static void ValidateCard(HokmCard card, string parameterName)
+        {
+            ValidateSuit(card.Suit, parameterName);
+            if (card.Rank < 2 || card.Rank > 14)
+                throw new ArgumentOutOfRangeException(parameterName, "Card rank must be between 2 and 14.");
         }
 
         private static bool Beats(HokmCard candidate, HokmCard current,
