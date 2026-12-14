@@ -124,6 +124,32 @@ namespace HokmIrani.Tests
 
 
         [Test]
+        public void DealRejectsDuplicateSuitAndRankEvenWithDifferentIds()
+        {
+            var deck = new List<HokmCard>(HokmRules.CreateStandardDeck());
+            deck[51] = new HokmCard("different-id-same-face", deck[0].Suit, deck[0].Rank);
+            Assert.Throws<ArgumentException>(() => HokmDealer.Deal(deck, 5u));
+        }
+
+        [Test]
+        public void HandEngineRejectsDuplicateSuitAndRankAcrossHands()
+        {
+            var original = HokmDealer.Deal(HokmRules.CreateStandardDeck(), 9u);
+            var hands = new IReadOnlyList<HokmCard>[HokmRules.PlayerCount];
+            var copies = new List<HokmCard>[HokmRules.PlayerCount];
+            for (int p = 0; p < HokmRules.PlayerCount; p++)
+                copies[p] = new List<HokmCard>(original[p]);
+
+            var face = copies[0][0];
+            copies[1][0] = new HokmCard("forged-" + face.Id, face.Suit, face.Rank);
+            for (int p = 0; p < HokmRules.PlayerCount; p++)
+                hands[p] = copies[p].AsReadOnly();
+
+            Assert.Throws<ArgumentException>(() =>
+                new HokmHandEngine(hands, CardSuit.Spades, 0));
+        }
+
+        [Test]
         public void HandEngineRejectsOutOfTurnPlayWithoutChangingState()
         {
             var deal = HokmDealer.Deal(HokmRules.CreateStandardDeck(), 7u);
