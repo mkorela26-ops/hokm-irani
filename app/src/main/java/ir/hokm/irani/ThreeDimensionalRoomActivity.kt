@@ -431,6 +431,32 @@ private class IranianRoomRenderer(private val roomStyle: Int) : GLSurfaceView.Re
 
         // Room-specific built 3D props; these are lit meshes, not a background image.
         when (scene) {
+            0 -> { // Tea house: samovar stand and tea service.
+                draw(cube, 0f, 0.34f, -2.72f, 0.92f, 0.08f, 0.46f, 0.34f, 0.16f, 0.075f, 1f, 1f)
+                draw(column, 0f, 0.92f, -2.72f, 0.30f, 0.48f, 0.30f, 0.76f, 0.53f, 0.22f, 1f, 1f)
+                draw(tableRim, 0f, 1.43f, -2.72f, 0.38f, 1f, 0.38f, 0.83f, 0.62f, 0.30f, 1f)
+                for (x in floatArrayOf(-0.58f, 0.58f)) {
+                    draw(cube, x, 0.49f, -2.05f, 0.13f, 0.16f, 0.13f, 0.72f, 0.13f, 0.10f, 1f)
+                    draw(tableRim, x, 0.67f, -2.05f, 0.15f, 1f, 0.15f, 0.91f, 0.78f, 0.54f, 1f)
+                }
+            }
+            1 -> { // Qajar salon: a large framed stained-glass screen.
+                draw(cube, 0f, 2.62f, -3.30f, 1.42f, 1.02f, 0.10f, 0.76f, 0.58f, 0.28f, 1f, 1f)
+                draw(cube, 0f, 2.62f, -3.18f, 1.22f, 0.84f, 0.035f, 0.12f, 0.34f, 0.35f, 1f)
+                for (x in floatArrayOf(-0.78f, -0.39f, 0f, 0.39f, 0.78f)) {
+                    draw(cube, x, 2.62f, -3.12f, 0.025f, 0.78f, 0.025f, 0.88f, 0.69f, 0.43f, 1f)
+                }
+                for (y in floatArrayOf(2.22f, 2.62f, 3.02f)) {
+                    draw(cube, 0f, y, -3.12f, 1.18f, 0.025f, 0.025f, 0.88f, 0.69f, 0.43f, 1f)
+                }
+            }
+            8 -> { // Adobe house: thick mud-brick alcove and clay jars.
+                draw(cube, 0f, 1.55f, -3.12f, 1.55f, 1.35f, 0.28f, 0.53f, 0.27f, 0.13f, 1f)
+                for (x in floatArrayOf(-2.85f, 2.85f)) {
+                    draw(column, x, 0.66f, -2.10f, 0.34f, 0.62f, 0.34f, 0.48f, 0.22f, 0.12f, 1f)
+                    draw(tableRim, x, 1.32f, -2.10f, 0.40f, 1f, 0.40f, 0.61f, 0.31f, 0.16f, 1f)
+                }
+            }
             2, 6 -> {
                 draw(tableRim, 0f, 0.20f, -2.35f, 0.95f, 1f, 0.72f, 0.72f, 0.67f, 0.48f, 1f)
                 draw(tableTop, 0f, 0.29f, -2.35f, 0.82f, 1f, 0.60f, 0.12f, 0.39f, 0.43f, 1f)
