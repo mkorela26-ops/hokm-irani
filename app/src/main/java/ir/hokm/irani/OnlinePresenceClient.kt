@@ -8,7 +8,7 @@ import okhttp3.WebSocketListener
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledExecutorService\nimport java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -35,7 +35,7 @@ internal class OnlinePresenceClient(
     @Volatile private var userId: String = ""
     @Volatile private var displayName: String = ""
     @Volatile private var joined = false
-    @Volatile private var retrySeconds = 2L
+    @Volatile private var retrySeconds = 2L\n    @Volatile private var heartbeatTask: ScheduledFuture<*>? = null
 
     fun start(matchId: String) {
         if (!matchId.matches(Regex("[0-9a-fA-F-]{36}"))) {
@@ -142,6 +142,21 @@ internal class OnlinePresenceClient(
                 scheduleReconnect()
             }
         }
+    }
+
+    private fun startHeartbeats(webSocket: WebSocket, joinRef: String) {
+        heartbeatTask?.cancel(true)
+        heartbeatTask = scheduler.scheduleAtFixedRate({
+            if (!stopped.get() && joined) {
+                webSocket.send(JSONObject()
+                    .put("topic", "phoenix")
+                    .put("event", "heartbeat")
+                    .put("payload", JSONObject())
+                    .put("ref", refs.getAndIncrement().toString())
+                    .put("join_ref", JSONObject.NULL)
+                    .toString())
+            }
+        }, 25L, 25L, TimeUnit.SECONDS)
     }
 
     private fun scheduleReconnect() {
