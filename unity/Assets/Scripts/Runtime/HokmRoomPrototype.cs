@@ -130,7 +130,6 @@ namespace HokmIrani.UnityClient
         }
 
 
-        /// <summary>Builds a visibly different architectural silhouette for each room preset.</summary>
         private void CreateDemoCard(HokmCard card, Vector3 position, float angle,
             Material faceMaterial, Material backMaterial)
         {
@@ -174,6 +173,7 @@ namespace HokmIrani.UnityClient
             }
         }
 
+        /// <summary>Builds a visibly different architectural silhouette for each room preset.</summary>
         private void BuildArchitecture(int style, Material wall, Material trim, Material wood, Material floor)
         {
             Material accent = MakeMaterial(new Color(.12f,.29f,.25f));
