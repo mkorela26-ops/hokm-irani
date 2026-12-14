@@ -380,9 +380,9 @@ class MainActivity : Activity() {
     private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private var aiTurnPending = false
-    private val onlineLobby by lazy { OnlineLobbyClient(this) }
+    private val onlineLobby by lazy { OnlineLobbyClient(this) }\n    private var activeOnlinePresence: OnlinePresenceClient? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onDestroy() {\n        activeOnlinePresence?.stop()\n        activeOnlinePresence = null\n        super.onDestroy()\n    }\n\n    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         roomStyle = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 9)
         showSplash()
@@ -669,32 +669,57 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showOnlineRoom(roomCode: String) {
+        private fun showOnlineRoom(roomCode: String) {
+        activeOnlinePresence?.stop()
+        activeOnlinePresence = null
         onlineLobby.lookupRoom(roomCode) { result ->
             runOnUiThread {
                 result.onSuccess { room ->
-                    val players = room.optJSONArray("players")
-                    val occupied = mutableMapOf<Int, String>()
-                    if (players != null) {
-                        for (i in 0 until players.length()) {
-                            val player = players.optJSONObject(i) ?: continue
-                            occupied[player.optInt("seat")] = player.optString("display_name", "بازیکن")
+                    lateinit var dialog: android.app.AlertDialog
+                    fun renderRoom(snapshot: JSONObject) {
+                        val players = snapshot.optJSONArray("players")
+                        val occupied = mutableMapOf<Int, String>()
+                        if (players != null) {
+                            for (i in 0 until players.length()) {
+                                val player = players.optJSONObject(i) ?: continue
+                                occupied[player.optInt("seat")] = player.optString("display_name", "بازیکن")
+                            }
                         }
+                        val seatLabels = (0..3).joinToString("\\n") { seat ->
+                            val direction = arrayOf("صندلی اول", "صندلی دوم", "صندلی سوم", "صندلی چهارم")[seat]
+                            val name = occupied[seat] ?: "در انتظار بازیکن"
+                            "$direction: $name"
+                        }
+                        val status = if (snapshot.optString("status") == "active") {
+                            "هر چهار صندلی پر شده‌اند. مرحله بعد، شروع بازی و همگام‌سازی نوبت‌هاست."
+                        } else {
+                            "در انتظار بازیکنان دیگر…"
+                        }
+                        dialog.setMessage(
+                            "کد دعوت: $roomCode\\nبازیکنان: ${snapshot.optInt("player_count")}/4\\n\\n$seatLabels\\n\\n$status"
+                        )
                     }
-                    val seatLabels = (0..3).joinToString("\n") { seat ->
-                        val direction = arrayOf("صندلی اول", "صندلی دوم", "صندلی سوم", "صندلی چهارم")[seat]
-                        val name = occupied[seat] ?: "در انتظار بازیکن"
-                        "$direction: $name"
-                    }
-                    val status = if (room.optString("status") == "active") {
-                        "هر چهار صندلی پر شده‌اند. اتصال نوبت‌ها و اجرای بازی آنلاین در مرحله بعد تکمیل می‌شود."
-                    } else {
-                        "در انتظار بازیکنان دیگر…"
-                    }
-                    val message = "کد دعوت: $roomCode\nبازیکنان: ${room.optInt("player_count")}/4\n\n$seatLabels\n\n$status"
-                    android.app.AlertDialog.Builder(this)
+
+                    val presence = OnlinePresenceClient(
+                        lobby = onlineLobby,
+                        onStatus = { connectionStatus ->
+                            runOnUiThread {
+                                if (dialog.isShowing) dialog.setTitle("اتاق خصوصی حکم • $connectionStatus")
+                            }
+                        },
+                        onPresenceChanged = {
+                            onlineLobby.lookupRoom(roomCode) { latest ->
+                                runOnUiThread {
+                                    if (latest.isSuccess && dialog.isShowing) {
+                                        latest.getOrNull()?.let { renderRoom(it) }
+                                    }
+                                }
+                            }
+                        }
+                    )
+                    dialog = android.app.AlertDialog.Builder(this)
                         .setTitle("اتاق خصوصی حکم")
-                        .setMessage(message)
+                        .setMessage("")
                         .setPositiveButton("تازه‌سازی") { _, _ -> showOnlineRoom(roomCode) }
                         .setNeutralButton("کپی کد") { _, _ ->
                             val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
@@ -702,7 +727,20 @@ class MainActivity : Activity() {
                             Toast.makeText(this, "کد اتاق کپی شد", Toast.LENGTH_SHORT).show()
                         }
                         .setNegativeButton("بستن", null)
-                        .show()
+                        .create()
+                    dialog.setOnDismissListener {
+                        presence.stop()
+                        if (activeOnlinePresence === presence) activeOnlinePresence = null
+                    }
+                    renderRoom(room)
+                    dialog.show()
+                    activeOnlinePresence = presence
+                    val matchId = room.optString("match_id")
+                    if (matchId.isNotBlank()) {
+                        presence.start(matchId)
+                    } else {
+                        dialog.setTitle("اتاق خصوصی حکم • تازه‌سازی دستی")
+                    }
                 }.onFailure {
                     Toast.makeText(this, it.message ?: "دریافت اطلاعات اتاق ناموفق بود", Toast.LENGTH_LONG).show()
                 }
