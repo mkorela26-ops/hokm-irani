@@ -646,7 +646,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(76)))
         page.addView(text("شروع با ۵۰ 🪙", 21f, Color.rgb(73, 36, 12)).apply {
             background = panel(Color.rgb(255, 230, 151), Color.rgb(195, 119, 35))
-            setOnClickListener { showRoomSetup() }
+            setOnClickListener { beginMatch(3) }
         }, LinearLayout.LayoutParams(dp(270), dp(62)).apply {
             topMargin = dp(14); bottomMargin = dp(10)
         })
@@ -1119,8 +1119,25 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun beginMatch(rounds: Int) {
+        // Start directly in the selected room; there is no post-start setup page.
+        matchRounds = if (rounds == 7) 7 else 3
+        handNumber = 1
+        hakim = 0
+        tricks = IntArray(2)
+        matchScore = IntArray(2)
+        handHistory.clear()
+        played.clear()
+        remainingDeck.clear()
+        hands.forEach { it.clear() }
+        leadSuit = ""
+        turn = 0
+        trump = suits.first()
+        chooseTrump()
+    }
+
     private fun showRoomSetup() {
-        // Keep the currently selected 3D room live behind the room picker.
+        // Optional pre-match room and match-length settings. Starting from the main button bypasses this page.
         val root = FrameLayout(this)
         root.addView(createManagedRoomSurface(), FrameLayout.LayoutParams(-1, -1))
         val page = LinearLayout(this).apply {
@@ -1130,7 +1147,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.TRANSPARENT)
         }
         page.addView(title("انتخاب فضای بازی", 23f))
-        page.addView(title("با لمس هر اتاق، محیط سه‌بعدی همان اتاق فعال می‌شود", 14f))
+        page.addView(title("اتاق دلخواه را برای مسابقه انتخاب کنید", 14f))
         val roomChoices = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1160,8 +1177,8 @@ class MainActivity : Activity() {
         page.addView(title("طرح کارت انتخاب‌شده: ${deckNames[selectedDeck]}", 15f))
         page.addView(button("تغییر طرح کارت‌ها") { showDeckStylePicker(); showRoomSetup() })
         page.addView(title("انتخاب مسابقه حکم", 25f))
-        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
-        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
+        page.addView(button("مسابقه سه‌دست") { beginMatch(3) })
+        page.addView(button("مسابقه هفت‌دست") { beginMatch(7) })
         page.addView(button("بازگشت به مراحل") { showSetup() })
         val scroll = ScrollView(this).apply {
             isFillViewport = true
