@@ -81,6 +81,11 @@ namespace HokmIrani.UnityClient
             if (plays.Count != PlayerCount)
                 throw new ArgumentException("A trick must contain exactly four cards.", nameof(plays));
 
+            var playedCards = new HashSet<HokmCard>();
+            for (int i = 0; i < plays.Count; i++)
+                if (!playedCards.Add(plays[i]))
+                    throw new ArgumentException("A trick cannot contain the same card more than once.", nameof(plays));
+
             HokmSuit lead = plays[0].Suit;
             int winner = 0;
             for (int i = 1; i < plays.Count; i++)
