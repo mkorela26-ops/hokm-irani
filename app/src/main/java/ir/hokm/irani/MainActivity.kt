@@ -1065,52 +1065,35 @@ class MainActivity : Activity() {
                 completeDeal()
                 return@animateDeal
             }
-            val page = base().apply { setBackgroundColor(Color.TRANSPARENT) }
-            page.addView(title("شما حاکم هستید؛ پنج کارت اول", 23f))
-            val cardRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            hands[0].forEach { card ->
-                val cardView = MotionCardView(this, card).apply {
-                    elevation = dp(7).toFloat()
-                }
-                val lp = LinearLayout.LayoutParams(0, dp(112), 1f)
-                lp.setMargins(dp(2), dp(5), dp(2), dp(5))
-                cardRow.addView(cardView, lp)
-            }
-            page.addView(cardRow)
-            page.addView(title("با توجه به کارت‌ها، خال حکم را انتخاب کن", 19f))
-            val suitButtons = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            suits.forEach { suit ->
-                val suitButton = button(suit) { trump = suit; completeDeal() }.apply {
-                    textSize = 23f
-                    minHeight = dp(48)
-                    minimumHeight = dp(48)
-                    setPadding(dp(4), 0, dp(4), 0)
-                    layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply {
-                        setMargins(dp(4), dp(5), dp(4), dp(5))
-                    }
-                }
-                suitButtons.addView(suitButton)
-            }
-            page.addView(suitButtons)
-            val backButton = button("بازگشت") { showSetup() }.apply {
-                textSize = 14f
-                minHeight = dp(42)
-                minimumHeight = dp(42)
-                layoutParams = LinearLayout.LayoutParams(dp(150), dp(44)).apply {
-                    gravity = Gravity.CENTER
-                    setMargins(0, dp(8), 0, dp(4))
-                }
-            }
-            page.addView(backButton)
             val roomRoot = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
             roomRoot.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
-            roomRoot.addView(ScrollView(this).apply { addView(page) }, FrameLayout.LayoutParams(-1, -1))
+            val instructions = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(12), dp(18), dp(12), dp(150))
+            }
+            instructions.addView(title("شما حاکم هستید", 24f))
+            instructions.addView(title("خال حکم را با توجه به پنج کارت خود انتخاب کنید", 16f))
+            val suitButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+            suits.forEach { suit ->
+                suitButtons.addView(button(suit) { trump = suit; completeDeal() }.apply {
+                    textSize = 24f; minHeight = dp(52); minimumHeight = dp(52)
+                    layoutParams = LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                        setMargins(dp(4), dp(8), dp(4), dp(8))
+                    }
+                })
+            }
+            instructions.addView(suitButtons)
+            roomRoot.addView(instructions, FrameLayout.LayoutParams(-1, -1))
+            val fan = FrameLayout(this)
+            hands[0].forEachIndexed { index, card ->
+                val cardView = MotionCardView(this, card).apply { elevation = dp(10).toFloat() }
+                fan.addView(cardView, FrameLayout.LayoutParams(dp(76), dp(112), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+                val center = (hands[0].size - 1) / 2f
+                cardView.translationX = (index - center) * dp(34).toFloat()
+                cardView.translationY = (kotlin.math.abs(index - center) * dp(5)).toFloat()
+                cardView.rotation = (index - center) * 7f
+            }
+            roomRoot.addView(fan, FrameLayout.LayoutParams(-1, dp(145), Gravity.BOTTOM))
             setContentView(roomRoot)
         }
     }
