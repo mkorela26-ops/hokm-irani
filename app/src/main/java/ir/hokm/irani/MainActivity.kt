@@ -466,50 +466,20 @@ class MainActivity : Activity() {
             text = value; textSize = size; setTextColor(color); gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = goldPanel(); setPadding(dp(10), dp(8), dp(10), dp(8))
-        }
-        top.addView(TextView(this).apply {
-            text = "☰"; textSize = 25f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 218, 132))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(111, 70, 28)); cornerRadius = dp(9).toFloat()
-                setStroke(dp(1), Color.rgb(255, 220, 137))
-            }
-            setOnClickListener { showGameSettings() }
-        }, LinearLayout.LayoutParams(dp(48), dp(44)))
-        val topInfo = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        }
-        topInfo.addView(label("♠  امتیاز  " + getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getInt("matches_won", 0), 13f, Color.rgb(255, 224, 159)), LinearLayout.LayoutParams(0, dp(40), 1f))
-        topInfo.addView(label("🪙  سکه", 13f, Color.rgb(255, 224, 159)), LinearLayout.LayoutParams(0, dp(40), 1f))
-        top.addView(topInfo)
-        page.addView(top, LinearLayout.LayoutParams(-1, dp(62)))
-
-        val profile = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = goldPanel(); setPadding(dp(12), dp(10), dp(12), dp(10))
-            layoutParams = LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(18); bottomMargin = dp(12) }
-        }
-        profile.addView(TextView(this).apply {
-            text = "♔"; textSize = 29f; gravity = Gravity.CENTER
+        val profile = TextView(this).apply {
+            text = getSharedPreferences("hokm_player_stats", MODE_PRIVATE).getString("avatar_emoji", "♔") ?: "♔"
+            textSize = 25f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(255, 218, 130))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.rgb(73, 35, 75)); setStroke(dp(2), Color.rgb(216, 167, 83))
+                setColor(Color.rgb(54, 29, 66)); setStroke(dp(2), Color.rgb(225, 180, 91))
             }
-        }, LinearLayout.LayoutParams(dp(54), dp(54)))
-        val identity = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), 0, 0, 0); layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+            elevation = dp(5).toFloat(); contentDescription = "پروفایل بازیکن"
+            setOnClickListener { showPlayerProfile() }
         }
-        identity.addView(label(currentPlayerName(), 16f))
-        identity.addView(label(playerStatsSummary(), 10f, Color.rgb(235, 206, 164)))
-        profile.addView(identity)
-        profile.addView(label("★", 27f, Color.rgb(255, 202, 52)))
-        page.addView(profile)
+        page.addView(profile, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+            gravity = Gravity.END; bottomMargin = dp(8)
+        })
 
         page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         fun gameTile(symbol: String, heading: String, sub: String, action: () -> Unit) {
@@ -666,17 +636,34 @@ class MainActivity : Activity() {
 
     private fun showGameSettings() {
         val prefs = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
-        val current = prefs.getInt("animation_speed", 1).coerceIn(0, 2)
-        val options = arrayOf("آرام", "معمولی", "سریع")
-        android.app.AlertDialog.Builder(this)
-            .setTitle("سرعت حرکت کارت‌ها")
-            .setSingleChoiceItems(options, current) { dialog, which ->
-                prefs.edit().putInt("animation_speed", which).apply()
-                Toast.makeText(this, "تنظیم سرعت ذخیره شد.", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-            }
-            .setNegativeButton("بازگشت", null)
-            .show()
+        val speedNames = arrayOf("آرام", "معمولی", "سریع")
+        val deckNames = arrayOf("کلاسیک عاجی و طلایی", "مشکی و طلایی لوکس", "سبز بانکی با حکاکی ظریف")
+        val speed = prefs.getInt("animation_speed", 1).coerceIn(0, 2)
+        val deck = prefs.getInt("deck_style", 0).coerceIn(0, 2)
+        val music = prefs.getBoolean("music_enabled", true)
+        val effects = prefs.getBoolean("match_sound_enabled", true)
+        val items = arrayOf(
+            "سرعت حرکت کارت‌ها: ${speedNames[speed]}",
+            "موسیقی بازی: ${if (music) "روشن" else "خاموش"}",
+            "صدای افکت‌ها: ${if (effects) "روشن" else "خاموش"}",
+            "طرح کارت‌ها: ${deckNames[deck]}", "بازگشت"
+        )
+        android.app.AlertDialog.Builder(this).setTitle("تنظیمات بازی")
+            .setItems(items) { dialog, which ->
+                when (which) {
+                    0 -> android.app.AlertDialog.Builder(this).setTitle("سرعت حرکت کارت‌ها")
+                        .setSingleChoiceItems(speedNames, speed) { d, value ->
+                            prefs.edit().putInt("animation_speed", value).apply(); d.dismiss(); showGameSettings()
+                        }.setNegativeButton("بازگشت", null).show()
+                    1 -> { prefs.edit().putBoolean("music_enabled", !music).apply(); dialog.dismiss(); showGameSettings() }
+                    2 -> { prefs.edit().putBoolean("match_sound_enabled", !effects).apply(); dialog.dismiss(); showGameSettings() }
+                    3 -> android.app.AlertDialog.Builder(this).setTitle("طرح دسته کارت")
+                        .setSingleChoiceItems(deckNames, deck) { d, value ->
+                            prefs.edit().putInt("deck_style", value).apply(); d.dismiss(); showGameSettings()
+                        }.setNegativeButton("بازگشت", null).show()
+                    else -> dialog.dismiss()
+                }
+            }.show()
     }
 
     private fun showDeckStylePicker() {
@@ -716,29 +703,41 @@ class MainActivity : Activity() {
 
     private fun showPlayerProfile() {
         val prefs = getSharedPreferences("hokm_player_stats", MODE_PRIVATE)
+        val avatars = arrayOf("♔", "👑", "🦁", "🐯", "🦅", "🐺", "🎖️", "⚔️", "🛡️", "🌟")
+        val current = prefs.getString("avatar_emoji", "♔") ?: "♔"
         val nameInput = EditText(this).apply {
-            setSingleLine(true)
-            hint = "نام نمایشی شما"
-            setText(prefs.getString("player_name", "بازیکن"))
-            textSize = 18f
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setSingleLine(true); hint = "نام نمایشی شما"
+            setText(prefs.getString("player_name", "بازیکن")); textSize = 17f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        android.app.AlertDialog.Builder(this)
-            .setTitle("پروفایل بازیکن")
-            .setMessage("نامی انتخاب کنید که در نسخه‌های بعدی در جدول امتیازات و بازی آنلاین نمایش داده شود.")
-            .setView(nameInput)
-            .setNegativeButton("انصراف", null)
+        val stats = "برد: ${prefs.getInt("matches_won", 0)}    باخت: ${prefs.getInt("matches_lost", 0)}\n" +
+            "کل مسابقات: ${prefs.getInt("matches_played", 0)}\n" +
+            "سکه: ${prefs.getInt("coins", 200)}    امتیاز: ${prefs.getInt("score", 0)}\n" +
+            "دست برده: ${prefs.getInt("hands_won", 0)}    دست باخته: ${prefs.getInt("hands_lost", 0)}"
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8)) }
+        val avatar = TextView(this).apply {
+            text = current; textSize = 42f; gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.rgb(55, 31, 69)); setStroke(dp(2), Color.rgb(220, 174, 87))
+            }
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@MainActivity).setTitle("انتخاب آواتار")
+                    .setItems(avatars) { _, which -> prefs.edit().putString("avatar_emoji", avatars[which]).apply(); text = avatars[which] }.show()
+            }
+        }
+        content.addView(avatar, LinearLayout.LayoutParams(dp(78), dp(78)).apply { gravity = Gravity.CENTER; bottomMargin = dp(10) })
+        content.addView(TextView(this).apply {
+            text = stats; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 231, 190)); setPadding(0, dp(8), 0, dp(12))
+        })
+        content.addView(nameInput)
+        android.app.AlertDialog.Builder(this).setTitle("پروفایل بازیکن").setView(content)
             .setPositiveButton("ذخیره") { _, _ ->
                 val entered = nameInput.text.toString().trim()
-                if (entered.isNotEmpty()) {
-                    prefs.edit().putString("player_name", entered.take(24)).apply()
-                    Toast.makeText(this, "نام بازیکن ذخیره شد.", Toast.LENGTH_SHORT).show()
-                    showHome()
-                } else {
-                    Toast.makeText(this, "نام نمی‌تواند خالی باشد.", Toast.LENGTH_SHORT).show()
-                }
-            }
-            .show()
+                if (entered.isNotEmpty()) prefs.edit().putString("player_name", entered.take(24)).apply()
+                showHome()
+            }.setNegativeButton("بستن", null).show()
     }
 
     private fun currentPlayerName(): String {
