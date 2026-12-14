@@ -24,7 +24,7 @@ The intended integration is Unity as a Library inside the existing Android appli
 
 ## Current status
 
-A first procedural 3D room prototype scene now exists at `Assets/Scenes/HokmRoomPrototype.unity`. It generates a low table, four seats, room walls/trim, warm lighting, a camera and demo cards at runtime. The ten room presets now add different architectural silhouettes and details (Qajar columns, courtyard window panels/fountain, teahouse beams, adobe dome/niches, mirror-hall panels, garden veranda, merchant alcoves, caravanserai pillars, timber framing and a grand salon ceiling). These are still procedural greybox geometry and material blocks, not finished photorealistic art or ten fully authored scenes.
+A first procedural 3D room prototype scene now exists at `Assets/Scenes/HokmRoomPrototype.unity`. It generates a low table, four seats, room walls/trim, warm lighting, a camera and a 52-card four-seat demo deal at runtime (the local player's cards face-up, opponents' cards face-down). The ten room presets now add different architectural silhouettes and details (Qajar columns, courtyard window panels/fountain, teahouse beams, adobe dome/niches, mirror-hall panels, garden veranda, merchant alcoves, caravanserai pillars, timber framing and a grand salon ceiling). These are still procedural greybox geometry and material blocks, not finished photorealistic art or ten fully authored scenes.
 
 The prototype scene uses Unity scene-root serialization and references the runtime builder component. The project still does **not** contain production PBR models/textures, ten authored room scenes, real card-face assets/animations, Unity Android export, or a verified Unity build. The current Android app continues to build independently.
 
