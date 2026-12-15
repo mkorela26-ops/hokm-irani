@@ -777,14 +777,32 @@ class MainActivity : Activity() {
                             val name = occupied[seat] ?: "در انتظار بازیکن"
                             "$direction: $name"
                         }
-                        val status = if (snapshot.optString("status") == "active") {
-                            "چهار صندلی پر شده‌اند؛ سازنده اتاق می‌تواند مسابقه را شروع کند."
-                        } else {
-                            "در انتظار بازیکنان دیگر…"
+                        val playerCount = snapshot.optInt("player_count")
+                        val isHost = snapshot.optBoolean("is_host")
+                        val matchStarted = snapshot.optBoolean("match_started")
+                        val canHostStart = isHost && playerCount == 4 && !matchStarted
+                        val status = when {
+                            matchStarted -> "مسابقه شروع شده است؛ می‌توانید وارد بازی شوید."
+                            playerCount < 4 && isHost -> "در انتظار بازیکنان دیگر؛ شروع بازی پس از تکمیل چهار صندلی فعال می‌شود."
+                            playerCount < 4 -> "در انتظار تکمیل صندلی‌ها و شروع مسابقه توسط میزبان…"
+                            isHost -> "چهار بازیکن حاضرند؛ شما می‌توانید مسابقه را شروع کنید."
+                            else -> "چهار صندلی پر شده‌اند؛ منتظر شروع مسابقه توسط میزبان بمانید."
+                        }
+                        val actionLabel = when {
+                            matchStarted -> "ورود به بازی"
+                            canHostStart -> "شروع مسابقه"
+                            playerCount < 4 && isHost -> "در انتظار بازیکنان"
+                            else -> "در انتظار شروع میزبان"
                         }
                         dialog.setMessage(
-                            "کد دعوت: $roomCode\\nبازیکنان: ${snapshot.optInt("player_count")}/4\\n\\n$seatLabels\\n\\n$status"
+                            "کد دعوت: $roomCode\\nبازیکنان: $playerCount/4\\n\\n$seatLabels\\n\\n$status"
                         )
+                        if (dialog.isShowing) {
+                            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.apply {
+                                text = actionLabel
+                                isEnabled = matchStarted || canHostStart
+                            }
+                        }
                     }
 
                     val presence = OnlinePresenceClient(
@@ -819,8 +837,8 @@ class MainActivity : Activity() {
                         presence.stop()
                         if (activeOnlinePresence === presence) activeOnlinePresence = null
                     }
-                    renderRoom(room)
                     dialog.show()
+                    renderRoom(room)
                     activeOnlinePresence = presence
                     val matchId = room.optString("match_id")
                     if (matchId.isNotBlank()) {
