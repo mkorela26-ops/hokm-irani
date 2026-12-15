@@ -25,6 +25,14 @@ The product should use the strongest practical free/open-weight AI components av
 - Evaluate opponent strength, latency, avatar consistency, music quality, ad relevance, safety, and cost before deployment. Update models only after regression tests.
 - Keep generated advertising, avatar uploads, and public player content behind moderation and approval controls.
 
+## Account registration and sign-in
+
+- On the first app launch, show account registration/sign-in immediately after the splash screen, before the home screen or any game room.
+- Let each player choose either a phone number or an email address; do not require both.
+- Use one-time verification codes for both methods. Normalize local Iranian mobile numbers to E.164 (`09…` → `+989…`) before sending the request.
+- Phone verification requires phone auth enabled and an SMS provider configured in Supabase Auth. Email code verification requires email auth enabled and an email template that sends `{{ .Token }}`; production email delivery should use configured SMTP.
+- Save the authenticated Supabase session only after successful code verification. Never trust a client-supplied user ID for online room/game authorization.
+
 ## Deploy the backend (free test environment)
 
 A Render Blueprint is provided in `render.yaml`. To create the service:
