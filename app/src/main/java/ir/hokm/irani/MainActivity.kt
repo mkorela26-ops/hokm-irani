@@ -778,7 +778,7 @@ class MainActivity : Activity() {
                             "$direction: $name"
                         }
                         val status = if (snapshot.optString("status") == "active") {
-                            "هر چهار صندلی پر شده‌اند. مرحله بعد، شروع بازی و همگام‌سازی نوبت‌هاست."
+                            "چهار صندلی پر شده‌اند؛ سازنده اتاق می‌تواند مسابقه را شروع کند."
                         } else {
                             "در انتظار بازیکنان دیگر…"
                         }
