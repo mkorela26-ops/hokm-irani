@@ -456,7 +456,17 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(10, 4, 17)
         window.navigationBarColor = Color.rgb(10, 4, 17)
         setContentView(root)
-        animationHandler.postDelayed({ if (!isFinishing) showHome() }, 1500L)
+        animationHandler.postDelayed({
+            if (isFinishing) return@postDelayed
+            val prefs = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
+            val firstLaunch = !prefs.getBoolean("first_launch_auth_shown", false)
+            if (firstLaunch && !onlineLobby.hasSession()) {
+                prefs.edit().putBoolean("first_launch_auth_shown", true).apply()
+                showOnlineAuthDialog { showHome() }
+            } else {
+                showHome()
+            }
+        }, 1500L)
     }
 
     private fun showHome() {
@@ -555,7 +565,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showOnlineAuthDialog() {
+    private fun showOnlineAuthDialog(onComplete: (() -> Unit)? = null) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(4))
@@ -586,6 +596,19 @@ class MainActivity : Activity() {
             .setNeutralButton("ثبت‌نام", null)
             .setNegativeButton("انصراف", null)
             .create()
+        var authFinished = false
+        fun finishAuth() {
+            if (authFinished) return
+            authFinished = true
+            dialog.dismiss()
+            if (onComplete != null) onComplete() else showOnlineMenu()
+        }
+        dialog.setOnDismissListener {
+            if (!authFinished) {
+                authFinished = true
+                onComplete?.invoke()
+            }
+        }
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val mail = email.text.toString().trim()
@@ -597,9 +620,8 @@ class MainActivity : Activity() {
                 onlineLobby.signIn(mail, pass) { result ->
                     runOnUiThread {
                         result.onSuccess {
-                            dialog.dismiss()
                             Toast.makeText(this, "ورود موفق بود", Toast.LENGTH_SHORT).show()
-                            showOnlineMenu()
+                            finishAuth()
                         }.onFailure {
                             Toast.makeText(this, it.message ?: "ورود ناموفق بود", Toast.LENGTH_LONG).show()
                         }
@@ -618,9 +640,8 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         result.onSuccess { response ->
                             if (response.optString("access_token").isNotBlank()) {
-                                dialog.dismiss()
                                 Toast.makeText(this, "حساب ساخته شد", Toast.LENGTH_SHORT).show()
-                                showOnlineMenu()
+                                finishAuth()
                             } else {
                                 Toast.makeText(this, "حساب ساخته شد؛ ایمیل تأیید را بررسی کنید و سپس وارد شوید.", Toast.LENGTH_LONG).show()
                             }
@@ -1141,11 +1162,11 @@ class MainActivity : Activity() {
         val speed = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
             .getInt("animation_speed", 1)
         val factor = when (speed) {
-            0 -> 1.35f
-            2 -> 0.70f
-            else -> 1.0f
+            0 -> 1.25f
+            2 -> 0.48f
+            else -> 0.82f
         }
-        return (base * factor).toLong().coerceAtLeast(100L)
+        return (base * factor).toLong().coerceAtLeast(35L)
     }
 
     private val avatarPickerRequest = 701
@@ -1702,8 +1723,9 @@ class MainActivity : Activity() {
                 val centeredIndex = seatCardIndex - (cardsPerSeat - 1) / 2f
                 // Horizontal seats use nearly card-width spacing; side seats use a
                 // tighter vertical fan so all cards stay inside the visible table.
-                val horizontalStep = minOf(dp(40).toFloat(), width / (cardsPerSeat + 1).toFloat())
-                val verticalStep = minOf(dp(32).toFloat(), height / (cardsPerSeat + 1).toFloat())
+                // Compact overlap: each dealt card lands on the previous one, forming a neat pile.
+                val horizontalStep = minOf(dp(9).toFloat(), width / (cardsPerSeat + 1).toFloat())
+                val verticalStep = minOf(dp(9).toFloat(), height / (cardsPerSeat + 1).toFloat())
                 val horizontalFan = centeredIndex * horizontalStep
                 val verticalFan = centeredIndex * verticalStep
                 val dx = when (recipient) {
@@ -1719,12 +1741,11 @@ class MainActivity : Activity() {
                 }
                 cardBack.animate()
                     .translationX(dx).translationY(dy)
-                    .rotation(if (recipient % 2 == 0) 5f else -5f)
+                    .rotation((if (recipient % 2 == 0) 3f else -3f) + centeredIndex * 0.35f)
                     .scaleX(0.72f).scaleY(0.72f)
-                    .setDuration(animationDuration(190L))
+                    .setDuration(animationDuration(135L))
                     .withEndAction {
-                        // A short, consistent pause gives every card a distinct landing.
-                        animationHandler.postDelayed({ dealNextCard() }, animationDuration(35L))
+                        animationHandler.postDelayed({ dealNextCard() }, animationDuration(8L))
                     }
                     .start()
             }
