@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
     const code = (body.room_code ?? "").trim().toUpperCase();
     if (!/^[A-F0-9]{8}$/.test(code)) return reply(400, { error: "invalid_room_code" });
     rpc = "get_private_room";
-    payload = { p_room_code: code };
+    payload = { p_room_code: code, p_user_id: user.id };
   } else {
     return reply(400, { error: "unsupported_action" });
   }
