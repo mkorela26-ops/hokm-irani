@@ -854,8 +854,25 @@ class MainActivity : Activity() {
                         matchId = matchId,
                         callback = { startResult ->
                             runOnUiThread {
-                                if (startResult.isSuccess) showOnlineGame(matchId, roomCode)
-                                else Toast.makeText(this, startResult.exceptionOrNull()?.message ?: "شروع مسابقه ناموفق بود", Toast.LENGTH_LONG).show()
+                                if (startResult.isSuccess) {
+                                    showOnlineGame(matchId, roomCode)
+                                } else {
+                                    val startError = startResult.exceptionOrNull()?.message.orEmpty()
+                                    if (startError.contains("host_only")) {
+                                        Toast.makeText(
+                                            this,
+                                            "مسابقه هنوز شروع نشده؛ منتظر شروع سازنده اتاق بمانید.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        showOnlineRoom(roomCode)
+                                    } else {
+                                        Toast.makeText(
+                                            this,
+                                            startError.ifBlank { "شروع مسابقه ناموفق بود" },
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
                             }
                         },
                         commandId = onlineLobby.newGameCommandId(),
