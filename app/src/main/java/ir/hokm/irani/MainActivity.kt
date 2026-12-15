@@ -458,11 +458,8 @@ class MainActivity : Activity() {
         setContentView(root)
         animationHandler.postDelayed({
             if (isFinishing) return@postDelayed
-            val prefs = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
-            val firstLaunch = !prefs.getBoolean("first_launch_auth_shown", false)
-            if (firstLaunch && !onlineLobby.hasSession()) {
+            if (!onlineLobby.hasSession()) {
                 showOnlineAuthDialog({
-                    prefs.edit().putBoolean("first_launch_auth_shown", true).apply()
                     showHome()
                 }, forceAuth = true)
             } else {
