@@ -12,7 +12,7 @@ public sealed class HokmUnitySceneBootstrap : MonoBehaviour
 {
     [Header("Scene")]
     [SerializeField] private bool buildOnStart = true;
-    [SerializeField] private bool showAllFourHandsAsPreview = true;
+    [SerializeField] private bool showAllFourHandsAsPreview = false;
     [SerializeField, Range(0.08f, 0.35f)] private float localCardSpacing = 0.145f;
     [SerializeField] private float cardWidth = 0.72f;
     [SerializeField] private float cardHeight = 1.05f;
