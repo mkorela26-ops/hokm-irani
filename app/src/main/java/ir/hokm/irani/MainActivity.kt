@@ -1785,8 +1785,8 @@ class MainActivity : Activity() {
                 // Horizontal seats use nearly card-width spacing; side seats use a
                 // tighter vertical fan so all cards stay inside the visible table.
                 // Compact overlap: each dealt card lands on the previous one, forming a neat pile.
-                val horizontalStep = minOf(dp(9).toFloat(), width / (cardsPerSeat + 1).toFloat())
-                val verticalStep = minOf(dp(9).toFloat(), height / (cardsPerSeat + 1).toFloat())
+                val horizontalStep = minOf(dp(7).toFloat(), width / (cardsPerSeat + 1).toFloat())
+                val verticalStep = minOf(dp(7).toFloat(), height / (cardsPerSeat + 1).toFloat())
                 val horizontalFan = centeredIndex * horizontalStep
                 val verticalFan = centeredIndex * verticalStep
                 val dx = when (recipient) {
@@ -1804,7 +1804,7 @@ class MainActivity : Activity() {
                     .translationX(dx).translationY(dy)
                     .rotation((if (recipient % 2 == 0) 3f else -3f) + centeredIndex * 0.35f)
                     .scaleX(0.72f).scaleY(0.72f)
-                    .setDuration(animationDuration(135L))
+                    .setDuration(animationDuration(90L))
                     .withEndAction {
                         animationHandler.postDelayed({ dealNextCard() }, animationDuration(8L))
                     }
