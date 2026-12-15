@@ -23,7 +23,14 @@ internal class OnlineLobbyClient(context: Context) {
     private val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
 
-    fun hasSession(): Boolean = !preferences.getString("access_token", null).isNullOrBlank()
+    fun hasSession(): Boolean {
+        val accessToken = preferences.getString("access_token", null)
+        if (accessToken.isNullOrBlank()) return false
+        val refreshToken = preferences.getString("refresh_token", null)
+        val expiresAt = preferences.getLong("expires_at", 0L)
+        val stillValid = expiresAt > System.currentTimeMillis() / 1000L + 60L
+        return stillValid || !refreshToken.isNullOrBlank()
+    }
 
     fun displayName(fallback: String): String =
         preferences.getString("display_name", fallback)?.trim()?.takeIf { it.isNotBlank() } ?: fallback
