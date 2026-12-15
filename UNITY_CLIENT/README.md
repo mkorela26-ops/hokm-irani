@@ -10,6 +10,13 @@ The primary game client is moving to **Unity + C#**. The existing Kotlin Android
 - **AI services:** AI proposes a move only from the legal-card set supplied by the rules engine. AI outages must never block a valid game.
 - **Content pipeline:** versioned card faces/backs, 3D room assets, materials, lighting, audio and localization. Use original/licensed assets only.
 
+## Account onboarding
+
+- The first launch must show the registration/sign-in screen immediately after the splash screen and before the home screen or any room.
+- Players choose exactly one preferred identifier: phone number or email. Both routes use one-time verification codes; neither should require the other identifier.
+- Preserve the authenticated session securely and require server-verified identity for online play. Do not treat display names or client-provided user IDs as authentication.
+- Match the Android reference flow and test both email and SMS verification, expired/incorrect codes, resend limits, and session restoration.
+
 ## Unity project creation
 
 Create a Unity 6 LTS project (3D URP template) in this directory using Unity Hub, then copy Assets/ into the generated project. Commit the Unity-generated Packages/manifest.json, ProjectSettings/, and .meta files from the Unity Editor. Do not hand-author Unity-generated GUID metadata.
