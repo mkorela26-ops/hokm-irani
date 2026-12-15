@@ -57,8 +57,8 @@ A first runtime presentation shell is available at
 `Assets/Scripts/Presentation/HokmUnitySceneBootstrap.cs`.
 
 1. Open a Unity 6 LTS 3D URP project and copy the repository's `Assets/` folder into it.
-2. Create an empty GameObject named `HokmSceneBootstrap` in a new scene.
-3. Attach `HokmUnitySceneBootstrap` and press Play. The script creates a warm Iranian-house blockout, rug, central table, four seats, camera, lighting and 52 card objects.
+2. In the Unity Editor, choose `Hokm Irani > Create Starter 3D Scene`; this creates and saves `Assets/Scenes/HokmIranStarter.unity` with the bootstrap component already attached.
+3. Open that scene and press Play. The script creates a warm Iranian-house blockout, rug, central table, four seats, camera, lighting and 52 card objects.
 4. The local seat is shown face-up; the other three seats are card backs by default. The optional all-hands preview is for offline development only and must remain disabled in online builds.
 5. Import approved card artwork as Texture2D assets under `Assets/Resources/Cards/` using exact names `0-2` through `3-14`, plus `back`. Suit indices are Clubs=0, Diamonds=1, Hearts=2, Spades=3; ranks are 2..10, Jack=11, Queen=12, King=13, Ace=14.
 6. Import room/table artwork or models under `Assets/Resources/Rooms/` and replace the generated blockout materials/geometry during the art-integration pass. Keep original source files and usage rights with the asset package.
