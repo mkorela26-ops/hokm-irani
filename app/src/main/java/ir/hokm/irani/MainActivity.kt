@@ -462,7 +462,7 @@ class MainActivity : Activity() {
             val firstLaunch = !prefs.getBoolean("first_launch_auth_shown", false)
             if (firstLaunch && !onlineLobby.hasSession()) {
                 prefs.edit().putBoolean("first_launch_auth_shown", true).apply()
-                showOnlineAuthDialog { showHome() }
+                showOnlineAuthDialog({ showHome() }, forceAuth = true)
             } else {
                 showHome()
             }
@@ -565,7 +565,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun showOnlineAuthDialog(onComplete: (() -> Unit)? = null) {
+    private fun showOnlineAuthDialog(onComplete: (() -> Unit)? = null, forceAuth: Boolean = false) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(4))
@@ -575,78 +575,124 @@ class MainActivity : Activity() {
             setSingleLine(true)
             setText(onlineName())
         }
-        val email = EditText(this).apply {
-            hint = "ایمیل"
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val methodGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val phoneChoice = android.widget.RadioButton(this).apply { text = "شماره تلفن"; id = View.generateViewId() }
+        val emailChoice = android.widget.RadioButton(this).apply { text = "ایمیل"; id = View.generateViewId() }
+        methodGroup.addView(phoneChoice)
+        methodGroup.addView(emailChoice)
+        methodGroup.check(phoneChoice.id)
+        val identifier = EditText(this).apply {
+            hint = "شماره موبایل، مثال 0912…"
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
             setSingleLine(true)
         }
-        val password = EditText(this).apply {
-            hint = "رمز عبور (حداقل ۶ نویسه)"
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val otp = EditText(this).apply {
+            hint = "کد تأیید"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
+            visibility = View.GONE
         }
         form.addView(displayName)
-        form.addView(email)
-        form.addView(password)
-        val dialog = android.app.AlertDialog.Builder(this)
-            .setTitle("ورود یا ساخت حساب")
-            .setMessage("برای ساخت اتاق و دعوت بازیکنان، ابتدا حساب کاربری بسازید یا وارد شوید.")
+        form.addView(methodGroup)
+        form.addView(identifier)
+        form.addView(otp)
+        val dialogBuilder = android.app.AlertDialog.Builder(this)
+            .setTitle("ثبت‌نام یا ورود")
+            .setMessage("روش دلخواه را انتخاب کنید؛ کد تأیید برای شما ارسال می‌شود.")
             .setView(form)
-            .setPositiveButton("ورود", null)
-            .setNeutralButton("ثبت‌نام", null)
-            .setNegativeButton("انصراف", null)
-            .create()
+            .setPositiveButton("ارسال کد", null)
+        if (!forceAuth) dialogBuilder.setNegativeButton("بستن", null)
+        val dialog = dialogBuilder.create()
+        dialog.setCancelable(!forceAuth)
+        dialog.setCanceledOnTouchOutside(!forceAuth)
         var authFinished = false
+        var codeSent = false
         fun finishAuth() {
             if (authFinished) return
             authFinished = true
             dialog.dismiss()
             if (onComplete != null) onComplete() else showOnlineMenu()
         }
-        dialog.setOnDismissListener {
-            if (!authFinished) {
-                authFinished = true
-                onComplete?.invoke()
+        fun selectedIsPhone() = methodGroup.checkedRadioButtonId == phoneChoice.id
+        fun normalizedIdentifier(): String {
+            val raw = identifier.text.toString().trim()
+            if (!selectedIsPhone()) {
+                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(raw).matches()) {
+                    throw IllegalArgumentException("ایمیل معتبر وارد کنید")
+                }
+                return raw
+            }
+            val compact = raw.replace(" ", "").replace("-", "")
+            val normalized = when {
+                compact.startsWith("+") -> compact
+                compact.startsWith("00") -> "+${compact.drop(2)}"
+                compact.startsWith("09") -> "+98${compact.drop(1)}"
+                compact.startsWith("9") && compact.length == 10 -> "+98${compact}"
+                else -> compact
+            }
+            if (!normalized.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
+                throw IllegalArgumentException("شماره را با کد کشور وارد کنید؛ نمونه: 0912… یا +98912…")
+            }
+            return normalized
+        }
+        methodGroup.setOnCheckedChangeListener { _, checkedId ->
+            if (!codeSent) {
+                val phone = checkedId == phoneChoice.id
+                identifier.hint = if (phone) "شماره موبایل، مثال 0912…" else "نشانی ایمیل"
+                identifier.inputType = if (phone) android.text.InputType.TYPE_CLASS_PHONE
+                    else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             }
         }
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val mail = email.text.toString().trim()
-                val pass = password.text.toString()
-                if (mail.isBlank() || pass.length < 6) {
-                    Toast.makeText(this, "ایمیل و رمز عبور معتبر وارد کنید", Toast.LENGTH_SHORT).show()
+                val contact = try { normalizedIdentifier() } catch (e: IllegalArgumentException) {
+                    Toast.makeText(this, e.message, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                onlineLobby.signIn(mail, pass) { result ->
-                    runOnUiThread {
-                        result.onSuccess {
-                            Toast.makeText(this, "ورود موفق بود", Toast.LENGTH_SHORT).show()
-                            finishAuth()
-                        }.onFailure {
-                            Toast.makeText(this, it.message ?: "ورود ناموفق بود", Toast.LENGTH_LONG).show()
+                val isPhone = selectedIsPhone()
+                val name = displayName.text.toString().trim().ifBlank { "بازیکن" }
+                val action = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                action.isEnabled = false
+                if (!codeSent) {
+                    onlineLobby.sendOtp(contact, isPhone, name) { result ->
+                        runOnUiThread {
+                            action.isEnabled = true
+                            result.onSuccess {
+                                codeSent = true
+                                identifier.isEnabled = false
+                                methodGroup.isEnabled = false
+                                phoneChoice.isEnabled = false
+                                emailChoice.isEnabled = false
+                                displayName.isEnabled = false
+                                otp.visibility = View.VISIBLE
+                                action.text = "تأیید کد"
+                                dialog.setMessage("کد تأیید ارسال شد. کد دریافتی را وارد کنید.")
+                                otp.requestFocus()
+                                Toast.makeText(this, "کد تأیید ارسال شد", Toast.LENGTH_SHORT).show()
+                            }.onFailure {
+                                Toast.makeText(this, it.message ?: "ارسال کد ناموفق بود", Toast.LENGTH_LONG).show()
+                            }
                         }
                     }
-                }
-            }
-            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                val mail = email.text.toString().trim()
-                val pass = password.text.toString()
-                val name = displayName.text.toString().trim().ifBlank { "بازیکن" }
-                if (mail.isBlank() || pass.length < 6) {
-                    Toast.makeText(this, "ایمیل و رمز عبور معتبر وارد کنید", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                onlineLobby.signUp(mail, pass, name) { result ->
-                    runOnUiThread {
-                        result.onSuccess { response ->
-                            if (response.optString("access_token").isNotBlank()) {
-                                Toast.makeText(this, "حساب ساخته شد", Toast.LENGTH_SHORT).show()
+                } else {
+                    val token = otp.text.toString().trim()
+                    if (token.length !in 4..8) {
+                        action.isEnabled = true
+                        Toast.makeText(this, "کد تأیید معتبر وارد کنید", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    onlineLobby.verifyOtp(contact, isPhone, token) { result ->
+                        runOnUiThread {
+                            action.isEnabled = true
+                            result.onSuccess {
+                                Toast.makeText(this, "ورود موفق بود", Toast.LENGTH_SHORT).show()
                                 finishAuth()
-                            } else {
-                                Toast.makeText(this, "حساب ساخته شد؛ ایمیل تأیید را بررسی کنید و سپس وارد شوید.", Toast.LENGTH_LONG).show()
+                            }.onFailure {
+                                Toast.makeText(this, it.message ?: "کد تأیید نامعتبر است", Toast.LENGTH_LONG).show()
                             }
-                        }.onFailure {
-                            Toast.makeText(this, it.message ?: "ثبت‌نام ناموفق بود", Toast.LENGTH_LONG).show()
                         }
                     }
                 }
