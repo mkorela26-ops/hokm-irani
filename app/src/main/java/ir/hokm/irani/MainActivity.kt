@@ -553,17 +553,30 @@ class MainActivity : Activity() {
         }
         android.app.AlertDialog.Builder(this)
             .setTitle("بازی آنلاین")
-            .setItems(arrayOf("ساخت اتاق خصوصی", "ورود با کد دعوت", "خروج از حساب")) { _, which ->
+            .setItems(arrayOf("بازی دوستانه با دوستان", "خروج از حساب")) { _, which ->
                 when (which) {
-                    0 -> showCreateOnlineRoom()
-                    1 -> showJoinOnlineRoom()
-                    2 -> {
+                    0 -> showOnlineFriendlyMenu()
+                    1 -> {
                         onlineLobby.signOut()
                         Toast.makeText(this, "از حساب خارج شدید", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
             .setNegativeButton("بستن", null)
+            .show()
+    }
+
+    private fun showOnlineFriendlyMenu() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("بازی دوستانه آنلاین")
+            .setMessage("با ساخت اتاق، کد دعوت را برای دوستانتان بفرستید؛ یا با کد دعوت وارد اتاق آن‌ها شوید.")
+            .setItems(arrayOf("ساخت اتاق دوستانه", "پیوستن به اتاق دوستان")) { _, which ->
+                when (which) {
+                    0 -> showCreateOnlineRoom()
+                    1 -> showJoinOnlineRoom()
+                }
+            }
+            .setNegativeButton("بازگشت") { _, _ -> showOnlineMenu() }
             .show()
     }
 
@@ -781,7 +794,7 @@ class MainActivity : Activity() {
                         lobby = onlineLobby,
                         onStatus = { connectionStatus ->
                             runOnUiThread {
-                                if (dialog.isShowing) dialog.setTitle("اتاق خصوصی حکم • $connectionStatus")
+                                if (dialog.isShowing) dialog.setTitle("اتاق دوستانه آنلاین • $connectionStatus")
                             }
                         },
                         onPresenceChanged = {
@@ -795,7 +808,7 @@ class MainActivity : Activity() {
                         }
                     )
                     dialog = android.app.AlertDialog.Builder(this)
-                        .setTitle("اتاق خصوصی حکم")
+                        .setTitle("اتاق دوستانه آنلاین")
                         .setMessage("")
                         .setPositiveButton("شروع / ورود به بازی") { _, _ -> openOnlineGameOrStart(room.optString("match_id"), roomCode) }
                         .setNeutralButton("کپی کد") { _, _ ->
@@ -816,7 +829,7 @@ class MainActivity : Activity() {
                     if (matchId.isNotBlank()) {
                         presence.start(matchId)
                     } else {
-                        dialog.setTitle("اتاق خصوصی حکم • تازه‌سازی دستی")
+                        dialog.setTitle("اتاق دوستانه آنلاین • تازه‌سازی دستی")
                     }
                 }.onFailure {
                     Toast.makeText(this, it.message ?: "دریافت اطلاعات اتاق ناموفق بود", Toast.LENGTH_LONG).show()
