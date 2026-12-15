@@ -220,6 +220,11 @@ internal class OnlineLobbyClient(context: Context) {
             val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             val json = if (raw.isBlank()) JSONObject() else runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
             if (status !in 200..299) {
+                if (json.optString("error_code") == "phone_provider_disabled") {
+                    throw IllegalStateException(
+                        "ارسال پیامک هنوز روی سرور فعال نشده است؛ فعلاً از روش ایمیل استفاده کنید. برای فعال‌سازی پیامک باید سرویس‌دهنده پیامک در پنل سرور تنظیم شود."
+                    )
+                }
                 val message = json.optString("error").ifBlank {
                     json.optString("msg").ifBlank { json.optString("message") }
                 }
