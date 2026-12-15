@@ -70,14 +70,14 @@ public sealed class HokmUnitySceneBootstrap : MonoBehaviour
     }
 
     private GameObject Primitive(string name, PrimitiveType type, Vector3 position,
-        Vector3 scale, Material material, Quaternion rotation = default)
+        Vector3 scale, Material material, Quaternion? rotation = null)
     {
         GameObject go = GameObject.CreatePrimitive(type);
         go.name = name;
         go.transform.SetParent(sceneRoot, false);
         go.transform.localPosition = position;
         go.transform.localScale = scale;
-        go.transform.localRotation = rotation == default ? Quaternion.identity : rotation;
+        go.transform.localRotation = rotation ?? Quaternion.identity;
         Renderer renderer = go.GetComponent<Renderer>();
         if (renderer != null) renderer.sharedMaterial = material;
         Collider collider = go.GetComponent<Collider>();
