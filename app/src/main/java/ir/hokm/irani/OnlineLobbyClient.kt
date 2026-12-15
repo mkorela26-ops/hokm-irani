@@ -67,6 +67,29 @@ internal class OnlineLobbyClient(context: Context) {
         }
     }
 
+    fun sendOtp(identifier: String, isPhone: Boolean, displayName: String, callback: (Result<JSONObject>) -> Unit) {
+        runRequest(callback) {
+            val metadata = JSONObject().put("display_name", displayName.trim().take(24))
+            val body = JSONObject().put("data", metadata).put("create_user", true)
+            if (isPhone) body.put("phone", identifier.trim()) else body.put("email", identifier.trim())
+            val response = request("POST", "/auth/v1/otp", body, null)
+            preferences.edit().putString("display_name", displayName.trim().take(24)).apply()
+            response
+        }
+    }
+
+    fun verifyOtp(identifier: String, isPhone: Boolean, token: String, callback: (Result<JSONObject>) -> Unit) {
+        runRequest(callback) {
+            val body = JSONObject()
+                .put(if (isPhone) "phone" else "email", identifier.trim())
+                .put("token", token.trim())
+                .put("type", if (isPhone) "sms" else "email")
+            val response = request("POST", "/auth/v1/verify", body, null)
+            saveSession(response)
+            response
+        }
+    }
+
     fun createRoom(displayName: String, matchLength: Int, callback: (Result<JSONObject>) -> Unit) {
         lobbyRequest(JSONObject()
             .put("action", "create")
