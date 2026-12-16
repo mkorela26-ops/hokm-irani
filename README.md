@@ -1,5 +1,7 @@
 # Hokm Irani
 
+> **Primary client direction:** Unity 6 LTS + C# (3D URP). The Kotlin Android app is retained during migration as a legacy/reference implementation. See [UNITY_CLIENT/README.md](UNITY_CLIENT/README.md) for the architecture and migration plan.
+
 Android starter project. Build APK with GitHub Actions.
 
 ## AI-first product requirement
