@@ -5,6 +5,7 @@ on:
     branches:
       - migration/unity-client-foundation
       - feature/online-private-lobby
+      - feature/online-private-lobby-secure
   pull_request:
     branches:
       - main
