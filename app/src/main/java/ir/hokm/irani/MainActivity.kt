@@ -637,18 +637,7 @@ class MainActivity : Activity() {
                 }
                 return raw
             }
-            val compact = raw.replace(" ", "").replace("-", "")
-            val normalized = when {
-                compact.startsWith("+") -> compact
-                compact.startsWith("00") -> "+${compact.drop(2)}"
-                compact.startsWith("09") -> "+98${compact.drop(1)}"
-                compact.startsWith("9") && compact.length == 10 -> "+98${compact}"
-                else -> compact
-            }
-            if (!normalized.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
-                throw IllegalArgumentException("شماره را با کد کشور وارد کنید؛ نمونه: 0912… یا +98912…")
-            }
-            return normalized
+            return PhoneNumberNormalizer.normalize(raw)
         }
         methodGroup.setOnCheckedChangeListener { _, checkedId ->
             if (!codeSent) {
