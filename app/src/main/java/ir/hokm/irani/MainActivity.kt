@@ -1419,11 +1419,9 @@ class MainActivity : Activity() {
             cardView.rotation = startRotation
 
             var completed = false
-            lateinit var animator: android.animation.ValueAnimator
             fun finishAnimation() {
                 if (completed) return
                 completed = true
-                animationHandler.removeCallbacksAndMessages(animator)
                 cardView.translationX = target.first
                 cardView.translationY = target.second
                 cardView.scaleX = 1f
@@ -1504,8 +1502,6 @@ class MainActivity : Activity() {
             val startY = view.translationY
             val startRotation = view.rotation
             var viewFinished = false
-            lateinit var animator: android.animation.ValueAnimator
-
             fun finishView() {
                 if (viewFinished) return
                 viewFinished = true
