@@ -62,6 +62,25 @@ Deno.serve(async (req: Request) => {
     return reply(400, { error: "unsupported_action" });
   }
 
+  if (action === "join") {
+    try {
+      const rateLimitResponse = await fetch(`${url}/rest/v1/rpc/consume_private_room_join_attempt`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ p_user_id: user.id }),
+      });
+      const allowed = await rateLimitResponse.json().catch(() => null);
+      if (!rateLimitResponse.ok) return reply(503, { error: "room_rate_limit_unavailable" });
+      if (allowed !== true) return reply(429, { error: "room_join_rate_limited" });
+    } catch {
+      return reply(503, { error: "room_rate_limit_unavailable" });
+    }
+  }
+
   try {
     const result = await fetch(`${url}/rest/v1/rpc/${rpc}`, {
       method: "POST",
