@@ -378,6 +378,8 @@ class MainActivity : Activity() {
     private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private var aiTurnPending = false
+    private var cardPlayInProgress = false
+    private var gameOperationId = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -1333,32 +1335,35 @@ class MainActivity : Activity() {
     }
 
     private fun playCard(player: Int, card: Card) {
-        if (player != turn || card !in legalCards(player)) return
+        if (cardPlayInProgress || player != turn || card !in legalCards(player)) return
+
+        cardPlayInProgress = true
+        val operationId = ++gameOperationId
         hands[player].remove(card)
         if (played.isEmpty()) leadSuit = card.suit
         played.add(player to card)
         aiMemory.observe(card)
         turn = (turn + 1) % 4
-        // Refresh the table immediately so the removed card disappears from the
-        // player's hand before its flight animation begins. This also updates the
-        // active-turn indicator while opponents are taking their turns.
         window.decorView.invalidate()
-        animatePlayedCard(player, card) {
+
+        animatePlayedCard(player, card, operationId) {
+            if (operationId != gameOperationId) return@animatePlayedCard
             if (played.size < 4) {
-                if (turn != 0) {
-                    requestAiTurn(turn)
-                } else renderTable()
+                cardPlayInProgress = false
+                if (turn != 0) requestAiTurn(turn) else renderTable()
                 return@animatePlayedCard
             }
+
             val winner = trickWinner()
             val completedTrick = played.toList()
             if (winner == 0 || winner == 2) tricks[0]++ else tricks[1]++
-            // Keep the table clear: no winner announcement overlay/toast in the center.
             statusText = ""
-            animateTrickCollection(completedTrick, winner) {
+            animateTrickCollection(completedTrick, winner, operationId) {
+                if (operationId != gameOperationId) return@animateTrickCollection
                 played.clear()
                 leadSuit = ""
                 turn = winner
+                cardPlayInProgress = false
                 if (hands.all { it.isEmpty() }) {
                     renderTable()
                     finishHand()
@@ -1372,28 +1377,39 @@ class MainActivity : Activity() {
 
     private val playedCardViews = mutableListOf<View>()
 
-    private fun animatePlayedCard(player: Int, card: Card, onComplete: () -> Unit) {
+    private fun animatePlayedCard(
+        player: Int,
+        card: Card,
+        operationId: Long,
+        onComplete: () -> Unit
+    ) {
         val root = window.decorView as? ViewGroup
-        if (root == null || root.width == 0 || root.height == 0) { onComplete(); return }
+        if (root == null || root.width == 0 || root.height == 0) {
+            onComplete()
+            return
+        }
+
         val cardView = MotionCardView(this, card)
         root.addView(cardView, FrameLayout.LayoutParams(dp(64), dp(92), Gravity.CENTER))
         playedCardViews.add(cardView)
-        // Capture the slot synchronously. Reading the list size inside post{}
-        // lets several queued callbacks observe the same final size and overlap.
         val position = playedCardViews.lastIndex
-        cardView.post {
-            // Player 0 is seated at the bottom; player 2 is opposite at the top.
-            val startX = when (player) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
-            val startY = when (player) { 0 -> root.height*.28f; 2 -> -root.height*.28f; else -> 0f }
-            // Use a compact 2x2 landing grid instead of stacking four cards
-            // almost on the same pixel. The slots remain centered on the table.
-            val offsets = arrayOf(
-                -dp(37).toFloat() to -dp(51).toFloat(),
-                dp(37).toFloat() to -dp(51).toFloat(),
-                -dp(37).toFloat() to dp(51).toFloat(),
-                dp(37).toFloat() to dp(51).toFloat()
-            )
-            val target = offsets[position.coerceIn(0, 3)]
+        val offsets = arrayOf(
+            -dp(37).toFloat() to -dp(51).toFloat(),
+            dp(37).toFloat() to -dp(51).toFloat(),
+            -dp(37).toFloat() to dp(51).toFloat(),
+            dp(37).toFloat() to dp(51).toFloat()
+        )
+        val target = offsets[position.coerceIn(0, 3)]
+
+        val posted = cardView.post {
+            if (operationId != gameOperationId) {
+                root.removeView(cardView)
+                playedCardViews.remove(cardView)
+                return@post
+            }
+
+            val startX = when (player) { 1 -> root.width * .34f; 3 -> -root.width * .34f; else -> 0f }
+            val startY = when (player) { 0 -> root.height * .28f; 2 -> -root.height * .28f; else -> 0f }
             cardView.translationX = startX
             cardView.translationY = startY
             cardView.scaleX = .78f
@@ -1401,67 +1417,150 @@ class MainActivity : Activity() {
             cardView.elevation = dp(12 + position).toFloat()
             val startRotation = if (player % 2 == 0) 3f else -3f
             cardView.rotation = startRotation
-            android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+
+            var completed = false
+            lateinit var animator: android.animation.ValueAnimator
+            fun finishAnimation() {
+                if (completed) return
+                completed = true
+                animationHandler.removeCallbacksAndMessages(animator)
+                cardView.translationX = target.first
+                cardView.translationY = target.second
+                cardView.scaleX = 1f
+                cardView.scaleY = 1f
+                cardView.rotation = if (player % 2 == 0) -3f else 3f
+                onComplete()
+            }
+
+            animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = animationDuration(760L)
                 interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-                addUpdateListener { animator ->
-                    val t = animator.animatedValue as Float
+                addUpdateListener { value ->
+                    val t = value.animatedValue as Float
                     val arc = -kotlin.math.sin(Math.PI * t).toFloat() * dp(24)
                     cardView.translationX = startX + (target.first - startX) * t
                     cardView.translationY = startY + (target.second - startY) * t + arc
                     cardView.scaleX = .78f + .22f * t
                     cardView.scaleY = .78f + .22f * t
-                    cardView.rotation = startRotation * (1f - t) + (if (player % 2 == 0) -3f else 3f) * t
+                    cardView.rotation = startRotation * (1f - t) +
+                        (if (player % 2 == 0) -3f else 3f) * t
                 }
                 addListener(object : android.animation.AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: android.animation.Animator) { onComplete() }
+                    override fun onAnimationCancel(animation: android.animation.Animator) {
+                        // Cancellation settles the already-committed card at its landing slot.
+                    }
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        finishAnimation()
+                    }
                 })
-                start()
             }
+            animator.start()
+            animationHandler.postDelayed({ if (!completed) animator.end() },
+                animator.duration + 1200L)
+        }
+        if (!posted) {
+            root.removeView(cardView)
+            playedCardViews.remove(cardView)
+            onComplete()
         }
     }
 
-    private fun animateTrickCollection(cards: List<Pair<Int, Card>>, winner: Int, onComplete: () -> Unit) {
+    private fun animateTrickCollection(
+        trickCards: List<Pair<Int, Card>>,
+        winner: Int,
+        operationId: Long,
+        onComplete: () -> Unit
+    ) {
         val root = window.decorView as? ViewGroup
-        if (root == null || playedCardViews.size != 4) { playedCardViews.clear(); onComplete(); return }
-        val targetX = when(winner) { 1 -> root.width*.34f; 3 -> -root.width*.34f; else -> 0f }
-        // Collect the trick toward the actual winner's seat.
-        val targetY = when(winner) { 0 -> root.height*.28f; 2 -> -root.height*.28f; else -> 0f }
-        val cards = playedCardViews.toList()
-        if (cards.isEmpty()) { onComplete(); return }
-        var finished = 0
-        cards.forEachIndexed { index, view ->
+        val views = playedCardViews.toList()
+        if (root == null || views.size != 4) {
+            views.forEach { view -> (view.parent as? ViewGroup)?.removeView(view) }
+            playedCardViews.clear()
+            onComplete()
+            return
+        }
+
+        val targetX = when (winner) { 1 -> root.width * .34f; 3 -> -root.width * .34f; else -> 0f }
+        val targetY = when (winner) { 0 -> root.height * .28f; 2 -> -root.height * .28f; else -> 0f }
+        if (views.isEmpty()) {
+            playedCardViews.clear()
+            onComplete()
+            return
+        }
+
+        var finishedCount = 0
+        var collectionCompleted = false
+        val animators = mutableListOf<android.animation.ValueAnimator>()
+
+        fun finishCollectionIfReady() {
+            if (collectionCompleted || finishedCount < views.size) return
+            collectionCompleted = true
+            playedCardViews.clear()
+            onComplete()
+        }
+
+        views.forEachIndexed { index, view ->
             val startX = view.translationX
             val startY = view.translationY
             val startRotation = view.rotation
-            android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            var viewFinished = false
+            lateinit var animator: android.animation.ValueAnimator
+
+            fun finishView() {
+                if (viewFinished) return
+                viewFinished = true
+                view.alpha = 0f
+                (view.parent as? ViewGroup)?.removeView(view)
+                finishedCount++
+                finishCollectionIfReady()
+            }
+
+            animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = animationDuration(650L)
                 startDelay = index * animationDuration(35L)
                 interpolator = android.view.animation.LinearInterpolator()
-                addUpdateListener { animator ->
-                    val t = animator.animatedValue as Float
+                addUpdateListener { value ->
+                    val t = value.animatedValue as Float
                     val arc = -kotlin.math.sin(Math.PI * t).toFloat() * dp(34)
                     view.translationX = startX + (targetX - startX) * t
                     view.translationY = startY + (targetY - startY) * t + arc
-                    view.rotation = startRotation * (1f - t) + (if (winner % 2 == 0) -8f else 8f) * t
+                    view.rotation = startRotation * (1f - t) +
+                        (if (winner % 2 == 0) -8f else 8f) * t
                     val scale = 1f - .45f * t
                     view.scaleX = scale
                     view.scaleY = scale
                     view.alpha = 1f - t
                 }
                 addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationCancel(animation: android.animation.Animator) {
+                        // The trick result is committed; cancellation completes visual cleanup.
+                    }
                     override fun onAnimationEnd(animation: android.animation.Animator) {
-                        root.removeView(view)
-                        finished++
-                        if (finished == cards.size) {
-                            playedCardViews.clear()
-                            onComplete()
-                        }
+                        finishView()
                     }
                 })
-                start()
             }
+            animators.add(animator)
+            animator.start()
         }
+
+        val maxEnd = animators.maxOfOrNull { it.startDelay + it.duration } ?: 0L
+        animationHandler.postDelayed({
+            if (!collectionCompleted && operationId == gameOperationId) {
+                // end() drives each animator through its normal, idempotent completion path.
+                animators.forEach { animator -> if (animator.isRunning) animator.end() }
+                views.forEach { view ->
+                    if (view.parent != null && view.alpha > 0f) {
+                        (view.parent as? ViewGroup)?.removeView(view)
+                    }
+                }
+                if (!collectionCompleted) {
+                    playedCardViews.clear()
+                    collectionCompleted = true
+                    onComplete()
+                }
+            }
+        }, maxEnd + 1200L)
     }
 
     private fun requestAiTurn(player: Int) {
