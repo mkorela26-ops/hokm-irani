@@ -1430,7 +1430,7 @@ class MainActivity : Activity() {
                 onComplete()
             }
 
-            animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = animationDuration(760L)
                 interpolator = android.view.animation.AccelerateDecelerateInterpolator()
                 addUpdateListener { value ->
@@ -1511,7 +1511,7 @@ class MainActivity : Activity() {
                 finishCollectionIfReady()
             }
 
-            animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = animationDuration(650L)
                 startDelay = index * animationDuration(35L)
                 interpolator = android.view.animation.LinearInterpolator()
