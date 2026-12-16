@@ -1,6 +1,8 @@
 package ir.hokm.irani
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +24,7 @@ import android.widget.ScrollView
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 
 internal data class Card(val suit: String, val rank: String, val power: Int) {
     override fun toString() = rank + suit
@@ -378,6 +381,14 @@ class MainActivity : Activity() {
     private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private var aiTurnPending = false
+    private val onlineLobby by lazy { OnlineLobbyClient(this) }
+    private var activeOnlinePresence: OnlinePresenceClient? = null
+
+    override fun onDestroy() {
+        activeOnlinePresence?.stop()
+        activeOnlinePresence = null
+        super.onDestroy()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -445,7 +456,16 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(10, 4, 17)
         window.navigationBarColor = Color.rgb(10, 4, 17)
         setContentView(root)
-        animationHandler.postDelayed({ if (!isFinishing) showHome() }, 1500L)
+        animationHandler.postDelayed({
+            if (isFinishing) return@postDelayed
+            if (!onlineLobby.hasSession()) {
+                showOnlineAuthDialog({
+                    showHome()
+                }, forceAuth = true)
+            } else {
+                showHome()
+            }
+        }, 1500L)
     }
 
     private fun showHome() {
@@ -498,7 +518,7 @@ class MainActivity : Activity() {
             tile.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
             page.addView(tile, LinearLayout.LayoutParams(-1, dp(82)).apply { setMargins(dp(10), dp(10), dp(10), dp(10)) })
         }
-        gameTile("♛  VS", "بازی آنلاین", "رقابت با بازیکنان دیگر") { showSetup() }
+        gameTile("♛  VS", "بازی آنلاین", "ساخت اتاق خصوصی یا پیوستن با کد دعوت") { showOnlineMenu() }
         gameTile("♙  ♠", "بازی تک‌نفره", "بازی با هوش مصنوعی") { showSinglePlayerLobby() }
         page.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
 
@@ -519,6 +539,548 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+
+
+    private fun onlineName(): String = onlineLobby.displayName(currentPlayerName()).trim().take(24).ifBlank { "بازیکن" }
+
+    private fun showOnlineMenu() {
+        if (!onlineLobby.hasSession()) {
+            showOnlineAuthDialog()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("بازی آنلاین")
+            .setItems(arrayOf("بازی دوستانه با دوستان", "خروج از حساب")) { _, which ->
+                when (which) {
+                    0 -> showOnlineFriendlyMenu()
+                    1 -> {
+                        onlineLobby.signOut()
+                        Toast.makeText(this, "از حساب خارج شدید", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("بستن", null)
+            .show()
+    }
+
+    private fun showOnlineFriendlyMenu() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("بازی دوستانه آنلاین")
+            .setMessage("با ساخت اتاق، کد دعوت را برای دوستانتان بفرستید؛ یا با کد دعوت وارد اتاق آن‌ها شوید.")
+            .setItems(arrayOf("ساخت اتاق دوستانه", "پیوستن به اتاق دوستان")) { _, which ->
+                when (which) {
+                    0 -> showCreateOnlineRoom()
+                    1 -> showJoinOnlineRoom()
+                }
+            }
+            .setNegativeButton("بازگشت") { _, _ -> showOnlineMenu() }
+            .show()
+    }
+
+    private fun showOnlineAuthDialog(onComplete: (() -> Unit)? = null, forceAuth: Boolean = false) {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        val displayName = EditText(this).apply {
+            hint = "نام نمایشی"
+            setSingleLine(true)
+            setText(onlineName())
+        }
+        val methodGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val phoneChoice = android.widget.RadioButton(this).apply { text = "شماره تلفن"; id = View.generateViewId() }
+        val emailChoice = android.widget.RadioButton(this).apply { text = "ایمیل"; id = View.generateViewId() }
+        methodGroup.addView(phoneChoice)
+        methodGroup.addView(emailChoice)
+        methodGroup.check(phoneChoice.id)
+        val identifier = EditText(this).apply {
+            hint = "شماره موبایل، مثال 0912…"
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
+            setSingleLine(true)
+        }
+        val otp = EditText(this).apply {
+            hint = "کد تأیید"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+            visibility = View.GONE
+        }
+        form.addView(displayName)
+        form.addView(methodGroup)
+        form.addView(identifier)
+        form.addView(otp)
+        val dialogBuilder = android.app.AlertDialog.Builder(this)
+            .setTitle("ثبت‌نام یا ورود")
+            .setMessage("روش دلخواه را انتخاب کنید؛ کد تأیید برای شما ارسال می‌شود.")
+            .setView(form)
+            .setPositiveButton("ارسال کد", null)
+        if (!forceAuth) dialogBuilder.setNegativeButton("بستن", null)
+        val dialog = dialogBuilder.create()
+        dialog.setCancelable(!forceAuth)
+        dialog.setCanceledOnTouchOutside(!forceAuth)
+        var authFinished = false
+        var codeSent = false
+        fun finishAuth() {
+            if (authFinished) return
+            authFinished = true
+            dialog.dismiss()
+            if (onComplete != null) onComplete() else showOnlineMenu()
+        }
+        fun selectedIsPhone() = methodGroup.checkedRadioButtonId == phoneChoice.id
+        fun normalizedIdentifier(): String {
+            val raw = identifier.text.toString().trim()
+            if (!selectedIsPhone()) {
+                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(raw).matches()) {
+                    throw IllegalArgumentException("ایمیل معتبر وارد کنید")
+                }
+                return raw
+            }
+            val compact = raw.replace(" ", "").replace("-", "")
+            val normalized = when {
+                compact.startsWith("+") -> compact
+                compact.startsWith("00") -> "+${compact.drop(2)}"
+                compact.startsWith("09") -> "+98${compact.drop(1)}"
+                compact.startsWith("9") && compact.length == 10 -> "+98${compact}"
+                else -> compact
+            }
+            if (!normalized.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
+                throw IllegalArgumentException("شماره را با کد کشور وارد کنید؛ نمونه: 0912… یا +98912…")
+            }
+            return normalized
+        }
+        methodGroup.setOnCheckedChangeListener { _, checkedId ->
+            if (!codeSent) {
+                val phone = checkedId == phoneChoice.id
+                identifier.hint = if (phone) "شماره موبایل، مثال 0912…" else "نشانی ایمیل"
+                identifier.inputType = if (phone) android.text.InputType.TYPE_CLASS_PHONE
+                    else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            }
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val contact = try { normalizedIdentifier() } catch (e: IllegalArgumentException) {
+                    Toast.makeText(this, e.message, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val isPhone = selectedIsPhone()
+                val name = displayName.text.toString().trim().ifBlank { "بازیکن" }
+                val action = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                action.isEnabled = false
+                if (!codeSent) {
+                    onlineLobby.sendOtp(contact, isPhone, name) { result ->
+                        runOnUiThread {
+                            action.isEnabled = true
+                            result.onSuccess {
+                                codeSent = true
+                                identifier.isEnabled = false
+                                methodGroup.isEnabled = false
+                                phoneChoice.isEnabled = false
+                                emailChoice.isEnabled = false
+                                displayName.isEnabled = false
+                                otp.visibility = View.VISIBLE
+                                action.text = "تأیید کد"
+                                dialog.setMessage("کد تأیید ارسال شد. کد دریافتی را وارد کنید.")
+                                otp.requestFocus()
+                                Toast.makeText(this, "کد تأیید ارسال شد", Toast.LENGTH_SHORT).show()
+                            }.onFailure {
+                                Toast.makeText(this, it.message ?: "ارسال کد ناموفق بود", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                } else {
+                    val token = otp.text.toString().trim()
+                    if (token.length !in 4..8) {
+                        action.isEnabled = true
+                        Toast.makeText(this, "کد تأیید معتبر وارد کنید", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    onlineLobby.verifyOtp(contact, isPhone, token) { result ->
+                        runOnUiThread {
+                            action.isEnabled = true
+                            result.onSuccess {
+                                Toast.makeText(this, "ورود موفق بود", Toast.LENGTH_SHORT).show()
+                                finishAuth()
+                            }.onFailure {
+                                Toast.makeText(this, it.message ?: "کد تأیید نامعتبر است", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showCreateOnlineRoom() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("تعداد دست‌های مسابقه")
+            .setItems(arrayOf("سه‌دست", "هفت‌دست")) { _, which ->
+                val length = if (which == 0) 3 else 7
+                onlineLobby.createRoom(onlineName(), length) { result ->
+                    runOnUiThread {
+                        result.onSuccess { room -> showOnlineRoom(room.optString("room_code")) }
+                            .onFailure { Toast.makeText(this, it.message ?: "ساخت اتاق ناموفق بود", Toast.LENGTH_LONG).show() }
+                    }
+                }
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
+    }
+
+    private fun showJoinOnlineRoom() {
+        val codeInput = EditText(this).apply {
+            hint = "کد ۸ رقمی اتاق"
+            setSingleLine(true)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(8))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("پیوستن به اتاق")
+            .setView(codeInput)
+            .setPositiveButton("ورود") { _, _ ->
+                val code = codeInput.text.toString().trim().uppercase()
+                if (code.length != 8) {
+                    Toast.makeText(this, "کد اتاق باید ۸ کاراکتر باشد", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                onlineLobby.joinRoom(onlineName(), code) { result ->
+                    runOnUiThread {
+                        result.onSuccess { room -> showOnlineRoom(room.optString("room_code")) }
+                            .onFailure { Toast.makeText(this, it.message ?: "ورود به اتاق ناموفق بود", Toast.LENGTH_LONG).show() }
+                    }
+                }
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
+    }
+
+        private fun showOnlineRoom(roomCode: String) {
+        activeOnlinePresence?.stop()
+        activeOnlinePresence = null
+        onlineLobby.lookupRoom(roomCode) { result ->
+            runOnUiThread {
+                result.onSuccess { room ->
+                    lateinit var dialog: android.app.AlertDialog
+                    fun renderRoom(snapshot: JSONObject) {
+                        val players = snapshot.optJSONArray("players")
+                        val occupied = mutableMapOf<Int, String>()
+                        if (players != null) {
+                            for (i in 0 until players.length()) {
+                                val player = players.optJSONObject(i) ?: continue
+                                occupied[player.optInt("seat")] = player.optString("display_name", "بازیکن")
+                            }
+                        }
+                        val seatLabels = (0..3).joinToString("\n") { seat ->
+                            val direction = arrayOf("صندلی اول", "صندلی دوم", "صندلی سوم", "صندلی چهارم")[seat]
+                            val name = occupied[seat] ?: "در انتظار بازیکن"
+                            "$direction: $name"
+                        }
+                        val playerCount = snapshot.optInt("player_count")
+                        val isHost = snapshot.optBoolean("is_host")
+                        val matchStarted = snapshot.optBoolean("match_started")
+                        val canHostStart = isHost && playerCount == 4 && !matchStarted
+                        val status = when {
+                            matchStarted -> "مسابقه شروع شده است؛ می‌توانید وارد بازی شوید."
+                            playerCount < 4 && isHost -> "در انتظار بازیکنان دیگر؛ شروع بازی پس از تکمیل چهار صندلی فعال می‌شود."
+                            playerCount < 4 -> "در انتظار تکمیل صندلی‌ها و شروع مسابقه توسط میزبان…"
+                            isHost -> "چهار بازیکن حاضرند؛ شما می‌توانید مسابقه را شروع کنید."
+                            else -> "چهار صندلی پر شده‌اند؛ منتظر شروع مسابقه توسط میزبان بمانید."
+                        }
+                        val actionLabel = when {
+                            matchStarted -> "ورود به بازی"
+                            canHostStart -> "شروع مسابقه"
+                            playerCount < 4 && isHost -> "در انتظار بازیکنان"
+                            else -> "در انتظار شروع میزبان"
+                        }
+                        dialog.setMessage(
+                            "کد دعوت: $roomCode\\nبازیکنان: $playerCount/4\\n\\n$seatLabels\\n\\n$status"
+                        )
+                        if (dialog.isShowing) {
+                            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.apply {
+                                text = actionLabel
+                                isEnabled = matchStarted || canHostStart
+                            }
+                        }
+                    }
+
+                    val presence = OnlinePresenceClient(
+                        lobby = onlineLobby,
+                        onStatus = { connectionStatus ->
+                            runOnUiThread {
+                                if (dialog.isShowing) dialog.setTitle("اتاق دوستانه آنلاین • $connectionStatus")
+                            }
+                        },
+                        onPresenceChanged = {
+                            onlineLobby.lookupRoom(roomCode) { latest ->
+                                runOnUiThread {
+                                    if (latest.isSuccess && dialog.isShowing) {
+                                        latest.getOrNull()?.let { renderRoom(it) }
+                                    }
+                                }
+                            }
+                        }
+                    )
+                    dialog = android.app.AlertDialog.Builder(this)
+                        .setTitle("اتاق دوستانه آنلاین")
+                        .setMessage("")
+                        .setPositiveButton("شروع / ورود به بازی") { _, _ -> openOnlineGameOrStart(room.optString("match_id"), roomCode) }
+                        .setNeutralButton("کپی کد") { _, _ ->
+                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("کد اتاق حکم", roomCode))
+                            Toast.makeText(this, "کد اتاق کپی شد", Toast.LENGTH_SHORT).show()
+                        }
+                        .setNegativeButton("تازه‌سازی") { _, _ -> showOnlineRoom(roomCode) }
+                        .create()
+                    dialog.setOnDismissListener {
+                        presence.stop()
+                        if (activeOnlinePresence === presence) activeOnlinePresence = null
+                    }
+                    dialog.show()
+                    renderRoom(room)
+                    activeOnlinePresence = presence
+                    val matchId = room.optString("match_id")
+                    if (matchId.isNotBlank()) {
+                        presence.start(matchId)
+                    } else {
+                        dialog.setTitle("اتاق دوستانه آنلاین • تازه‌سازی دستی")
+                    }
+                }.onFailure {
+                    Toast.makeText(this, it.message ?: "دریافت اطلاعات اتاق ناموفق بود", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun openOnlineGameOrStart(matchId: String, roomCode: String) {
+        if (matchId.isBlank()) {
+            Toast.makeText(this, "شناسه مسابقه موجود نیست", Toast.LENGTH_LONG).show()
+            return
+        }
+        onlineLobby.privateGame("state", matchId) { stateResult ->
+            if (stateResult.isSuccess) {
+                runOnUiThread { showOnlineGame(matchId, roomCode) }
+            } else {
+                val error = stateResult.exceptionOrNull()?.message.orEmpty()
+                if (error.contains("match_not_started")) {
+                    onlineLobby.privateGame(
+                        action = "start",
+                        matchId = matchId,
+                        callback = { startResult ->
+                            runOnUiThread {
+                                if (startResult.isSuccess) {
+                                    showOnlineGame(matchId, roomCode)
+                                } else {
+                                    val startError = startResult.exceptionOrNull()?.message.orEmpty()
+                                    if (startError.contains("host_only")) {
+                                        Toast.makeText(
+                                            this,
+                                            "مسابقه هنوز شروع نشده؛ منتظر شروع سازنده اتاق بمانید.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        showOnlineRoom(roomCode)
+                                    } else {
+                                        Toast.makeText(
+                                            this,
+                                            startError.ifBlank { "شروع مسابقه ناموفق بود" },
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
+                            }
+                        },
+                        commandId = onlineLobby.newGameCommandId(),
+                        expectedRevision = 0L
+                    )
+                } else {
+                    runOnUiThread {
+                        Toast.makeText(this, error.ifBlank { "ورود به بازی ناموفق بود" }, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showOnlineGame(matchId: String, roomCode: String) {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val scroll = ScrollView(this).apply { addView(content) }
+        lateinit var dialog: android.app.AlertDialog
+        lateinit var poll: Runnable
+        var latestState: JSONObject? = null
+        var loading = false
+
+        fun showError(message: String) {
+            val friendly = when {
+                message.contains("not_your_turn") -> "هنوز نوبت شما نیست."
+                message.contains("must_follow_suit") -> "اگر از خال شروع‌شده کارت داری، باید همان خال را بازی کنی."
+                message.contains("card_not_in_hand") -> "این کارت در دست شما نیست."
+                message.contains("not_hakem_turn") -> "فقط حاکم می‌تواند حکم را انتخاب کند."
+                message.contains("revision_conflict") -> "وضعیت بازی تغییر کرده؛ اطلاعات تازه دریافت شد."
+                message.contains("host_only") -> "فقط سازنده اتاق می‌تواند مسابقه را شروع کند."
+                else -> message.ifBlank { "ارتباط با بازی ناموفق بود." }
+            }
+            Toast.makeText(this, friendly, Toast.LENGTH_SHORT).show()
+        }
+
+        lateinit var renderState: (JSONObject) -> Unit
+
+        fun loadState() {
+            if (loading || !dialog.isShowing) return
+            loading = true
+            onlineLobby.privateGame("state", matchId) { result ->
+                runOnUiThread {
+                    loading = false
+                    if (result.isSuccess) {
+                        result.getOrNull()?.optJSONObject("state")?.let { renderState(it) }
+                    } else {
+                        showError(result.exceptionOrNull()?.message.orEmpty())
+                    }
+                }
+            }
+        }
+
+        fun sendCommand(action: String, payload: JSONObject) {
+            val snapshot = latestState ?: return
+            if (loading) return
+            loading = true
+            onlineLobby.privateGame(
+                action = action,
+                matchId = matchId,
+                callback = { result ->
+                    runOnUiThread {
+                        loading = false
+                        if (result.isSuccess) {
+                            val state = result.getOrNull()?.optJSONObject("state")
+                            if (state != null) renderState(state) else loadState()
+                        } else {
+                            showError(result.exceptionOrNull()?.message.orEmpty())
+                            loadState()
+                        }
+                    }
+                },
+                commandId = onlineLobby.newGameCommandId(),
+                expectedRevision = snapshot.optLong("revision"),
+                payload = payload
+            )
+        }
+
+        renderState = render@{ state: JSONObject ->
+            latestState = state
+            content.removeAllViews()
+            val seat = state.optInt("your_seat", -1)
+            val turn = state.optInt("turn", -1)
+            val hakim = state.optInt("hakem", -1)
+            val phase = state.optString("phase")
+            val handNo = state.optInt("hand_no", 1)
+            val matchLength = state.optInt("match_length", 3)
+            val tricks = state.optJSONArray("tricks") ?: org.json.JSONArray()
+            val score = state.optJSONArray("match_score") ?: org.json.JSONArray()
+            content.addView(title("مسابقه آنلاین • دست " + handNo + " از " + matchLength, 21f))
+            content.addView(title("امتیاز دست: تیم ۱ " + tricks.optInt(0) + " ـ " + tricks.optInt(1) + " تیم ۲", 16f))
+            content.addView(title("نتیجه مسابقه: " + score.optInt(0) + " ـ " + score.optInt(1), 16f))
+
+            val counts = state.optJSONObject("hand_counts") ?: JSONObject()
+            val seatText = (0..3).joinToString("     ") { player -> "صندلی " + (player + 1) + ": " + counts.optInt(player.toString()) }
+            content.addView(title(seatText, 13f))
+
+            if (phase == "completed") {
+                val winner = state.optInt("winner_team", -1)
+                content.addView(title(if (winner == 0) "تیم اول برنده مسابقه شد" else "تیم دوم برنده مسابقه شد", 22f))
+                content.addView(button("بازگشت به اتاق") { dialog.dismiss(); showOnlineRoom(roomCode) })
+                return@render
+            }
+
+            val trumpText = if (state.isNull("trump")) "هنوز انتخاب نشده" else state.optString("trump")
+            content.addView(title("خال حکم: " + trumpText, 18f))
+            val status = when {
+                phase == "choose_trump" && seat == hakim -> "شما حاکم هستید؛ خال حکم را انتخاب کنید."
+                phase == "choose_trump" -> "در انتظار انتخاب حکم توسط حاکم…"
+                turn == seat -> "نوبت شماست؛ یک کارت انتخاب کنید."
+                else -> "در انتظار نوبت بازیکن صندلی " + (turn + 1) + "…"
+            }
+            content.addView(title(status, 16f))
+
+            if (phase == "choose_trump" && seat == hakim) {
+                val suitsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                listOf("♠", "♥", "♦", "♣").forEach { suit ->
+                    suitsRow.addView(button(suit) {
+                        sendCommand("choose_trump", JSONObject().put("trump", suit))
+                    }.apply { layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3), dp(4), dp(3), dp(4)) } })
+                }
+                content.addView(suitsRow)
+            }
+
+            val played = state.optJSONArray("played") ?: org.json.JSONArray()
+            if (played.length() > 0) {
+                content.addView(title("کارت‌های روی میز", 16f))
+                for (i in 0 until played.length()) {
+                    val item = played.optJSONObject(i) ?: continue
+                    val card = item.optJSONObject("card") ?: continue
+                    content.addView(title("صندلی " + (item.optInt("seat") + 1) + ": " + card.optString("rank") + card.optString("suit"), 15f))
+                }
+            }
+
+            val hand = state.optJSONArray("hand") ?: org.json.JSONArray()
+            content.addView(title(if (phase == "choose_trump") "پنج کارت اول شما" else "کارت‌های شما", 17f))
+            val handRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val handScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(handRow) }
+            val leadSuit = state.optString("lead_suit").takeIf { it.isNotBlank() && it != "null" }
+            val handHasLead = leadSuit != null && (0 until hand.length()).any { hand.optJSONObject(it)?.optString("suit") == leadSuit }
+            for (i in 0 until hand.length()) {
+                val item = hand.optJSONObject(i) ?: continue
+                val suit = item.optString("suit")
+                val rank = item.optString("rank")
+                val power = item.optInt("power")
+                val legal = leadSuit == null || !handHasLead || suit == leadSuit
+                val cardView = MotionCardView(this, Card(suit, rank, power)).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(62), dp(92)).apply { setMargins(dp(3), dp(4), dp(3), dp(4)) }
+                    isClickable = phase == "playing" && turn == seat && legal && !loading
+                    alpha = if (isClickable) 1f else 0.62f
+                    setOnClickListener {
+                        if (phase == "playing" && turn == seat && legal) {
+                            sendCommand("play_card", JSONObject().put("suit", suit).put("rank", rank))
+                        } else if (!legal) {
+                            Toast.makeText(this@MainActivity, "باید از خال شروع‌شده پیروی کنی", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                handRow.addView(cardView)
+            }
+            content.addView(handScroll)
+            if (phase == "playing" && turn != seat) {
+                content.addView(title("کارت‌ها تا رسیدن نوبت شما غیرفعال هستند.", 13f))
+            }
+        }
+
+        dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("حکم ایرانی • بازی آنلاین")
+            .setView(scroll)
+            .setNegativeButton("بازگشت به اتاق") { _, _ -> showOnlineRoom(roomCode) }
+            .create()
+        dialog.setOnDismissListener { animationHandler.removeCallbacks(poll) }
+        dialog.show()
+
+        onlineLobby.privateGame("state", matchId) { result ->
+            runOnUiThread {
+                if (result.isSuccess) result.getOrNull()?.optJSONObject("state")?.let { renderState(it) }
+                else showError(result.exceptionOrNull()?.message.orEmpty())
+            }
+        }
+
+        poll = object : Runnable {
+            override fun run() {
+                if (dialog.isShowing) {
+                    loadState()
+                    animationHandler.postDelayed(this, 1800L)
+                }
+            }
+        }
+        animationHandler.postDelayed(poll, 1800L)
+    }
 
     private fun showSinglePlayerLobby() {
         window.statusBarColor = Color.rgb(14, 5, 25)
@@ -693,11 +1255,11 @@ class MainActivity : Activity() {
         val speed = getSharedPreferences("hokm_game_settings", MODE_PRIVATE)
             .getInt("animation_speed", 1)
         val factor = when (speed) {
-            0 -> 1.35f
-            2 -> 0.70f
-            else -> 1.0f
+            0 -> 1.25f
+            2 -> 0.48f
+            else -> 0.82f
         }
-        return (base * factor).toLong().coerceAtLeast(100L)
+        return (base * factor).toLong().coerceAtLeast(35L)
     }
 
     private val avatarPickerRequest = 701
@@ -1254,8 +1816,9 @@ class MainActivity : Activity() {
                 val centeredIndex = seatCardIndex - (cardsPerSeat - 1) / 2f
                 // Horizontal seats use nearly card-width spacing; side seats use a
                 // tighter vertical fan so all cards stay inside the visible table.
-                val horizontalStep = minOf(dp(40).toFloat(), width / (cardsPerSeat + 1).toFloat())
-                val verticalStep = minOf(dp(32).toFloat(), height / (cardsPerSeat + 1).toFloat())
+                // Compact overlap: each dealt card lands on the previous one, forming a neat pile.
+                val horizontalStep = minOf(dp(7).toFloat(), width / (cardsPerSeat + 1).toFloat())
+                val verticalStep = minOf(dp(7).toFloat(), height / (cardsPerSeat + 1).toFloat())
                 val horizontalFan = centeredIndex * horizontalStep
                 val verticalFan = centeredIndex * verticalStep
                 val dx = when (recipient) {
@@ -1271,12 +1834,11 @@ class MainActivity : Activity() {
                 }
                 cardBack.animate()
                     .translationX(dx).translationY(dy)
-                    .rotation(if (recipient % 2 == 0) 5f else -5f)
+                    .rotation((if (recipient % 2 == 0) 3f else -3f) + centeredIndex * 0.35f)
                     .scaleX(0.72f).scaleY(0.72f)
-                    .setDuration(animationDuration(190L))
+                    .setDuration(animationDuration(90L))
                     .withEndAction {
-                        // A short, consistent pause gives every card a distinct landing.
-                        animationHandler.postDelayed({ dealNextCard() }, animationDuration(35L))
+                        animationHandler.postDelayed({ dealNextCard() }, animationDuration(8L))
                     }
                     .start()
             }

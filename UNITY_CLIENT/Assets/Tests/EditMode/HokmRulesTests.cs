@@ -301,6 +301,41 @@ namespace HokmIrani.Tests
         }
 
         [Test]
+        public void SevenHandMatchCompletesOnlyAfterSevenFullHands()
+        {
+            var match = new HokmMatchEngine(7, 2);
+
+            for (int handNumber = 0; handNumber < 7; handNumber++)
+            {
+                var deal = HokmDealer.Deal(
+                    HokmRules.CreateStandardDeck(), (uint)(700 + handNumber));
+                match.StartHand(deal, (CardSuit)(handNumber % 4), match.CurrentHakem);
+
+                while (!match.CurrentHand.IsCompleted)
+                {
+                    int player = match.CurrentHand.CurrentPlayer;
+                    var legal = match.CurrentHand.GetLegalCardIndices(player);
+                    Assert.Greater(legal.Count, 0);
+                    string cardId = match.CurrentHand.GetHand(player)[legal[0]].Id;
+                    var result = match.PlayCard(player, cardId);
+                    Assert.IsTrue(result.Accepted, result.Rejection.ToString());
+                }
+
+                Assert.AreEqual(handNumber + 1, match.CompletedHands);
+                if (handNumber < 6) Assert.IsFalse(match.IsCompleted);
+            }
+
+            Assert.IsTrue(match.IsCompleted);
+            Assert.AreEqual(7, match.CompletedHands);
+            Assert.AreEqual(7, match.TeamZeroHandWins + match.TeamOneHandWins);
+            Assert.AreEqual(match.WinningTeam,
+                match.TeamZeroHandWins > match.TeamOneHandWins ? 0 : 1);
+            Assert.Throws<InvalidOperationException>(() =>
+                match.StartHand(HokmDealer.Deal(HokmRules.CreateStandardDeck(), 9999u),
+                    CardSuit.Spades, match.CurrentHakem));
+        }
+
+        [Test]
         public void MatchLengthMeansThreeOrSevenCompleteHands()
         {
             Assert.IsTrue(HokmRules.IsValidMatchLength(3));

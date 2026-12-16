@@ -17,7 +17,7 @@ namespace HokmIrani.Core
         public int CurrentHakem { get; private set; }
         public bool IsCompleted { get; private set; }
         public int WinningTeam { get; private set; } = -1;
-        public HokmHandEngine CurrentHand { get; private set; }
+        public HokmHandEngine CurrentHand { get; private set; } = null!;
 
         public HokmMatchEngine(int completeHands, int initialHakem)
         {
