@@ -31,7 +31,7 @@ internal class HokmAiMemory {
 
     fun leadScore(suit: String, ownHand: List<Card>): Int {
         val suited = ownHand.filter { it.suit == suit }
-        if (suited.isEmpty()) return Int.MIN_VALUE
+        if (suited.isEmpty()) return 0
         val topPower = suited.maxOf { it.power }
         val highCards = suited.count { it.power >= 10 }
         val higherUnseen = unseenHigherCount(suit, topPower, ownHand)
