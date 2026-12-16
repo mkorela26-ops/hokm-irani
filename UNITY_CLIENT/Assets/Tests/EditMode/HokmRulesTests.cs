@@ -301,6 +301,63 @@ namespace HokmIrani.Tests
         }
 
         [Test]
+        public void SevenHandMatchCompletesOnlyAfterSevenFullHands()
+        {
+            var match = new HokmMatchEngine(7, 2);
+
+            for (int handNumber = 0; handNumber < 7; handNumber++)
+            {
+                var deal = HokmDealer.Deal(
+                    HokmRules.CreateStandardDeck(), (uint)(700 + handNumber));
+                match.StartHand(deal, (CardSuit)(handNumber % 4), match.CurrentHakem);
+
+                while (!match.CurrentHand.IsCompleted)
+                {
+                    int player = match.CurrentHand.CurrentPlayer;
+                    var legal = match.CurrentHand.GetLegalCardIndices(player);
+                    Assert.Greater(legal.Count, 0);
+                    string cardId = match.CurrentHand.GetHand(player)[legal[0]].Id;
+                    var result = match.PlayCard(player, cardId);
+                    Assert.IsTrue(result.Accepted, result.Rejection.ToString());
+                }
+
+                Assert.AreEqual(handNumber + 1, match.CompletedHands);
+                if (handNumber < 6) Assert.IsFalse(match.IsCompleted);
+            }
+
+            Assert.IsTrue(match.IsCompleted);
+            Assert.AreEqual(7, match.CompletedHands);
+            Assert.AreEqual(7, match.TeamZeroHandWins + match.TeamOneHandWins);
+            Assert.AreEqual(match.WinningTeam,
+                match.TeamZeroHandWins > match.TeamOneHandWins ? 0 : 1);
+            Assert.Throws<InvalidOperationException>(() =>
+                match.StartHand(HokmDealer.Deal(HokmRules.CreateStandardDeck(), 9999u),
+                    CardSuit.Spades, match.CurrentHakem));
+        }
+
+        [Test]
+        public void HakemStaysWhenTheirTeamWinsAndPassesClockwiseWhenTheirTeamLoses()
+        {
+            // Teams are seats 0+2 and 1+3. On a loss, the next seat belongs
+            // to the opposing team; on a win, the current Hakem remains.
+            Assert.AreEqual(0, HokmRules.GetNextHakem(0, 0));
+            Assert.AreEqual(2, HokmRules.GetNextHakem(2, 0));
+            Assert.AreEqual(1, HokmRules.GetNextHakem(0, 1));
+            Assert.AreEqual(3, HokmRules.GetNextHakem(2, 1));
+            Assert.AreEqual(2, HokmRules.GetNextHakem(1, 0));
+            Assert.AreEqual(0, HokmRules.GetNextHakem(3, 0));
+        }
+
+        [Test]
+        public void HakemTransitionRejectsInvalidSeatOrTeam()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => HokmRules.GetNextHakem(-1, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HokmRules.GetNextHakem(4, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HokmRules.GetNextHakem(0, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HokmRules.GetNextHakem(0, 2));
+        }
+
+        [Test]
         public void MatchLengthMeansThreeOrSevenCompleteHands()
         {
             Assert.IsTrue(HokmRules.IsValidMatchLength(3));

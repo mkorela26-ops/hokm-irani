@@ -1,0 +1,34 @@
+name: Unity Core Rules Tests
+
+on:
+  push:
+    branches:
+      - migration/unity-client-foundation
+      - feature/online-private-lobby
+      - feature/online-private-lobby-secure
+  pull_request:
+    branches:
+      - main
+      - migration/unity-client-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-core-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run Unity core rules tests
+        run: dotnet test UNITY_CLIENT/Tests/DotNet/HokmCore.Tests.csproj --configuration Release --logger "console;verbosity=normal"

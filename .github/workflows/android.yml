@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, migration/unity-client-foundation, feature/online-private-lobby, feature/online-private-lobby-secure ]
   pull_request:
     branches: [ main ]
   schedule:

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using UnityEngine;
 
@@ -33,7 +34,7 @@ namespace HokmIrani.Core
 
         public bool Equals(HokmCard other) =>
             string.Equals(id, other.id, StringComparison.Ordinal);
-        public override bool Equals(object obj) => obj is HokmCard other && Equals(other);
+        public override bool Equals(object? obj) => obj is HokmCard other && Equals(other);
         public override int GetHashCode() => id == null ? 0 : StringComparer.Ordinal.GetHashCode(id);
         public static bool operator ==(HokmCard left, HokmCard right) => left.Equals(right);
         public static bool operator !=(HokmCard left, HokmCard right) => !left.Equals(right);
