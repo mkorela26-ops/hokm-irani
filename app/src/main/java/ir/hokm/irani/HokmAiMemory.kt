@@ -49,7 +49,7 @@ internal class HokmAiMemory {
             .map { it.power }
             .toHashSet()
 
-        return (power + 1..12).count {
+        return (power + 1 until 13).count {
             it !in own && it !in publiclySeen
         }
     }
