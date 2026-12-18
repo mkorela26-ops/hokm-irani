@@ -60,6 +60,21 @@ jobs:
           echo "Unity version detected: $VERSION"
           echo "Project manifest and Editor version file are present."
 
+  core-rules-tests:
+    name: C# core rules tests (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run deterministic Hokm core tests
+        run: dotnet test UNITY_CLIENT/Tests/DotNet/HokmCore.Tests.csproj --configuration Release --logger "console;verbosity=normal"
+
   unity-tests:
     name: Unity EditMode and PlayMode tests
     needs: preflight
