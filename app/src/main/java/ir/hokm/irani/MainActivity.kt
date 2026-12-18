@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.opengl.GLSurfaceView
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -357,6 +358,29 @@ private class MotionCardBackView(context: android.content.Context) : View(contex
 }
 
 class MainActivity : Activity() {
+    private var activeRoomSurface: GLSurfaceView? = null
+    private var activityResumed = false
+
+    override fun onResume() {
+        super.onResume()
+        activityResumed = true
+        activeRoomSurface?.onResume()
+    }
+
+    override fun onPause() {
+        activityResumed = false
+        activeRoomSurface?.onPause()
+        super.onPause()
+    }
+
+    private fun createManagedRoomSurface(): GLSurfaceView {
+        val next = createIranianRoomSurface(this, roomStyle)
+        activeRoomSurface?.takeIf { it !== next }?.onPause()
+        activeRoomSurface = next
+        if (activityResumed) next.onResume()
+        return next
+    }
+
     private val aiMemory = HokmAiMemory()
     private val green = Color.rgb(18, 59, 43)
     private val gold = Color.rgb(194, 139, 53)
@@ -378,6 +402,7 @@ class MainActivity : Activity() {
     private var roomStyle = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private var aiTurnPending = false
+    private var finalDealStarted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -622,7 +647,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(76)))
         page.addView(text("شروع با ۵۰ 🪙", 21f, Color.rgb(73, 36, 12)).apply {
             background = panel(Color.rgb(255, 230, 151), Color.rgb(195, 119, 35))
-            setOnClickListener { showRoomSetup() }
+            setOnClickListener { beginMatch(3) }
         }, LinearLayout.LayoutParams(dp(270), dp(62)).apply {
             topMargin = dp(14); bottomMargin = dp(10)
         })
@@ -1060,7 +1085,7 @@ class MainActivity : Activity() {
             textSize = 19f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(75, 39, 15))
             background = panelBackground(Color.rgb(255, 231, 160), Color.rgb(202, 132, 43))
-            setOnClickListener { showRoomSetup() }
+            setOnClickListener { beginMatch(3) }
         }
         stageButton = startButton
         carousel.stageChange = { index ->
@@ -1095,10 +1120,27 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun beginMatch(rounds: Int) {
+        // Start directly in the selected room; there is no post-start setup page.
+        matchRounds = if (rounds == 7) 7 else 3
+        handNumber = 1
+        hakim = 0
+        tricks = IntArray(2)
+        matchScore = IntArray(2)
+        handHistory.clear()
+        played.clear()
+        remainingDeck.clear()
+        hands.forEach { it.clear() }
+        leadSuit = ""
+        turn = 0
+        trump = suits.first()
+        chooseTrump()
+    }
+
     private fun showRoomSetup() {
-        // Keep the currently selected 3D room live behind the room picker.
+        // Optional pre-match room and match-length settings. Starting from the main button bypasses this page.
         val root = FrameLayout(this)
-        root.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
+        root.addView(createManagedRoomSurface(), FrameLayout.LayoutParams(-1, -1))
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -1106,7 +1148,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.TRANSPARENT)
         }
         page.addView(title("انتخاب فضای بازی", 23f))
-        page.addView(title("با لمس هر اتاق، محیط سه‌بعدی همان اتاق فعال می‌شود", 14f))
+        page.addView(title("اتاق دلخواه را برای مسابقه انتخاب کنید", 14f))
         val roomChoices = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1136,8 +1178,8 @@ class MainActivity : Activity() {
         page.addView(title("طرح کارت انتخاب‌شده: ${deckNames[selectedDeck]}", 15f))
         page.addView(button("تغییر طرح کارت‌ها") { showDeckStylePicker(); showRoomSetup() })
         page.addView(title("انتخاب مسابقه حکم", 25f))
-        page.addView(button("مسابقه سه‌دست") { matchRounds = 3; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
-        page.addView(button("مسابقه هفت‌دست") { matchRounds = 7; handNumber = 1; hakim = 0; tricks = IntArray(2); matchScore = IntArray(2); handHistory.clear(); chooseTrump() })
+        page.addView(button("مسابقه سه‌دست") { beginMatch(3) })
+        page.addView(button("مسابقه هفت‌دست") { beginMatch(7) })
         page.addView(button("بازگشت به مراحل") { showSetup() })
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -1149,6 +1191,7 @@ class MainActivity : Activity() {
     }
 
     private fun chooseTrump() {
+        finalDealStarted = false
         prepareDeal()
         animateDeal(20, "پخش پنج کارت اول برای انتخاب حکم") {
             if (hakim != 0) {
@@ -1157,16 +1200,24 @@ class MainActivity : Activity() {
                 return@animateDeal
             }
             val roomRoot = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
-            roomRoot.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
+            roomRoot.addView(createManagedRoomSurface(), FrameLayout.LayoutParams(-1, -1))
             val instructions = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(12), dp(18), dp(12), dp(150))
             }
             instructions.addView(title("شما حاکم هستید", 24f))
             instructions.addView(title("خال حکم را با توجه به پنج کارت خود انتخاب کنید", 16f))
+            var trumpSelectionLocked = false
             val suitButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             suits.forEach { suit ->
-                suitButtons.addView(button(suit) { trump = suit; completeDeal() }.apply {
+                suitButtons.addView(button(suit) {
+                    if (!trumpSelectionLocked) {
+                        trumpSelectionLocked = true
+                        for (index in 0 until suitButtons.childCount) suitButtons.getChildAt(index).isEnabled = false
+                        trump = suit
+                        completeDeal()
+                    }
+                }.apply {
                     textSize = 24f; minHeight = dp(52); minimumHeight = dp(52)
                     layoutParams = LinearLayout.LayoutParams(0, dp(54), 1f).apply {
                         setMargins(dp(4), dp(8), dp(4), dp(8))
@@ -1191,7 +1242,7 @@ class MainActivity : Activity() {
 
     private fun animateDeal(cardCount: Int, caption: String, onComplete: () -> Unit) {
         val frame = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
-        frame.addView(createIranianRoomSurface(this, roomStyle), FrameLayout.LayoutParams(-1, -1))
+        frame.addView(createManagedRoomSurface(), FrameLayout.LayoutParams(-1, -1))
         val heading = title(caption, 22f)
         frame.addView(heading, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         val seats = listOf("حریف روبه‌رو", "حریف راست", "شما", "حریف چپ")
@@ -1312,6 +1363,9 @@ class MainActivity : Activity() {
     }
 
     private fun completeDeal() {
+        // A fast double tap must never distribute the remaining deck twice.
+        if (finalDealStarted) return
+        finalDealStarted = true
         val finalDeal = DealRules.distribute(remainingDeck, hakim)
         finalDeal.forEachIndexed { player, cards -> hands[player].addAll(cards) }
         remainingDeck.clear()
@@ -2143,7 +2197,7 @@ class MainActivity : Activity() {
     private fun renderTable() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
         if (roomStyle in 0..9) {
-            val room = createIranianRoomSurface(this, roomStyle)
+            val room = createManagedRoomSurface()
             root.addView(room, FrameLayout.LayoutParams(-1, -1))
             root.addView(TraditionalRoomTable(use3dRoom = true).apply {
                 setBackgroundColor(Color.TRANSPARENT)

@@ -20,13 +20,23 @@ import java.nio.FloatBuffer
 
 /** Real perspective 3D room prototype rendered with OpenGL ES 2.0. */
 class ThreeDimensionalRoomActivity : Activity() {
+    private var roomSurface: GLSurfaceView? = null
+
+    override fun onResume() {
+        super.onResume()
+        roomSurface?.onResume()
+    }
+
+    override fun onPause() {
+        roomSurface?.onPause()
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val style = getSharedPreferences("hokm_game_settings", MODE_PRIVATE).getInt("room_style", 0).coerceIn(0, 9)
-        val renderer = IranianRoomRenderer(style)
-        var previousX = 0f
-        var previousY = 0f
         val gl = createIranianRoomSurface(this, style)
+        roomSurface = gl
         val root = FrameLayout(this)
         root.addView(gl, FrameLayout.LayoutParams(-1, -1))
         val caption = TextView(this).apply {
@@ -63,8 +73,9 @@ internal fun createIranianRoomSurface(context: Context, roomStyle: Int): GLSurfa
         setEGLConfigChooser(MultisampleConfigChooser())
         preserveEGLContextOnPause = true
         setRenderer(renderer)
-        // The room is static between gestures; avoid burning CPU on identical frames.
-        renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        // The room is static between gestures; render only when the surface is
+        // created/resized or the camera changes, avoiding needless GPU/battery use.
+        renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
         setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> { previousX = event.x; previousY = event.y; true }
