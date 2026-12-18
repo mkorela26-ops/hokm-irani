@@ -1,0 +1,132 @@
+name: Unity Cloud Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/unity-cloud-validation
+    paths:
+      - 'UNITY_CLIENT/**'
+      - '.github/workflows/unity-cloud-validation.yml'
+  pull_request:
+    branches:
+      - feature/unity-cloud-validation
+    paths:
+      - 'UNITY_CLIENT/**'
+      - '.github/workflows/unity-cloud-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-cloud-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Validate Unity project structure
+    runs-on: ubuntu-latest
+    outputs:
+      unity_version: ${{ steps.project.outputs.unity_version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Require an Editor-generated Unity project
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="UNITY_CLIENT"
+          VERSION_FILE="$PROJECT_DIR/ProjectSettings/ProjectVersion.txt"
+          MANIFEST_FILE="$PROJECT_DIR/Packages/manifest.json"
+
+          if [[ ! -f "$VERSION_FILE" || ! -f "$MANIFEST_FILE" ]]; then
+            echo "::error::UNITY_CLIENT is not yet a complete Unity Editor project."
+            echo "::error::Missing required files:"
+            [[ -f "$VERSION_FILE" ]] || echo "::error::  $VERSION_FILE"
+            [[ -f "$MANIFEST_FILE" ]] || echo "::error::  $MANIFEST_FILE"
+            echo "Create/open the project with the intended Unity Editor version, then commit ProjectSettings/ and Packages/manifest.json."
+            exit 1
+          fi
+
+          VERSION="$(sed -n 's/^m_EditorVersion: *//p' "$VERSION_FILE" | head -n 1)"
+          if [[ -z "$VERSION" ]]; then
+            echo "::error::Could not read m_EditorVersion from $VERSION_FILE"
+            exit 1
+          fi
+
+          echo "unity_version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Unity version detected: $VERSION"
+          echo "Project manifest and Editor version file are present."
+
+  unity-tests:
+    name: Unity EditMode and PlayMode tests
+    needs: preflight
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Require Unity license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [[ -z "$UNITY_LICENSE" ]]; then
+            echo "::error::Add UNITY_LICENSE under Repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Run Unity Test Framework
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UNITY_CLIENT
+          unityVersion: ${{ needs.preflight.outputs.unity_version }}
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          testMode: all
+          artifactsPath: artifacts/unity-test-results
+          checkName: Unity Test Results
+
+      - name: Upload Unity test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-test-results
+          path: artifacts/unity-test-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  android-build:
+    name: Build Unity Android APK
+    needs:
+      - preflight
+      - unity-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Android
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UNITY_CLIENT
+          unityVersion: ${{ needs.preflight.outputs.unity_version }}
+          targetPlatform: Android
+          buildsPath: build
+          buildName: HokmIrani
+
+      - name: Upload Android build
+        uses: actions/upload-artifact@v4
+        with:
+          name: hokm-irani-unity-android
+          path: build/Android
+          if-no-files-found: error
+          retention-days: 14
