@@ -38,7 +38,7 @@ public sealed class HokmPlayableMatchController : MonoBehaviour
         scaler.referenceResolution = new Vector2(1080, 1920);
         scaler.matchWidthOrHeight = 0.5f;
 
-        overlay = Panel("Main Panel", canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 1780), new Color(0.035f, 0.055f, 0.07f, 0.93f));
+        overlay = Panel("Main Panel", canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 1780), new Color(0.035f, 0.055f, 0.07f, 0.72f));
         titleText = Label("عنوان", overlay.transform, "حکم ایرانی", 48, TextAnchor.MiddleCenter, new Vector2(0, 800), new Vector2(920, 100));
         statusText = Label("وضعیت", overlay.transform, "بازی آفلاین", 32, TextAnchor.MiddleCenter, new Vector2(0, 680), new Vector2(920, 90));
         scoreText = Label("امتیاز", overlay.transform, "", 27, TextAnchor.MiddleCenter, new Vector2(0, 560), new Vector2(920, 70));
@@ -197,10 +197,15 @@ public sealed class HokmPlayableMatchController : MonoBehaviour
     {
         if (session == null) return;
         scoreText.text = "دست: " + session.Match.CompletedHands + "/" + session.Match.TargetHands +
-            "     برد تیم شما: " + session.Match.TeamZeroHandWins +
-            "     برد حریف: " + session.Match.TeamOneHandWins;
-        playersText.text = "شما: " + (session.IsHumanTurn ? "نوبت شما" : "منتظر") +
-            "     حاکم: بازیکن " + (session.Match.CurrentHakem + 1);
+            "   برد دست‌ها: " + session.Match.TeamZeroHandWins + " - " + session.Match.TeamOneHandWins +
+            "   تریک: " + session.CurrentHand.TeamZeroTricks + " - " + session.CurrentHand.TeamOneTricks;
+        playersText.text = "کارت‌های بازیکنان: " +
+            session.CurrentHand.GetHand(0).Count + " | " +
+            session.CurrentHand.GetHand(1).Count + " | " +
+            session.CurrentHand.GetHand(2).Count + " | " +
+            session.CurrentHand.GetHand(3).Count +
+            "    نوبت: " + (session.CurrentPlayer + 1) +
+            "    حاکم: " + (session.Match.CurrentHakem + 1);
         if (session.Status == HokmOfflineSessionStatus.AwaitingTrumpSelection)
         {
             trickText.text = "دست شما: " + session.GetHumanHand().Count + " کارت؛ حکم را انتخاب کنید";
