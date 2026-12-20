@@ -7,7 +7,7 @@ package ir.hokm.irani
  * are recorded. Cards in opponents' hands are never inferred or guessed.
  */
 internal class HokmAiMemory {
-    private val seen = LinkedHashSet<Card>()
+    private val seen = mutableSetOf<Card>()
 
     fun reset() = seen.clear()
 
