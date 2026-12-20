@@ -1,28 +1,34 @@
 #if UNITY_EDITOR
-using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-/// <summary>Creates a starter Unity scene containing the runtime Hokm presentation bootstrap.</summary>
+/// <summary>Creates a scene with the 3D blockout and fully wired offline UGUI match.</summary>
 public static class HokmUnitySceneCreator
 {
-    [MenuItem("Hokm Irani/Create Starter 3D Scene")]
-    public static void CreateStarterScene()
+    [MenuItem("Hokm Irani/Create Playable Offline Scene")]
+    public static void CreatePlayableOfflineScene()
     {
         const string folder = "Assets/Scenes";
         if (!AssetDatabase.IsValidFolder(folder))
             AssetDatabase.CreateFolder("Assets", "Scenes");
 
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        var root = new GameObject("HokmSceneBootstrap");
+        GameObject root = new GameObject("HokmPlayableScene");
         root.AddComponent<HokmUnitySceneBootstrap>();
+        root.AddComponent<HokmPlayableMatchController>();
         Selection.activeGameObject = root;
 
-        const string scenePath = "Assets/Scenes/HokmIranStarter.unity";
+        const string scenePath = "Assets/Scenes/HokmPlayableOffline.unity";
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), scenePath);
         AssetDatabase.SaveAssets();
-        Debug.Log("Hokm Irani starter scene created: " + scenePath);
+        Debug.Log("Hokm Irani playable offline scene created: " + scenePath);
+    }
+
+    [MenuItem("Hokm Irani/Create Starter 3D Scene")]
+    public static void CreateStarterScene()
+    {
+        CreatePlayableOfflineScene();
     }
 }
 #endif
