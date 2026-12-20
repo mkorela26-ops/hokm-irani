@@ -1,3 +1,4 @@
+ #nullable enable
 using System;
 using System.Collections.Generic;
 using HokmIrani.AI;
@@ -19,7 +20,7 @@ namespace HokmIrani.Core
     public sealed class HokmOfflineGameSession
     {
         private readonly HokmMatchEngine match;
-        private IReadOnlyList<IReadOnlyList<HokmCard>> pendingHands;
+        private IReadOnlyList<IReadOnlyList<HokmCard>> pendingHands = Array.Empty<IReadOnlyList<HokmCard>>();
         private uint nextDealSeed;
 
         public int HumanSeat { get; }
@@ -153,7 +154,7 @@ namespace HokmIrani.Core
         private void StartPreparedHand(CardSuit trumpSuit)
         {
             match.StartHand(pendingHands, trumpSuit, match.CurrentHakem);
-            pendingHands = null;
+            pendingHands = Array.Empty<IReadOnlyList<HokmCard>>();
             Status = HokmOfflineSessionStatus.Playing;
         }
 
