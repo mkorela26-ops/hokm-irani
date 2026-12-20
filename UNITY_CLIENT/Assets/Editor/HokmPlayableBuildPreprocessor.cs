@@ -23,15 +23,11 @@ public sealed class HokmPlayableBuildPreprocessor : IPreprocessBuildWithReport
         {
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.hokmstudio.hokmirani");
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = Android最低SdkVersion();
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
         }
     }
 
-    private static Android最低SdkVersion Android最低SdkVersion()
-    {
-        return Android最低SdkVersion.AndroidApiLevel24;
-    }
 
     private static void EnsurePlayableScene()
     {
