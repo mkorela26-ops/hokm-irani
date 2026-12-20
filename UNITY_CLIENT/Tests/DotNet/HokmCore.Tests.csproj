@@ -14,7 +14,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/Core/*.cs" />
+    <Compile Include="../../Assets/Scripts/AI/SimpleHokmAI.cs" />
     <Compile Include="../../Assets/Tests/EditMode/HokmRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/EditMode/SimpleHokmAITests.cs" />
+    <Compile Include="../../Assets/Tests/EditMode/HokmOfflineGameSessionTests.cs" />
     <Compile Include="UnityEngineStubs.cs" />
   </ItemGroup>
 </Project>

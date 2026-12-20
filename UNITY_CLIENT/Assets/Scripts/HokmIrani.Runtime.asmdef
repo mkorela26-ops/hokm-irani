@@ -1,7 +1,9 @@
 {
   "name": "HokmIrani.Runtime",
   "rootNamespace": "HokmIrani",
-  "references": [],
+  "references": [
+    "Unity.ugui"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

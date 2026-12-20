@@ -1,7 +1,7 @@
 {
   "name": "HokmIrani.PlayModeTests",
   "rootNamespace": "HokmIrani.Tests",
-  "references": ["HokmIrani.Runtime"],
+  "references": ["HokmIrani.Runtime", "Unity.ugui"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
