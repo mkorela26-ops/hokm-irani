@@ -21,6 +21,7 @@ public static class HokmUnitySceneCreator
 
         const string scenePath = "Assets/Scenes/HokmPlayableOffline.unity";
         EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), scenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
         AssetDatabase.SaveAssets();
         Debug.Log("Hokm Irani playable offline scene created: " + scenePath);
     }
