@@ -25,8 +25,10 @@ internal class HokmAiMemory {
     fun hasSeen(card: Card): Boolean = card in seen
 
     fun unseenCount(suit: String, ownHand: List<Card>): Int {
-        val known = seen.count { it.suit == suit } +
-            ownHand.count { it.suit == suit }
+        // Avoid double‑counting cards that are both in the AI's hand and already observed.
+        val known = (seen.filter { it.suit == suit } + ownHand.filter { it.suit == suit })
+            .toSet()
+            .size
         return (13 - known).coerceAtLeast(0)
     }
 
