@@ -75,7 +75,7 @@ namespace HokmIrani.Tests
             Assert.AreEqual(HokmOfflineSessionStatus.MatchComplete, session.Status);
             Assert.AreEqual(3, session.Match.CompletedHands);
             Assert.AreEqual(3, session.Match.TeamZeroHandWins + session.Match.TeamOneHandWins);
-            Assert.AreEqual(0, session.Match.TeamZeroHandWins == session.Match.TeamOneHandWins ? 0 : 1);
+            Assert.AreNotEqual(session.Match.TeamZeroHandWins, session.Match.TeamOneHandWins);
         }
     }
 }
