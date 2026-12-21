@@ -39,6 +39,7 @@ internal class HokmAiMemory {
         power: Int,
         ownHand: List<Card>
     ): Int {
+        require(power in 0..12) { "Card power must be between 0 and 12" }
         val own = ownHand.asSequence()
             .filter { it.suit == suit }
             .map { it.power }
