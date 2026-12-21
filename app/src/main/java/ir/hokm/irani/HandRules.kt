@@ -5,6 +5,7 @@ internal object HandRules {
     fun winningTeam(teamZeroTricks: Int, teamOneTricks: Int): Int {
         require(teamZeroTricks in 0..13 && teamOneTricks in 0..13)
         require(teamZeroTricks + teamOneTricks == 13) { "A completed hand must contain thirteen tricks" }
+        require(teamZeroTricks != teamOneTricks) { "Tricks cannot be equal in a completed hand" }
         return if (teamZeroTricks > teamOneTricks) 0 else 1
     }
 
